@@ -1,0 +1,3 @@
+82e3e2962948f809059c3f5a0d1365c985acc1ea438f089c040968f7a478eab2  StreamDeck-Lautstaerke-1.0.apk
+1223e0912a9786f9e95aa98007edbdfa5264454d129cb89b086706ed8aca0f35  streamdeck-dock-firmware-2.9.0.bin
+f3033bba465e916ce1fd025a2ed77b2d3a2f4617dcbf367e54e8efc4294c1bfa  streamdeck-helper-1.0.zip

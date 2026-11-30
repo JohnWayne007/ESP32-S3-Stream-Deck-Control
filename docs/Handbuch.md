@@ -543,7 +543,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 ### 14. Downloads: Quellcode, Firmware, Android-App
 
-Die fertigen Dateien (Firmware `.bin`, Windows-Programm, Android-App) gibt es unter [**Releases**](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest), den Quellcode in den Ordnern `firmware/`, `windows-helper/` und `android-app/` dieses Repositorys.
+Die fertigen Dateien (Firmware `.bin`, Windows-Programm, Android-App) liegen im Ordner [`downloads/`](../downloads/) (Klick auf die Datei → „Download raw file“), den Quellcode in den Ordnern `firmware/`, `windows-helper/` und `android-app/` dieses Repositorys.
 
 
 | Datei                                       | Inhalt                                                                                                                                                                                                                                                                                                               |
@@ -555,15 +555,15 @@ Die fertigen Dateien (Firmware `.bin`, Windows-Programm, Android-App) gibt es un
 | `StreamDeck-Lautstaerke-1.0.apk`            | fertige Android-App „Stream-Deck Lautstärke“ 1.0 zum Installieren auf dem Tablet (Kapitel 9)                                                                                                                                                                                                                         |
 | `streamdeck-lautstaerke-app-1.0-source.zip` | Quellcode der Android-App (Android-Studio-Projekt, Java)                                                                                                                                                                                                                                                             |
 
-⬇️ [streamdeck-helper-1.0.zip](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest/download/streamdeck-helper-1.0.zip)
+⬇️ [streamdeck-helper-1.0.zip](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/raw/main/downloads/streamdeck-helper-1.0.zip)
 
 📁 [streamdeck-helper-win-1.0-source.zip → Ordner `windows-helper` in diesem Repository](../windows-helper/)
 
 📁 [streamdeck-dock-firmware-2.9.0-source.zip → Ordner `firmware` in diesem Repository](../firmware/)
 
-⬇️ [streamdeck-dock-firmware-2.9.0.bin](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest/download/streamdeck-dock-firmware-2.9.0.bin)
+⬇️ [streamdeck-dock-firmware-2.9.0.bin](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/raw/main/downloads/streamdeck-dock-firmware-2.9.0.bin)
 
-⬇️ [StreamDeck-Lautstaerke-1.0.apk](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest/download/StreamDeck-Lautstaerke-1.0.apk)
+⬇️ [StreamDeck-Lautstaerke-1.0.apk](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/raw/main/downloads/StreamDeck-Lautstaerke-1.0.apk)
 
 📁 [streamdeck-lautstaerke-app-1.0-source.zip → Ordner `android-app` in diesem Repository](../android-app/)
 

@@ -22,8 +22,17 @@ angeschlossen – auch wenn der PC weit weg steht (z. B. Videowand-PC und Kampfg
 | [`android-app/`](android-app/) | **Tablet-App „Stream-Deck Lautstärke“** (Version 1.0) – Lautstärke des PCs vom Tablet aus | Java, Android 8+ |
 | [`docs/Handbuch.md`](docs/Handbuch.md) | **Handbuch** mit Screenshots: Einrichtung, Bedienung, Webinterface, Fehlersuche | |
 
-Fertige Dateien (Firmware `.bin`, Windows-Programm, Android-APK) gibt es unter
-[**Releases**](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest).
+Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
+
+| Datei | Inhalt |
+|---|---|
+| [`streamdeck-dock-firmware-2.9.0.bin`](downloads/streamdeck-dock-firmware-2.9.0.bin) | Firmware 2.9.0 für das Update über WLAN (Webinterface → Firmware-Update) |
+| [`streamdeck-helper-1.0.zip`](downloads/streamdeck-helper-1.0.zip) | Windows-Programm `streamdeck-helper.exe` 1.0 – entpacken und starten |
+| [`StreamDeck-Lautstaerke-1.0.apk`](downloads/StreamDeck-Lautstaerke-1.0.apk) | Android-App 1.0 (Android 8+) |
+| [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt) | Prüfsummen |
+
+Für das allererste Flashen per USB die Firmware selbst bauen (unten); die `.bin` ist für Updates über WLAN.
+`streamdeck-helper.exe` ist nicht signiert – beim ersten Start „Weitere Informationen“ → „Trotzdem ausführen“.
 
 ## Funktionen
 
@@ -62,7 +71,7 @@ Fertige Dateien (Firmware `.bin`, Windows-Programm, Android-APK) gibt es unter
    http://192.168.4.1 öffnen, WLAN wählen.
 4. **ScoreIn:** Elgato-Software beenden, in ScoreIn das Network Dock verbinden (wird automatisch gefunden),
    am Stream Deck **Taste 8** drücken.
-5. **Optional Lautstärke:** `streamdeck-helper.exe` aus den Releases auf dem ScoreIn-PC starten – fertig.
+5. **Optional Lautstärke:** `streamdeck-helper.exe` aus [`downloads/`](downloads/) auf dem ScoreIn-PC starten – fertig.
 
 Alle Details: **[Handbuch](docs/Handbuch.md)**.
 
