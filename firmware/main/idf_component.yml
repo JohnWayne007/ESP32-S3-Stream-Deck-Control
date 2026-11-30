@@ -1,0 +1,11 @@
+## Abhängigkeiten (IDF Component Manager)
+dependencies:
+  idf: ">=5.3"
+  # ESP-IDF >= 6.0: USB-Host-Stack ist eine eigene Komponente
+  espressif/usb:
+    version: "*"
+    rules:
+      - if: "idf_version >=6.0"
+  # mDNS, damit ScoreIn das "Dock" automatisch findet
+  espressif/mdns:
+    version: "*"

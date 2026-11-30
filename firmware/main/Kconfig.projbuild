@@ -1,0 +1,35 @@
+menu "StreamDeck Network Dock Bridge"
+
+    config BRIDGE_AP_PASSWORD
+        string "Passwort des Setup-Hotspots (min. 8 Zeichen, leer = offen)"
+        default "streamdeck"
+
+    config BRIDGE_HOSTNAME
+        string "Standard-Hostname (im Webinterface änderbar)"
+        default "streamdeck-bridge"
+
+    config BRIDGE_DOCK_PORT
+        int "TCP-Port des Network Docks (Stream Deck = Port + 1)"
+        default 5343
+
+    config BRIDGE_WIFI_SSID
+        string "Optional: WLAN-SSID vorbelegen"
+        default ""
+        help
+            Nur nötig, wenn das WLAN nicht über das Webinterface eingerichtet
+            werden soll. Im Webinterface gespeicherte Daten haben Vorrang.
+
+    config BRIDGE_WIFI_PASSWORD
+        string "Optional: WLAN-Passwort vorbelegen"
+        default ""
+
+    config BRIDGE_OUT_SET_REPORT
+        bool "Tastenbilder bei Full-Speed-Workaround per SET_REPORT senden"
+        default y
+        help
+            Für Geräte wie das Stream Deck XL, die auch bei Full-Speed große
+            OUT-Pakete (1024 Byte) erwarten: Tastenbilder werden dann als
+            HID SET_REPORT über den Control-Kanal statt über den Interrupt-
+            Endpoint gesendet.
+
+endmenu

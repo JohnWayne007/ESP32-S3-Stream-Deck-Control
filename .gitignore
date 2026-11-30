@@ -1,0 +1,19 @@
+# ESP-IDF
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+# Windows-Helper
+windows-helper/*.exe
+windows-helper/res/app.res
+# Android
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/.idea/
+*.iml
+# Allgemein
+.DS_Store
+Thumbs.db

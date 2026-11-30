@@ -1,0 +1,574 @@
+# Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
+
+> **Stand:** Firmware 2.9.0 · Windows-Helper 1.0 · ScoreIn Studio 2.8 · Stream Deck XL
+
+---
+
+### Inhalt
+
+ 1. Was ist das?
+ 2. Hardware
+ 3. Firmware bauen und flashen
+ 4. Ersteinrichtung (WLAN)
+ 5. ScoreIn verbinden
+ 6. Bedienung am Stream Deck
+ 7. Das Webinterface
+ 8. PC-Lautstärke: Helper-Skript am ScoreIn-PC
+ 9. Tablet-App „Stream-Deck Lautstärke“
+10. Firmware-Update über WLAN
+11. Sicherung und Wiederherstellung
+12. Fehlersuche
+13. Technische Daten
+14. Downloads: Quellcode, Firmware, Android-App
+
+---
+
+### 1. Was ist das?
+
+Ein ESP32-S3 macht aus einem per USB angeschlossenen **Elgato Stream Deck** ein
+**WLAN-Stream-Deck**. Der ESP gibt sich im Netzwerk als offizielles
+**„Stream Deck Network Dock“** von Elgato aus. ScoreIn Studio findet dieses Dock
+automatisch und steuert das Stream Deck darüber, als wäre es direkt am PC angesteckt.
+
+```
+[Stream Deck XL] --USB--> [ESP32-S3] ~~~ WLAN ~~~ [PC mit ScoreIn Studio]
+```
+
+**Am PC muss dafür nichts installiert werden.** Nur für die optionale Lautstärke-Steuerung
+(Kapitel 8) läuft am PC ein kleines Programm (`streamdeck-helper.exe`) oder wahlweise ein PowerShell-Skript.
+
+Zusätzlich bietet der ESP:
+
+- eine **Statusanzeige auf dem Stream Deck** (WLAN, ScoreIn, IP, Signal), bevor ScoreIn das Deck übernimmt,
+- **Lautstärke-Tasten** für den ScoreIn-PC (Mute, leiser, Anzeige, lauter, 100 %),
+- ein **Webinterface** für alle Einstellungen (WLAN, Firmware-Update, Sicherung …).
+
+---
+
+### 2. Hardware
+
+| Teil                           | Hinweis                                                                        |
+|--------------------------------|--------------------------------------------------------------------------------|
+| ESP32-S3-Board mit nativem USB | z.B. ESP32-S3-DevKit mit 16 MB Flash und **zwei USB-C-Buchsen**                |
+| Stream Deck                    | getestet: **Stream Deck XL**; Statusanzeige auch für MK.2 und Original V2      |
+| Netzteil                       | 5 V, mind. 1 A (das Stream Deck XL braucht deutlich mehr als ein Board allein) |
+
+**Anschlüsse bei Boards mit zwei USB-C-Buchsen:**
+
+- **„COM“ / „UART“** → zum Flashen und für die Log-Ausgabe (an den PC)
+- **„USB“ / „OTG“** → hier wird das **Stream Deck** angeschlossen
+
+**5 V für das Stream Deck:** Viele Boards geben im Host-Betrieb keine 5 V auf die
+OTG-Buchse aus. Dann entweder die Lötbrücke „USB-OTG“ bzw. „IN-OUT“ auf dem Board
+schließen (falls vorhanden) oder einen USB-OTG-Adapter mit eigener 5-V-Einspeisung
+verwenden. Ohne 5 V meldet sich das Stream Deck nicht.
+
+![Montage und Anschluss des ESP32](images/ESP32-Montage-und-Anschluss.png)
+
+---
+
+### 3. Firmware bauen und flashen
+
+Voraussetzung: **ESP-IDF 5.3 bis 6.x** (getestet mit 6.1) unter Windows.
+
+1. ESP-IDF installieren (ESP-IDF Tools Installer von Espressif).
+2. Projekt entpacken, z.B. nach `C:\esp\streamdeck-usbip` (Pfad ohne Leerzeichen und Umlaute).
+3. Board über die Buchse **„COM“** am PC anschließen, COM-Port im Geräte-Manager nachsehen.
+4. Startmenü → **„ESP-IDF … CMD“ / „ESP-IDF … PowerShell“**:
+
+```bat
+cd C:\esp\streamdeck-usbip
+idf.py set-target esp32s3
+idf.py build
+idf.py -p COM5 flash monitor
+```
+
+- Monitor beenden mit **Strg + ]**.
+- Klappt das Flashen nicht: **BOOT** halten, **RESET** kurz drücken, BOOT loslassen, erneut flashen.
+- Wurde vorher schon eine ältere Projektversion gebaut: die Datei `sdkconfig` im  
+  Projektordner löschen und `idf.py fullclean` ausführen.  
+  **Beim Wechsel auf 2.9.0 ist das Pflicht**, sonst fehlt der größere WLAN-/TCP-Empfangspuffer (Kapitel 7.1).
+- Beim ersten Build mit ESP-IDF 6.x lädt `idf.py` den USB-Host-Baustein  
+  (`espressif/usb`) und mDNS automatisch nach – dafür ist Internet nötig.
+
+Das Flashen per USB ist nur **einmal** nötig. Alle weiteren Versionen lassen sich über
+das Webinterface aufspielen (Kapitel 10).
+
+---
+
+### 4. Ersteinrichtung (WLAN)
+
+1. ESP mit Strom versorgen. Ohne gespeichertes WLAN öffnet er den **Setup-Hotspot**  
+   `StreamDeck-Bridge-XXXX` (XXXX = Teil der Seriennummer), Passwort `streamdeck`.
+2. Mit Handy oder Laptop mit diesem Hotspot verbinden. Die Einrichtungsseite öffnet  
+   sich meist von selbst, sonst [**http://192.168.4.1**](http://192.168.4.1) aufrufen.
+3. Im Bereich **Netzwerk** auf **„Netzwerke suchen“** tippen, das WLAN antippen,  
+   Passwort eingeben, optional den Hostnamen ändern → **„Speichern & verbinden“**.
+
+![Netzwerk-Bereich im Setup-Hotspot](images/09-setup-hotspot-netzwerk.png)
+
+4. Der ESP verbindet sich mit dem WLAN. Das Webinterface ist danach im normalen WLAN  
+   erreichbar unter [**http://streamdeck-bridge/**](http://streamdeck-bridge/) (wenn der Router Hostnamen auflöst)  
+   oder über die **IP-Adresse** des ESP (steht im Router, auf Taste 3 des Stream Decks  
+   und im Webinterface).
+
+> **Tipp:** Im Router (z.B. FRITZ!Box) dem ESP eine **feste IP-Adresse** geben
+> (DHCP-Reservierung). Das erleichtert ScoreIn und das Helper-Skript.
+
+**Mehrere WLANs:** Bis zu **8 WLANs** lassen sich speichern (z.B. Halle, Vereinsheim,
+Zuhause). Der ESP verbindet sich automatisch mit dem stärksten bekannten WLAN. Ist keins
+erreichbar, öffnet er nach ca. 20 Sekunden wieder den Setup-Hotspot.
+
+---
+
+### 5. ScoreIn verbinden
+
+1. **Elgato-Stream-Deck-Software am PC beenden** – sie würde sich sonst ebenfalls mit dem Dock verbinden.
+2. Stream Deck am ESP anstecken. Es zeigt die **Statusanzeige** (Kapitel 6).
+3. In ScoreIn Studio die Stream-Deck-Verbindung über IP / Network Dock öffnen. Das Dock  
+   wird normalerweise **automatisch gefunden** (mDNS). Falls nicht: **IP-Adresse des ESP**  
+   und **Port 5343** eintragen.
+4. Sobald ScoreIn mit dem Dock verbunden ist, wird **Taste 2 „ScoreIn gefunden“** grün.
+5. **Taste 8 „ScoreIn starten“** drücken → ScoreIn übernimmt das Stream Deck.
+
+> **Hinweis zur Lizenz:** ScoreIn verlangt für Stream Deck XL / Network Dock ggf. das
+> Add-on „Streamdeck +“.
+
+**Zurück zur Statusanzeige:**
+
+- **Taste 32 fünf Sekunden gedrückt halten** (nur Stream Deck XL, im Webinterface abschaltbar), oder
+- im Webinterface **„Statusanzeige zurückholen“**, oder
+- automatisch, wenn ScoreIn die Verbindung länger als 3 Sekunden verliert.
+
+Danach mit Taste 8 wieder an ScoreIn übergeben.
+
+---
+
+### 6. Bedienung am Stream Deck
+
+Nach dem Einstecken (und immer, bevor ScoreIn übernimmt) zeigt das Stream Deck die
+**Statusanzeige**:
+
+![Statusanzeige auf dem Stream Deck XL](images/11-stream-deck-statusanzeige.png)
+
+| Taste | Anzeige             | Bedeutung / Funktion                                                                    |
+|-------|---------------------|-----------------------------------------------------------------------------------------|
+| 1     | **WLAN** + Name     | grün = verbunden, rot = nicht verbunden bzw. Setup-Modus                                |
+| 2     | **ScoreIn**         | grün „gefunden“ + IP des PCs, sobald ScoreIn mit dem Dock verbunden ist; rot „wartet …“ |
+| 3     | **Dock-IP** + Port  | IP-Adresse des ESP – zum Eintragen in ScoreIn                                           |
+| 4     | **Signal**          | WLAN-Empfang in dBm: grün gut, gelb mittel, orange schwach                              |
+| 8     | **ScoreIn starten** | grün, sobald ScoreIn gefunden wurde – **drücken = Stream Deck an ScoreIn übergeben**    |
+| 9     | **Mute**            | Ton am ScoreIn-PC aus/an (rot „STUMM“ = stumm)                                          |
+| 10    | **–**               | leiser (Standard −5 %)                                                                  |
+| 11    | **Lautstärke**      | aktuelle Lautstärke des PCs in % (rot = stumm)                                          |
+| 12    | **+**               | lauter (Standard +5 %), hebt Stumm auf                                                  |
+| 13    | **100 %**           | volle Lautstärke, hebt Stumm auf                                                        |
+| 32    | –                   | **5 Sekunden halten** = zurück zur Statusanzeige, auch wenn ScoreIn das Deck steuert    |
+
+Die Tasten 9–13 sind **grau**, solange das Helper-Skript am PC nicht eingerichtet oder
+nicht erreichbar ist (Kapitel 8).
+
+Hat ScoreIn das Deck übernommen, gehören **alle Tasten ScoreIn** – die Lautstärke-Tasten
+gibt es dann nicht. Ausnahme: Taste 32 (5 s halten) wird immer erkannt; ScoreIn bekommt den
+Druck auf Taste 32 dabei aber einmal mit.
+
+---
+
+### 7. Das Webinterface
+
+Aufruf im Browser: [**http://streamdeck-bridge/**](http://streamdeck-bridge/) oder **http://<IP des ESP>/**
+(im Setup-Hotspot: [**http://192.168.4.1**](http://192.168.4.1)). Die Seite aktualisiert sich alle 2 Sekunden
+von selbst. Es gibt kein Passwort – das Webinterface ist für jeden im selben WLAN erreichbar.
+
+![Gesamtansicht des Webinterfaces](images/00-uebersicht.png)
+
+#### 7.1 Stream Deck (USB)
+
+![Bereich Stream Deck](images/01-stream-deck.png)
+
+Zeigt, ob und welches Stream Deck am ESP angeschlossen ist:
+
+| Feld                 | Bedeutung                                                                                                                                                                                                                      |
+|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Überschrift + Punkt  | Modellname mit grünem Punkt = Stream Deck erkannt; „Kein Gerät angeschlossen“ = keins erkannt                                                                                                                                  |
+| Hersteller / Produkt | wie vom Gerät gemeldet (z.B. Elgato / Stream Deck XL)                                                                                                                                                                          |
+| VID:PID              | USB-Kennung (Stream Deck XL: `0fd9:006c`)                                                                                                                                                                                      |
+| Seriennummer         | Seriennummer des Stream Decks                                                                                                                                                                                                  |
+| Geräteversion        | Firmware-Stand des Stream Decks                                                                                                                                                                                                |
+| USB                  | Geschwindigkeit. Der ESP32-S3 kann nur **Full-Speed (12 Mbit/s)**. „Paketgrößen-Workaround aktiv“ ist beim XL normal (das XL meldet High-Speed-Paketgrößen, die der ESP anpasst).                                              |
+| Bildübertragung      | Wie die Tastenbilder zum Stream Deck gehen: **Bulk-OUT (schnell)** = normal ab 2.8.0; **Interrupt-OUT (langsam)** = schneller Bildaufbau aus oder automatisch abgeschaltet; SET_REPORT (Control) = Notlösung für andere Geräte |
+
+**Schalter (ab 2.8.0 / 2.9.0):**
+
+- **☑ Schneller Bildaufbau** (Standard: ein) – Tastenbilder per USB-**Bulk** statt Interrupt senden. Über Interrupt schafft ein Full-Speed-Host nur 64 Byte pro Millisekunde, ein Tastenbild braucht dann 60–130 ms. Mit Bulk gehen die Pakete direkt hintereinander (bis etwa 10× schneller). Beim Umschalten wird das Stream Deck kurz neu verbunden. Treten mit Bulk wiederholt Fehler auf, schaltet der ESP selbst dauerhaft auf Interrupt zurück (Haken ist dann aus).
+- **☑ Überlappende Übertragung** (Standard: ein, ab 2.9.0) – der ESP gibt bis zu **3 Bildpakete gleichzeitig** an den USB-Controller, damit zwischen zwei Paketen keine Pause entsteht. Reihenfolge und Bestätigungen an ScoreIn bleiben gleich. Wirkt sofort, ohne Neuverbinden.
+
+**Messwerte Bildaufbau (ab 2.9.0):**
+
+Ein „Aufbau“ ist alles, was ScoreIn ohne Pause von mehr als 0,3 s an Tastenbildern schickt (z.B. ein Seitenwechsel).
+
+| Zeile              | Bedeutung                                                                                                                               |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| Letzter Aufbau     | Anzahl Tastenbilder, Datenmenge und Gesamtdauer – vom ersten Bild von ScoreIn bis zur letzten Bestätigung des Stream Decks              |
+| davon USB          | Zeit, in der die USB-Strecke beschäftigt war, mit Durchsatz (KB/s) und Anzahl gleichzeitiger Pakete (3 = überlappend, 1 = nacheinander) |
+| Warten auf ScoreIn | Rest der Gesamtdauer: der ESP hatte nichts zu tun und wartete auf das nächste Bild vom PC                                               |
+| Seit Start         | Summe aller Tastenbilder und Daten seit dem letzten Neustart des ESP                                                                    |
+
+Der Hinweis darunter sagt, welcher Teil bremst. **Beispiel (Bild oben):** 128 Tastenbilder in 3,2 s, davon nur 0,3 s USB, 2,9 s (91 %) Warten auf ScoreIn. Dann bestimmt der **PC** das Tempo: ScoreIn erzeugt jedes Tastenbild einzeln als JPEG, nacheinander. Eine schnellere Firmware bringt dann nichts mehr. Hilfreich am PC: Netzteil anstecken, Windows-Energiemodus **„Beste Leistung“**, andere rechenintensive Programme schließen.
+
+**Größerer Empfangspuffer (ab 2.9.0):** Der ESP nimmt von ScoreIn bis zu 32 KB am Stück an (vorher 11 KB). Das ist kein Schalter, sondern eine Einstellung beim Bauen – sie wirkt nur, wenn vor dem Bauen `sdkconfig` gelöscht und `idf.py fullclean` ausgeführt wurde (Kapitel 3).
+
+Ohne Stream Deck:
+
+![Kein Stream Deck angeschlossen](images/10-kein-stream-deck.png)
+
+→ Kabel und 5-V-Versorgung prüfen (Kapitel 2).
+
+#### 7.2 ScoreIn-Verbindung (Network Dock)
+
+![Bereich ScoreIn-Verbindung – ScoreIn gefunden](images/02-scorein-verbindung.png)
+
+| Element                 | Bedeutung                                                                                                                                                                                                  |
+|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Überschrift             | **„Bereit – wartet auf ScoreIn“** → **„ScoreIn gefunden – Taste 8 drücken“** (gelb) → **„ScoreIn verbunden (IP)“** (grün). Ohne Stream Deck: „Nicht verbunden“ bzw. „ScoreIn gefunden – kein Stream Deck“. |
+| Dock (Port 5343)        | IP des PCs, der mit dem Dock verbunden ist (= ScoreIn-PC)                                                                                                                                                  |
+| Stream Deck (Port 5344) | IP des PCs, der das Stream Deck gerade steuert                                                                                                                                                             |
+| Stream-Deck-Anzeige     | „Statusanzeige …“ oder „an ScoreIn übergeben“                                                                                                                                                              |
+| Nachrichten             | Anzahl ausgetauschter Nachrichten (zählt hoch, solange ScoreIn arbeitet)                                                                                                                                   |
+| USB-Fehler              | vom ESP automatisch behobene USB-Fehler – gelegentliche Fehler sind unkritisch                                                                                                                             |
+| IP-Feld + „IP kopieren“ | IP-Adresse des ESP zum Eintragen in ScoreIn (Port 5343)                                                                                                                                                    |
+
+**Knöpfe:**
+
+- **Stream Deck an ScoreIn übergeben** – wie Taste 8 am Stream Deck.
+- **Statusanzeige zurückholen** – ScoreIn gibt das Deck ab, die Statusanzeige erscheint.
+- **Verbindung trennen** – trennt ScoreIn vom Dock. ScoreIn verbindet sich danach meist von selbst neu.
+- **☑ Taste 32 fünf Sekunden halten** – schaltet die Rückkehr zur Statusanzeige über Taste 32 ein/aus  
+  (Standard: ein). Ausschalten, wenn Taste 32 in ScoreIn belegt ist und versehentlich lange gedrückt werden könnte.
+
+So sieht es aus, wenn ScoreIn das Stream Deck übernommen hat:
+
+![ScoreIn hat das Stream Deck übernommen](images/03-scorein-uebergeben.png)
+
+#### 7.3 PC-Lautstärke (Tasten 9–13)
+
+![Bereich PC-Lautstärke](images/04-pc-lautstaerke.png)
+
+| Element                            | Bedeutung                                                                                                                                                 |
+|------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Überschrift                        | aktuelle Lautstärke des ScoreIn-PCs, „Stumm“ oder „Helper nicht erreichbar“                                                                               |
+| Statuszeile                        | Verbindung zum Helper und IP des PCs. Die PC-IP übernimmt der ESP **automatisch** aus der ScoreIn-Verbindung.                                             |
+| Mute / Leiser – / Lauter + / 100 % | dieselben Funktionen wie die Tasten 9, 10, 12, 13 – praktisch zum Testen                                                                                  |
+| Schlüssel                          | gemeinsames Geheimnis mit dem Helper-Skript (Buchstaben, Ziffern, `- _ .`)                                                                                |
+| Port                               | Port des Helpers am PC (Standard **8765**)                                                                                                                |
+| **Speichern**                      | Schlüssel und Port speichern                                                                                                                              |
+| **Helper-Skript herunterladen**    | lädt `streamdeck-helper.ps1` – mit Schlüssel, Port und IP dieses ESP schon eingetragen. Ist noch kein Schlüssel gespeichert, erzeugt der ESP dabei einen. |
+
+Einrichtung des Skripts am PC: Kapitel 8. Nach einer Änderung von Schlüssel oder Port
+das Skript neu herunterladen.
+
+#### 7.4 Netzwerk
+
+![Bereich Netzwerk](images/05-netzwerk.png)
+
+| Element                         | Bedeutung                                                                                                   |
+|---------------------------------|-------------------------------------------------------------------------------------------------------------|
+| Überschrift                     | „Verbunden mit „…““, „Verbinde mit …“, „Suche bekanntes WLAN …“ oder „Kein WLAN eingerichtet“               |
+| IP-Adresse                      | IP des ESP im WLAN                                                                                          |
+| Signal                          | Empfangsstärke in dBm mit Bewertung (ab −55 sehr gut, ab −67 gut, ab −75 mäßig, darunter schwach)           |
+| Hostname                        | Name im Netzwerk (Standard `streamdeck-bridge`)                                                             |
+| Setup-Hotspot                   | „aus“ oder Name und IP des Hotspots, wenn er läuft                                                          |
+| Gespeicherte WLANs              | bis zu 8; **„verbunden“** markiert das aktive. **Löschen** entfernt genau dieses WLAN.                      |
+| Netzwerke suchen                | listet WLANs in Reichweite (stärkstes zuerst, Schloss = verschlüsselt). Antippen übernimmt den Namen.       |
+| WLAN-Name / Passwort / Hostname | neues WLAN hinzufügen bzw. Passwort eines vorhandenen ändern. Passwort 8–64 Zeichen, leer bei offenem WLAN. |
+| **Speichern & verbinden**       | speichert und verbindet. Neustart nur, wenn der Hostname geändert wurde.                                    |
+
+Wird das gerade verbundene WLAN gelöscht, wechselt der ESP zu einem anderen gespeicherten
+WLAN oder öffnet den Setup-Hotspot.
+
+#### 7.5 Firmware-Update
+
+![Bereich Firmware-Update](images/06-firmware-update.png)
+
+| Element                 | Bedeutung                                                               |
+|-------------------------|-------------------------------------------------------------------------|
+| Installiert / Erstellt  | laufende Firmware-Version und Erstellungszeitpunkt                      |
+| ESP-IDF                 | Version des Entwicklungs-Frameworks                                     |
+| Partition               | aktive App-Partition (`ota_0` oder `ota_1` – wechselt bei jedem Update) |
+| Neue Firmware (.bin)    | Datei `build\streamdeck_usbip.bin` wählen                               |
+| **Update installieren** | überträgt, prüft und installiert die Firmware, danach Neustart          |
+
+Details: Kapitel 10.
+
+#### 7.6 Einstellungen sichern
+
+![Bereich Einstellungen sichern](images/07-sicherung.png)
+
+- **Sicherung herunterladen** – speichert alle Einstellungen als JSON-Datei.
+- **Sicherung wiederherstellen** – Datei wählen → **Wiederherstellen & Neustart**.
+
+Details: Kapitel 11.
+
+#### 7.7 System
+
+![Bereich System](images/08-system.png)
+
+| Element                     | Bedeutung                                                       |
+|-----------------------------|-----------------------------------------------------------------|
+| Firmware                    | laufende Version                                                |
+| Laufzeit                    | Zeit seit dem letzten Start                                     |
+| Freier Speicher             | freier Arbeitsspeicher des ESP (normal: über 100 KB)            |
+| **Neustart**                | startet den ESP neu (ScoreIn wird kurz getrennt)                |
+| **Alle WLAN-Daten löschen** | löscht alle gespeicherten WLANs → Neustart in den Setup-Hotspot |
+
+Alle WLAN-Daten lassen sich auch ohne Webinterface löschen: **BOOT-Taste am ESP 5 Sekunden halten**.
+
+---
+
+### 8. PC-Lautstärke: Helper am ScoreIn-PC
+
+Für die Lautstärke-Tasten läuft auf dem ScoreIn-PC ein kleiner **Helper**. Es gibt ihn in zwei Formen – beide verstehen dieselben Befehle, ESP und Tablet-App merken keinen Unterschied. **Nur eine von beiden starten** (gleicher Port).
+
+|                     | Windows-Programm streamdeck-helper.exe (empfohlen) | PowerShell-Skript streamdeck-helper.ps1 |
+|---------------------|----------------------------------------------------|-----------------------------------------|
+| Start               | Doppelklick                                        | über PowerShell-Befehl                  |
+| Anzeige             | Lautsprecher-Symbol neben der Uhr                  | keine (verstecktes Fenster)             |
+| Einrichtung         | holt Schlüssel und Port selbst vom ESP (Import)    | Werte stehen im Skript                  |
+| Autostart, Firewall | richtet das Programm selbst ein                    | von Hand (Verknüpfung, Befehl)          |
+| Download            | Kapitel 14                                         | Webinterface des ESP                    |
+
+#### 8a. Windows-Programm (streamdeck-helper.exe)
+
+1. `streamdeck-helper-1.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
+2. Doppelklick. Beim allerersten Start warnt Windows evtl. „Der Computer wurde durch Windows geschützt“ (das Programm ist nicht signiert) → **Weitere Informationen** → **Trotzdem ausführen**.
+3. Das Programm fragt einmalig:
+   - **Mit Windows starten?** → *Ja* (startet dann bei jeder Anmeldung automatisch).
+   - **Firewall freigeben?** → *Ja*, Windows fragt einmal nach Administratorrechten.
+4. **Einstellungen holt das Programm selbst:** Beim ersten Start liest es das Helper-Skript aus dem Webinterface des ESP (Adresse `streamdeck-bridge`) und übernimmt daraus **Schlüssel, Port und die IP des ESP**. Eine Meldung neben der Uhr bestätigt „Einstellungen importiert“. Am ESP muss dafür nichts geändert werden.
+   - Findet es den ESP nicht (z.B. weil der Router den Namen nicht kennt), öffnet sich das Einstellungsfenster: bei *ESP-Adresse* die **IP des ESP** (Taste 3 am Stream Deck) eintragen → **Vom ESP importieren** → **Speichern**.
+   - Ohne Netzwerkverbindung zum ESP: das Skript im Webinterface mit **„Helper-Skript herunterladen“** speichern und im Programm **„Einstellungen aus Skript-Datei importieren …“** wählen. Das geht auch mit dem Skript aus der Tablet-App.
+5. Fertig: Nach wenigen Sekunden zeigt **Taste 11** am Stream Deck die Lautstärke.
+
+**Symbol neben der Uhr** (ggf. unter dem Pfeil „ausgeblendete Symbole“): **blau** = bereit, **rot** = stumm, **grau** = Problem (Port belegt, kein Schlüssel, kein Audiogerät). Mauszeiger darauf zeigt Port und Lautstärke. **Klick** aufs Symbol öffnet das Menü:
+
+| Menüpunkt                                    | Funktion                                                                                                        |
+|----------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| Stumm an/aus · Leiser · Lauter · 100 %       | Lautstärke direkt am PC (wie Tasten 9–13)                                                                       |
+| Ausgabegerät ▸                               | bevorzugtes Ausgabegerät wählen (Haken) oder „Keine Vorgabe“ – siehe unten                                      |
+| Einstellungen …                              | Schlüssel, Port, Schrittweite, erlaubte Geräte, „Alle Geräte im Netz erlauben“, ESP-Adresse, bevorzugte Ausgabe |
+| Einstellungen vom ESP importieren            | Schlüssel und Port neu vom ESP holen – z.B. nachdem sie im Webinterface geändert wurden                         |
+| Einstellungen aus Skript-Datei importieren … | Werte aus einem heruntergeladenen `streamdeck-helper.ps1` (ESP oder Tablet-App) oder einer `.ini` übernehmen    |
+| Mit Windows starten                          | Autostart ein/aus (Haken)                                                                                       |
+| Windows-Firewall freigeben …                 | legt die Firewall-Regel „StreamDeck Helper (exe)“ an                                                            |
+| Protokoll öffnen                             | zeigt, wer wann welchen Befehl geschickt hat (`streamdeck-helper.log`)                                          |
+| Beenden                                      | Helper beenden                                                                                                  |
+
+**Bevorzugtes Ausgabegerät:** Im Einstellungsfenster bei *Bevorzugte Ausgabe* (oder im Menü unter *Ausgabegerät*) das Gerät wählen, über das der Ton laufen soll – z.B. den HDMI-Ausgang zur Videowand oder die Lautsprecher. Stellt jemand in Windows ein anderes Ausgabegerät ein (oder steckt Windows nach einem Kopfhörer/Monitor selbst um), schaltet der Helper **nach spätestens 2 Sekunden zurück** und meldet „Ausgabe zurückgestellt“ neben der Uhr. Ist das bevorzugte Gerät gerade nicht angeschlossen, wartet der Helper und schaltet um, sobald es wieder da ist. „Keine Vorgabe (Windows entscheidet)“ schaltet die Funktion ab. Jede Umschaltung steht im Protokoll.
+
+**Hinweise:**
+
+- Die Einstellungen stehen in `streamdeck-helper.ini` neben der .exe (oder in `%APPDATA%\StreamDeck-Helper`, falls der Ordner schreibgeschützt ist).
+- Nochmaliger Doppelklick auf die .exe öffnet die Einstellungen. Eine **neue Version** einfach starten – sie beendet die alte automatisch und übernimmt.
+- „Port belegt“: Es läuft noch das PowerShell-Skript → dieses beenden (Autostart-Verknüpfung des Skripts löschen). Der Helper versucht es alle 10 Sekunden erneut.
+- Tablet-App zusätzlich nutzen: In den Einstellungen bei *Erlaubte Geräte* die IP des Tablets ergänzen (durch Komma getrennt) oder „Alle Geräte im Netz erlauben“ anhaken; in der App denselben Schlüssel eintragen. Beim Import werden erlaubte Geräte nur ergänzt, ein eingetragenes Tablet bleibt also erlaubt.
+- Schlüssel oder Port im Webinterface geändert? Im Menü **„Einstellungen vom ESP importieren“** klicken.
+
+#### 8b. PowerShell-Skript (Alternative)
+
+Für die Lautstärke-Tasten läuft auf dem ScoreIn-PC ein kleines **PowerShell-Skript**
+(`streamdeck-helper.ps1`). Es wartet auf Befehle vom ESP und stellt die
+**Windows-Lautstärke** ein. Eine Installation ist nicht nötig.
+
+#### Einrichten
+
+1. Webinterface → **PC-Lautstärke** → optional eigenen **Schlüssel** eintragen →
+   **Speichern** → **Helper-Skript herunterladen**.
+2. Die Datei auf dem ScoreIn-PC speichern unter `C:\StreamDeck\streamdeck-helper.ps1`.
+3. **Firewall freigeben** – PowerShell **als Administrator** öffnen und eingeben:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "StreamDeck Helper" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Private
+   ```
+
+   Das WLAN muss in Windows als **„Privates Netzwerk“** eingestellt sein.
+4. **Testen** – normale PowerShell:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File C:\StreamDeck\streamdeck-helper.ps1
+   ```
+
+   Im Browser am PC aufrufen: [`http://127.0.0.1:8765/status?key=<Schlüssel>`](http://127.0.0.1:8765/status?key=%3CSchl%C3%BCssel%3E) →
+   Antwort z.B. `{"ok":true,"volume":45,"muted":false}`
+5. **Autostart:** `Win + R` → `shell:startup` → Rechtsklick → Neu → Verknüpfung, Ziel:
+
+   ```
+   powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\StreamDeck\streamdeck-helper.ps1
+   ```
+6. ScoreIn starten (der ESP lernt die PC-IP aus der ScoreIn-Verbindung). Nach wenigen
+   Sekunden zeigt **Taste 11** die Lautstärke.
+
+Die gleiche Anleitung steht als Kommentar oben im heruntergeladenen Skript.
+
+#### Sicherheit
+
+- Jeder Befehl braucht den **Schlüssel**.
+- Das Skript nimmt Befehle nur von der **IP des ESP** und vom PC selbst (`127.0.0.1`) an  
+  (Zeile `$Allowed` im Skript). Ändert sich die IP des ESP, das Skript neu herunterladen –  
+  oder dem ESP im Router eine feste IP geben.
+
+#### Befehle (für Tests im Browser, immer mit `?key=…`)
+
+| Aufruf          | Wirkung                                                     |
+|-----------------|-------------------------------------------------------------|
+| `/status`       | Lautstärke und Stumm-Zustand abfragen                       |
+| `/mute`         | Stummschaltung umschalten                                   |
+| `/down` · `/up` | leiser / lauter um die Schrittweite (`$Step`, Standard 5 %) |
+| `/max`          | 100 %                                                       |
+| `/set?v=60`     | auf 60 % setzen                                             |
+
+Beenden: Task-Manager → Details → `powershell.exe` beenden.
+
+---
+
+### 9. Tablet-App „Stream-Deck Lautstärke“
+
+Optional gibt es eine **Android-App**, mit der sich die Lautstärke des ScoreIn-PCs vom
+Tablet aus regeln lässt (große Tasten Mute · – · + · 100 %, Schieberegler, Anzeige in %).
+Die App spricht direkt mit demselben Helper-Skript am PC.
+
+- **PC-Suche:** Die App sucht den PC mit dem Helper automatisch im WLAN (oder IP fest eintragen).
+- **Einstellungen:** Port, Schlüssel, Schrittweite, Bildschirm anlassen.
+- **Helper-Skript:** In der App unter Einstellungen → **Skript speichern …** oder  
+  **Skript teilen …** – mit Schlüssel und Tablet-IP schon eingetragen.
+
+**ESP und Tablet gleichzeitig nutzen:** Am PC läuft nur **ein** Helper. Dann in der App
+denselben **Schlüssel** wie im Webinterface des ESP eintragen, bei „Weitere erlaubte
+Geräte“ die **IP des ESP** angeben und das Skript aus der App verwenden. Hat das Tablet
+keine feste IP: „Alle Geräte im Netz erlauben“ wählen (dann schützt nur der Schlüssel).
+
+**Installation:** Die APK (Download in Kapitel 14) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll („Unbekannte Apps installieren“).
+
+**Bedienung:**
+
+- Hauptbildschirm: große Anzeige der Lautstärke in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile oben antippen = PC neu suchen.
+- **Einstellungen** (oben rechts): PC-IP (leer = automatisch suchen), Port, Schlüssel („Neu“ erzeugt einen zufälligen), Bildschirm anlassen, Schrittweite, weitere erlaubte Geräte, „Alle Geräte im Netz erlauben“, **PC jetzt suchen**, **Skript speichern …** / **Skript teilen …**.
+
+**App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Die App ist in Java geschrieben und kommt ohne Zusatzbibliotheken aus (minSdk 26 = Android 8).
+
+---
+
+### 10. Firmware-Update über WLAN
+
+1. Neue Version bauen: `idf.py build` (Versionsnummer in der obersten `CMakeLists.txt`  
+   bei `PROJECT_VER` hochzählen).
+2. Webinterface → **Firmware-Update** → Datei `build\streamdeck_usbip.bin` (oder die fertige `streamdeck-dock-firmware-2.9.0.bin` aus Kapitel 14) wählen  
+   (nicht `bootloader.bin` oder eine „merged“-Datei) → **Update installieren**.
+3. Der ESP prüft die Datei (ESP32-S3? dieses Projekt? Prüfsumme), schreibt sie in die  
+   freie Partition und startet neu. Die Seite lädt nach ca. 15 Sekunden neu.
+
+**Rückfallschutz:** Die neue Firmware gilt erst als bestätigt, wenn sie sich nach dem Start
+mit dem WLAN verbindet. Stürzt sie vorher ab oder wird der ESP vorher neu gestartet,
+startet automatisch wieder die alte Version.
+
+Einstellungen (WLANs, Schlüssel usw.) bleiben bei einem Update erhalten.
+
+---
+
+### 11. Sicherung und Wiederherstellung
+
+**Sicherung herunterladen** speichert alle Einstellungen in einer JSON-Datei
+(`streamdeck-dock-einstellungen-<Version>.json`):
+
+- gespeicherte WLANs **mit Passwörtern**
+- Hostname
+- Helper-Schlüssel und -Port
+- USB-Einstellungen (schneller Bildaufbau, überlappende Übertragung) und Option „Taste 32“
+
+> ⚠️ Die Datei enthält Passwörter und den Schlüssel im **Klartext** – sicher aufbewahren.
+
+**Wiederherstellen** (z.B. nach dem Flashen eines neuen ESP): Datei wählen →
+**Wiederherstellen & Neustart**. Die bisherigen Einstellungen werden ersetzt. Ändert sich
+dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
+
+---
+
+### 12. Fehlersuche
+
+| Problem                                        | Ursache / Lösung                                                                                                                                                                          |
+|------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Stream Deck bleibt dunkel / „Kein Stream Deck“ | keine 5 V an der OTG-Buchse, falsche Buchse, Kabel ohne Datenleitungen → Kapitel 2; Stream Deck ab- und wieder anstecken                                                                  |
+| Taste 1 rot „Setup-Modus“                      | kein WLAN gespeichert → Kapitel 4                                                                                                                                                         |
+| Taste 2 bleibt rot „wartet …“                  | ScoreIn läuft nicht, sucht nicht nach dem Dock oder mDNS ist blockiert → in ScoreIn IP des ESP (Taste 3) und Port 5343 eintragen; Elgato-Software beenden                                 |
+| Taste 8 grau „wartet“                          | ScoreIn ist noch nicht mit dem Dock verbunden (siehe Taste 2)                                                                                                                             |
+| ScoreIn verbindet, zeigt aber nichts           | im Webinterface „Statusanzeige zurückholen“ und erneut Taste 8; ggf. ESP neu starten                                                                                                      |
+| Tasten 9–13 grau „einrichten“                  | im Webinterface noch kein Schlüssel gespeichert → Kapitel 8                                                                                                                               |
+| Tasten 9–13 grau „PC unbekannt“                | ScoreIn war seit dem Start des ESP noch nicht verbunden                                                                                                                                   |
+| Tasten 9–13 grau „PC-Helper fehlt“             | Helper (Programm oder Skript) läuft nicht, Firewall nicht freigegeben, falscher Schlüssel/Port oder ESP-IP hat sich geändert → Skript neu herunterladen                                   |
+| Webinterface nicht erreichbar                  | IP im Router nachsehen (Hostname `streamdeck-bridge`); ESP im selben WLAN?                                                                                                                |
+| WLAN verloren / falsches Passwort              | ESP öffnet nach ca. 20 s den Setup-Hotspot → neu einrichten                                                                                                                               |
+| Update: „Keine OTA-Partition vorhanden“        | einmal per USB flashen (vorher `sdkconfig` löschen)                                                                                                                                       |
+| Update: „Keine App-Firmware“                   | falsche Datei – `streamdeck_usbip.bin` verwenden                                                                                                                                          |
+| Hotspot-Seite öffnet sich nicht                | <http://192.168.4.1> manuell aufrufen; mobile Daten am Handy kurz ausschalten                                                                                                             |
+| Tasten bauen langsam auf                       | Webinterface → Messwerte Bildaufbau ansehen (Kapitel 7.1). Ist „Warten auf ScoreIn“ der größte Teil, bremst der PC; ist „davon USB“ groß, prüfen, ob „Bildübertragung“ auf Bulk-OUT steht |
+| Alles zurücksetzen                             | BOOT-Taste 5 Sekunden halten (löscht alle WLANs)                                                                                                                                          |
+
+**Log ansehen:** Board über die Buchse „COM“ am PC anschließen und
+`idf.py -p COM5 monitor` ausführen.
+
+---
+
+### 13. Technische Daten
+
+|                           |                                                                                                                                                  |
+|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| Firmware                  | 2.9.0 (ESP-IDF 6.1)                                                                                                                              |
+| Netzwerk-Dock             | TCP **5343** (Dock) und **5344** (Stream Deck), Protokoll wie Elgato Network Dock                                                                |
+| Automatische Erkennung    | mDNS-Dienst `_elg._tcp` (Gerätetyp 215), Hostname `streamdeck-bridge.local`                                                                      |
+| Webinterface              | HTTP Port 80                                                                                                                                     |
+| Helper-Skript am PC       | TCP **8765** (einstellbar)                                                                                                                       |
+| Setup-Hotspot             | `StreamDeck-Bridge-XXXX`, Passwort `streamdeck`, IP 192.168.4.1                                                                                  |
+| WLANs                     | bis zu 8 gespeichert, automatische Wahl des stärksten                                                                                            |
+| USB                       | Full-Speed (12 Mbit/s) Host; Tastenbilder per Bulk-OUT, bis zu 3 Pakete gleichzeitig (ca. 800 KB/s)                                              |
+| Unterstützte Stream Decks | XL (alle Funktionen), MK.2 / Original V2 (Statusanzeige ohne Taste 32); andere Modelle werden ohne Statusanzeige direkt an ScoreIn durchgereicht |
+| Firmware-Update           | über WLAN (OTA) mit automatischem Rückfall                                                                                                       |
+
+**Grenzen:**
+
+- Nur **ein** Stream Deck pro ESP und nur **ein** Programm (ScoreIn) gleichzeitig.
+- **Kein Passwortschutz** für Webinterface und Dock-Ports – am besten in einem eigenen  
+  oder vertrauenswürdigen WLAN betreiben.
+- Das Neuzeichnen aller Tasten dauert etwas länger als direkt am PC. Seit 2.8/2.9 liegt das fast nur noch an ScoreIn selbst (Messwerte, Kapitel 7.1).
+
+---
+
+### 14. Downloads: Quellcode, Firmware, Android-App
+
+Die fertigen Dateien (Firmware `.bin`, Windows-Programm, Android-App) gibt es unter [**Releases**](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest), den Quellcode in den Ordnern `firmware/`, `windows-helper/` und `android-app/` dieses Repositorys.
+
+
+| Datei                                       | Inhalt                                                                                                                                                                                                                                                                                                               |
+|---------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `streamdeck-helper-1.0.zip`                 | **Windows-Programm für die PC-Lautstärke** (Version 1.0, Kapitel 8a) – ersetzt das PowerShell-Skript. Enthält `streamdeck-helper.exe` und eine kurze Anleitung; vor dem Start entpacken.                                                                                                                             |
+| `streamdeck-helper-win-1.0-source.zip`      | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung in der README)                                                                                                                                                                                                                                  |
+| `streamdeck-dock-firmware-2.9.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.9.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`).                                                                                                             |
+| `streamdeck-dock-firmware-2.9.0.bin`        | **fertige Firmware 2.9.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 25.11.2026 mit ESP-IDF 6.1, SHA-256 `1223e091…8aca0f35`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
+| `StreamDeck-Lautstaerke-1.0.apk`            | fertige Android-App „Stream-Deck Lautstärke“ 1.0 zum Installieren auf dem Tablet (Kapitel 9)                                                                                                                                                                                                                         |
+| `streamdeck-lautstaerke-app-1.0-source.zip` | Quellcode der Android-App (Android-Studio-Projekt, Java)                                                                                                                                                                                                                                                             |
+
+⬇️ [streamdeck-helper-1.0.zip](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest/download/streamdeck-helper-1.0.zip)
+
+📁 [streamdeck-helper-win-1.0-source.zip → Ordner `windows-helper` in diesem Repository](../windows-helper/)
+
+📁 [streamdeck-dock-firmware-2.9.0-source.zip → Ordner `firmware` in diesem Repository](../firmware/)
+
+⬇️ [streamdeck-dock-firmware-2.9.0.bin](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest/download/streamdeck-dock-firmware-2.9.0.bin)
+
+⬇️ [StreamDeck-Lautstaerke-1.0.apk](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/releases/latest/download/StreamDeck-Lautstaerke-1.0.apk)
+
+📁 [streamdeck-lautstaerke-app-1.0-source.zip → Ordner `android-app` in diesem Repository](../android-app/)
+
+**Hinweise:**
+
+- Das Helper-Skript für den PC lädt man am besten direkt aus dem Webinterface des ESP (Kapitel 8) oder aus der Tablet-App (Kapitel 9) – dann sind Schlüssel und IP schon eingetragen.
+- Versionsstand: 2.8.0 brachte den schnellen Bildaufbau (Bulk), 2.9.0 die überlappende Übertragung, den größeren Empfangspuffer und die Messwerte. Das Windows-Programm braucht keine neue Firmware – es liest seine Einstellungen aus dem Helper-Skript, das jede Firmware ab 2.7 im Webinterface anbietet.
+- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.9.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.

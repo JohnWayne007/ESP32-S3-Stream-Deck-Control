@@ -1,0 +1,6 @@
+# Partitionstabelle für 4-MB-Flash mit zwei App-Partitionen (OTA-Update)
+# Name,     Typ,  SubTyp,  Offset,    Größe
+nvs,        data, nvs,     0x9000,    0x5000
+otadata,    data, ota,     0xe000,    0x2000
+ota_0,      app,  ota_0,   0x10000,   0x1E0000
+ota_1,      app,  ota_1,   0x1F0000,  0x1E0000

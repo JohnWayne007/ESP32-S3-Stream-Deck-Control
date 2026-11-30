@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Deck Bridge</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --line: #2a313c; --text: #e6edf3;
+    --muted: #8b949e; --accent: #ff8c42; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 20px; border-bottom: 1px solid var(--line);
+           display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  h3.sub { font-size: 14px; margin: 16px 0 6px; color: var(--muted); font-weight: 600; }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+             color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--muted); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--bad); }
+  .big { font-size: 20px; font-weight: 650; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; word-break: break-all; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  button { background: #21262d; color: var(--text); border: 1px solid var(--line);
+           border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 4px; }
+  input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+          border-radius: 8px; padding: 9px 11px; font: inherit; }
+  input:focus { outline: none; border-color: var(--accent); }
+  .pw { display: flex; gap: 8px; } .pw input { flex: 1; }
+  .nets { list-style: none; padding: 0; margin: 12px 0 0; border: 1px solid var(--line);
+          border-radius: 8px; overflow: hidden; }
+  .nets li { display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+             border-top: 1px solid var(--line); cursor: pointer; }
+  .nets li:first-child { border-top: 0; }
+  .nets li:hover, .nets li.sel { background: #1f2630; }
+  .nets .name { flex: 1; }
+  .nets .meta { color: var(--muted); font-size: 12px; }
+  .nets.saved li { cursor: default; }
+  .nets.saved li:hover { background: transparent; }
+  .nets.saved button { padding: 4px 10px; font-size: 13px; }
+  .badge { font-size: 12px; color: var(--ok); border: 1px solid var(--ok); border-radius: 10px; padding: 1px 8px; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .bars i { width: 4px; background: var(--line); border-radius: 1px; }
+  .bars i.on { background: var(--text); }
+  .cmd { display: flex; gap: 8px; align-items: center; margin-top: 10px; background: var(--bg);
+         border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .cmd code { flex: 1; overflow-x: auto; white-space: nowrap; }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--bad); }
+  #offline { display: none; background: var(--bad); color: #fff; text-align: center; padding: 8px; font-size: 14px; }
+  .progress { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+              overflow: hidden; margin-top: 12px; display: none; }
+  .progress div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  input[type=file] { padding: 7px; }
+  select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+           border-radius: 8px; padding: 9px 11px; font: inherit; }
+  label.chk { display: flex; gap: 10px; align-items: flex-start; color: var(--text); font-size: 15px; margin-top: 4px; }
+  label.chk input { width: auto; margin-top: 3px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none;
+             align-items: center; justify-content: center; padding: 20px; }
+  .overlay .card { max-width: 440px; }
+</style>
+</head>
+<body>
+<div id="offline">Keine Verbindung zum ESP …</div>
+<header>
+  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ff8c42" stroke-width="2">
+    <rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="7" width="3" height="3"/>
+    <rect x="14" y="7" width="3" height="3"/><rect x="7" y="14" width="3" height="3"/><rect x="14" y="14" width="3" height="3"/>
+  </svg>
+  <div><h1>Stream Deck Bridge</h1><div class="sub" id="hdrsub">ESP32-S3 · Network Dock über WLAN</div></div>
+</header>
+
+<main>
+  <!-- Stream Deck -->
+  <section class="card">
+    <h2>Stream Deck (USB)</h2>
+    <div class="head"><span class="dot" id="usbDot"></span><span class="big" id="usbTitle">–</span></div>
+    <dl id="usbInfo"></dl>
+    <p class="hint" id="usbHint"></p>
+    <label class="chk"><input type="checkbox" id="fastUsb">
+      <span><b>Schneller Bildaufbau</b> – Tastenbilder per USB-Bulk statt Interrupt senden (bis zu 10× schneller).
+      Beim Umschalten wird das Stream Deck kurz neu verbunden. Klappt es mit dem Gerät nicht, schaltet der ESP
+      automatisch zurück.</span></label>
+    <label class="chk"><input type="checkbox" id="pipeUsb">
+      <span><b>Überlappende Übertragung</b> – bis zu 3 Bildpakete gleichzeitig an das Stream Deck geben, damit
+      zwischen den Paketen keine Pause entsteht. Wirkt sofort, ohne Neuverbinden.</span></label>
+    <h3 class="sub">Messwerte Bildaufbau</h3>
+    <dl id="usbStats"></dl>
+    <p class="hint" id="statsHint"></p>
+  </section>
+
+  <!-- PC-Verbindung -->
+  <section class="card">
+    <h2>ScoreIn-Verbindung (Network Dock)</h2>
+    <div class="head"><span class="dot" id="pcDot"></span><span class="big" id="pcTitle">–</span></div>
+    <dl id="pcInfo"></dl>
+    <div class="cmd"><code class="mono" id="cmd">…</code>
+      <button id="copyBtn" type="button">IP kopieren</button></div>
+    <p class="hint">Der ESP meldet sich als „Stream Deck Network Dock“ und wird von ScoreIn normalerweise
+      automatisch gefunden. Sonst in ScoreIn diese IP-Adresse mit Port <span id="dockPort">5343</span> eintragen.</p>
+    <div class="row">
+      <button id="startBtn" class="primary" type="button" disabled>Stream Deck an ScoreIn übergeben</button>
+      <button id="releaseBtn" type="button" disabled>Statusanzeige zurückholen</button>
+      <button id="detachBtn" class="danger" type="button" disabled>Verbindung trennen</button>
+    </div>
+    <p class="hint">Nach dem Einstecken zeigt das Stream Deck den Verbindungsstatus. Mit <b>Taste 8 „ScoreIn starten“</b>
+      (oder dem Knopf oben) wird das Deck an ScoreIn übergeben, sobald ScoreIn gefunden wurde.</p>
+    <label class="chk"><input type="checkbox" id="backKey">
+      <span><b>Taste 32 fünf Sekunden halten</b> holt die Statusanzeige zurück – auch wenn ScoreIn das Deck gerade
+      steuert (nur Stream Deck XL). ScoreIn bekommt den Druck auf Taste 32 dabei einmal mit.</span></label>
+  </section>
+
+  <!-- WLAN -->
+  <!-- PC-Lautstärke -->
+  <section class="card">
+    <h2>PC-Lautstärke (Tasten 9–13)</h2>
+    <div class="head"><span class="dot" id="hlDot"></span><span class="big" id="hlTitle">–</span></div>
+    <p class="hint" id="hlState" style="margin-top:0"></p>
+    <div class="row">
+      <button type="button" class="vol" data-cmd="mute">Mute</button>
+      <button type="button" class="vol" data-cmd="down">Leiser –</button>
+      <button type="button" class="vol" data-cmd="up">Lauter +</button>
+      <button type="button" class="vol" data-cmd="max">100 %</button>
+    </div>
+    <form id="hlForm" autocomplete="off">
+      <label for="hlKey">Schlüssel (gleich wie <span class="mono">$Key</span> im Helper-Skript)</label>
+      <input id="hlKey" placeholder="z.B. Halle-2026" spellcheck="false">
+      <label for="hlPort">Port</label>
+      <input id="hlPort" placeholder="8765" inputmode="numeric">
+      <div class="row">
+        <button class="primary" type="submit">Speichern</button>
+        <a href="/helper.ps1"><button type="button">Helper-Skript herunterladen</button></a>
+      </div>
+      <div class="msg" id="hlMsg"></div>
+    </form>
+    <p class="hint">Die Tasten 9–13 in der Statusanzeige steuern die Lautstärke des PCs, auf dem ScoreIn läuft:
+      9 Mute, 10 leiser, 11 Anzeige in %, 12 lauter, 13 auf 100 %. Dafür läuft auf dem PC das Helper-Skript
+      – einfach hier herunterladen: Schlüssel, Port und die IP dieses ESP sind darin schon eingetragen, die
+      Anleitung zum Einrichten steht oben im Skript. Ist noch kein Schlüssel gespeichert, wird beim Herunterladen
+      einer erzeugt. Die PC-Adresse übernimmt der ESP aus der ScoreIn-Verbindung.
+      Nach Änderung von Schlüssel oder Port das Skript neu herunterladen.</p>
+  </section>
+
+  <section class="card">
+    <h2>Netzwerk</h2>
+    <div class="head"><span class="dot" id="wDot"></span><span class="big" id="wTitle">–</span></div>
+    <dl id="wInfo"></dl>
+
+    <label>Gespeicherte WLANs</label>
+    <ul class="nets saved" id="saved"></ul>
+    <div class="msg" id="savedMsg"></div>
+
+    <label>WLAN hinzufügen</label>
+    <div class="row" style="margin-top:4px"><button id="scanBtn" type="button">Netzwerke suchen</button></div>
+    <ul class="nets" id="nets" style="display:none"></ul>
+
+    <form id="wifiForm" autocomplete="off">
+      <label for="ssid">WLAN-Name (SSID)</label>
+      <input id="ssid" name="ssid" maxlength="32" required>
+      <label for="pass">Passwort</label>
+      <div class="pw"><input id="pass" name="pass" type="password" maxlength="64">
+        <button type="button" id="pwToggle">Anzeigen</button></div>
+      <label for="host">Hostname im Netzwerk</label>
+      <input id="host" name="host" maxlength="32" pattern="[A-Za-z0-9-]+" placeholder="streamdeck-bridge">
+      <div class="row"><button class="primary" type="submit">Speichern &amp; verbinden</button></div>
+      <div class="msg" id="wifiMsg"></div>
+    </form>
+  </section>
+
+  <!-- Firmware-Update -->
+  <section class="card">
+    <h2>Firmware-Update</h2>
+    <dl id="fwInfo"></dl>
+    <label for="fwFile">Neue Firmware (.bin)</label>
+    <input type="file" id="fwFile" accept=".bin,application/octet-stream">
+    <div class="row"><button class="primary" id="fwBtn" type="button" disabled>Update installieren</button></div>
+    <div class="progress" id="fwProg"><div></div></div>
+    <div class="msg" id="fwMsg"></div>
+    <p class="hint">Datei: <span class="mono">build\streamdeck_usbip.bin</span> aus dem Projektordner
+      (nicht bootloader.bin oder merged.bin). Die Verbindung zum PC wird beim Neustart kurz getrennt.
+      Startet die neue Firmware nicht korrekt, kehrt der ESP automatisch zur bisherigen Version zurück.</p>
+  </section>
+
+  <!-- Sicherung -->
+  <section class="card">
+    <h2>Einstellungen sichern</h2>
+    <div class="row" style="margin-top:0">
+      <button id="bkBtn" type="button">Sicherung herunterladen</button>
+    </div>
+    <label for="rsFile">Sicherung wiederherstellen (.json)</label>
+    <input type="file" id="rsFile" accept=".json,application/json">
+    <div class="row"><button class="primary" id="rsBtn" type="button" disabled>Wiederherstellen &amp; Neustart</button></div>
+    <div class="msg" id="rsMsg"></div>
+    <p class="hint">Die Sicherung enthält alle Einstellungen: gespeicherte WLANs <b>mit Passwörtern</b>, Hostname,
+      Helper-Schlüssel und die USB-Einstellung. Datei deshalb sicher aufbewahren.
+      Beim Wiederherstellen werden die bisherigen Einstellungen ersetzt, danach startet der ESP neu.</p>
+  </section>
+
+  <!-- System -->
+  <section class="card">
+    <h2>System</h2>
+    <dl id="sysInfo"></dl>
+    <div class="row">
+      <button id="rebootBtn" type="button">Neustart</button>
+      <button id="forgetBtn" class="danger" type="button">Alle WLAN-Daten löschen</button>
+    </div>
+    <p class="hint">Einzelne WLANs löschst du oben unter „Gespeicherte WLANs“.
+      Alle WLAN-Daten löschen geht auch mit der BOOT-Taste am ESP (5 Sekunden halten).
+      Danach startet der Einrichtungs-Hotspot.</p>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="card"><h2>Neustart</h2><p id="overlayText"></p></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let last = null, formTouched = false, uploading = false;
+
+function dl(el, rows) {
+  el.replaceChildren();
+  for (const [k, v, mono] of rows) {
+    if (v === undefined || v === null || v === '') continue;
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v; if (mono) dd.className = 'mono';
+    el.append(dt, dd);
+  }
+}
+function setDot(el, cls) { el.className = 'dot' + (cls ? ' ' + cls : ''); }
+function bars(rssi) {
+  const n = rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : 1;
+  const s = document.createElement('span'); s.className = 'bars';
+  for (let i = 1; i <= 4; i++) { const b = document.createElement('i'); b.style.height = (i * 3 + 2) + 'px';
+    if (i <= n) b.className = 'on'; s.append(b); }
+  return s;
+}
+function quality(rssi) {
+  return rssi >= -55 ? 'sehr gut' : rssi >= -67 ? 'gut' : rssi >= -75 ? 'mäßig' : 'schwach';
+}
+function uptime(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return (d ? d + ' T ' : '') + h + ' h ' + m + ' min';
+}
+
+function render(st) {
+  last = st;
+  const u = st.usb, w = st.wifi, p = st.dock, sy = st.system;
+
+  // Stream Deck
+  if (u.connected) {
+    setDot($('usbDot'), u.elgato ? 'ok' : 'warn');
+    $('usbTitle').textContent = u.model;
+    dl($('usbInfo'), [
+      ['Hersteller', u.manufacturer], ['Produkt', u.product],
+      ['VID:PID', u.vid + ':' + u.pid, true], ['Seriennummer', u.serial, true],
+      ['Geräteversion', u.version], ['USB', u.speed + (u.workaround ? ' · Paketgrößen-Workaround aktiv' : '')],
+      ['Bildübertragung', ['SET_REPORT (Control)', 'Interrupt-OUT (langsam)', 'Bulk-OUT (schnell)'][u.out_mode] || '–']]);
+    $('usbHint').textContent = u.elgato ? '' : 'Das angeschlossene Gerät ist kein Elgato Stream Deck – es wird trotzdem weitergeleitet.';
+  } else {
+    setDot($('usbDot'), 'bad');
+    $('usbTitle').textContent = 'Kein Gerät angeschlossen';
+    dl($('usbInfo'), []);
+    $('usbHint').textContent = 'Stream Deck an die USB-/OTG-Buchse des ESP anschließen. Erscheint es nicht, fehlt meist die 5-V-Versorgung an dieser Buchse.';
+  }
+
+  if (document.activeElement !== $('fastUsb')) $('fastUsb').checked = !!u.fast;
+  if (document.activeElement !== $('pipeUsb')) $('pipeUsb').checked = !!u.pipe;
+  const sx = u.stats;
+  if (sx && sx.keys) {
+    const wait = Math.max(0, sx.ms - sx.usb_ms);
+    dl($('usbStats'), [
+      ['Letzter Aufbau', sx.keys + ' Tastenbilder · ' + sx.last_kb + ' KB · ' + sx.ms + ' ms gesamt'],
+      ['davon USB', sx.usb_ms + ' ms · ' + sx.kbs + ' KB/s · ' + sx.depth + (sx.depth > 1 ? ' Pakete gleichzeitig' : ' Paket gleichzeitig')],
+      ['Warten auf ScoreIn', wait + ' ms (' + Math.round(100 * wait / Math.max(1, sx.ms)) + ' %)'],
+      ['Seit Start', sx.images + ' Tastenbilder · ' + sx.kb + ' KB']]);
+    $('statsHint').textContent = wait > sx.usb_ms
+      ? 'Der größte Teil der Zeit wartet der ESP auf die Bilder vom PC – das Tempo bestimmt hier ScoreIn, nicht die USB-Strecke.'
+      : 'Die USB-Strecke zum Stream Deck ist gerade der begrenzende Teil.';
+  } else {
+    dl($('usbStats'), [['Letzter Aufbau', 'noch keine Messung – ScoreIn verbinden oder eine Seite wechseln']]);
+    $('statsHint').textContent = '';
+  }
+
+  // ScoreIn (Network Dock)
+  $('cmd').textContent = w.connected ? w.ip : (w.ap_active ? 'erst WLAN einrichten' : '–');
+  $('dockPort').textContent = p.port;
+  if (p.attached) {
+    setDot($('pcDot'), 'ok');
+    $('pcTitle').textContent = 'ScoreIn verbunden (' + p.client + ')';
+  } else if (p.primary) {
+    setDot($('pcDot'), 'warn');
+    $('pcTitle').textContent = !u.connected ? 'ScoreIn gefunden – kein Stream Deck'
+      : (p.handed_over ? 'ScoreIn gefunden – Stream Deck wird geöffnet …' : 'ScoreIn gefunden – Taste 8 drücken');
+  } else {
+    setDot($('pcDot'), u.connected ? 'warn' : '');
+    $('pcTitle').textContent = u.connected ? 'Bereit – wartet auf ScoreIn' : 'Nicht verbunden';
+  }
+  dl($('pcInfo'), [
+    ['Dock (Port ' + p.port + ')', p.primary ? p.primary_ip : 'nicht verbunden', p.primary],
+    ['Stream Deck (Port ' + (p.port + 1) + ')', p.attached ? p.client : 'nicht verbunden', p.attached],
+    ['Stream-Deck-Anzeige', p.deck_state],
+    ['Nachrichten', p.messages.toLocaleString('de-DE')],
+    ['USB-Fehler (automatisch behoben)', p.errors ? p.errors.toLocaleString('de-DE') : '0']]);
+  $('detachBtn').disabled = !(p.attached || p.primary);
+  $('startBtn').disabled = !(u.connected && p.primary && !p.handed_over);
+  $('releaseBtn').disabled = !(u.connected && p.handed_over);
+  if (document.activeElement !== $('backKey')) $('backKey').checked = !!p.back_key;
+
+  // WLAN
+  if (w.connected) {
+    setDot($('wDot'), 'ok');
+    $('wTitle').textContent = 'Verbunden mit „' + w.ssid + '“';
+  } else if (w.configured) {
+    setDot($('wDot'), 'warn');
+    $('wTitle').textContent = w.ssid ? 'Verbinde mit „' + w.ssid + '“ …' : 'Suche bekanntes WLAN …';
+  } else {
+    setDot($('wDot'), 'bad');
+    $('wTitle').textContent = 'Kein WLAN eingerichtet';
+  }
+  dl($('wInfo'), [
+    ['IP-Adresse', w.ip, true],
+    ['Signal', w.connected ? w.rssi + ' dBm (' + quality(w.rssi) + ')' : ''],
+    ['Hostname', w.hostname, true],
+    ['Setup-Hotspot', w.ap_active ? w.ap_ssid + ' · ' + w.ap_ip : 'aus']]);
+  renderSaved(w);
+  if (!formTouched) {
+    if (!$('host').value) $('host').value = w.hostname;
+  }
+
+  // System / Firmware
+  dl($('sysInfo'), [['Firmware', sy.version], ['Laufzeit', uptime(sy.uptime)],
+    ['Freier Speicher', Math.round(sy.heap / 1024) + ' KB']]);
+  dl($('fwInfo'), [['Installiert', sy.version + (sy.pending_verify ? ' (wird geprüft …)' : '')],
+    ['Erstellt', sy.build + ' ' + sy.build_time], ['ESP-IDF', sy.idf], ['Partition', sy.partition, true]]);
+  $('hdrsub').textContent = w.connected ? w.hostname + ' · ' + w.ip : (w.ap_active ? 'Setup-Hotspot ' + w.ap_ssid : 'ESP32-S3');
+}
+
+let savedKey = '';
+function renderSaved(w) {
+  const list = w.saved || [];
+  const key = JSON.stringify(list);
+  if (key === savedKey) return;          // nur bei Änderung neu aufbauen
+  savedKey = key;
+  const ul = $('saved');
+  ul.replaceChildren();
+  if (!list.length) {
+    const li = document.createElement('li');
+    li.textContent = 'Noch kein WLAN gespeichert';
+    li.style.color = 'var(--muted)';
+    ul.append(li); return;
+  }
+  for (const n of list) {
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = n.ssid;
+    li.append(name);
+    if (n.active) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'verbunden'; li.append(b); }
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = 'Löschen';
+    del.onclick = () => forgetOne(n.ssid, n.active, list.length);
+    li.append(del);
+    ul.append(li);
+  }
+}
+
+async function forgetOne(ssid, active, count) {
+  let q = 'WLAN „' + ssid + '“ löschen?';
+  if (active && count > 1) q += '\n\nDer ESP ist gerade damit verbunden und wechselt zu einem anderen gespeicherten WLAN. Diese Seite ist dann evtl. nur noch über das andere WLAN erreichbar.';
+  else if (active) q += '\n\nEs ist das einzige WLAN – danach startet der Setup-Hotspot („' + ((last && last.wifi.ap_ssid) || 'StreamDeck-Bridge-…') + '“).';
+  if (!confirm(q)) return;
+  const msg = $('savedMsg');
+  try {
+    const r = await post('/api/forget', new URLSearchParams({ ssid }).toString());
+    if (!r.ok) throw new Error(r.error);
+    msg.className = 'msg ok'; msg.textContent = '„' + ssid + '“ gelöscht.';
+    savedKey = '';
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = e.message || 'Löschen fehlgeschlagen';
+  }
+}
+
+async function poll() {
+  if (uploading) { setTimeout(poll, 2000); return; }
+  try {
+    const r = await fetch('/api/status', { cache: 'no-store' });
+    render(await r.json());
+    $('offline').style.display = 'none';
+  } catch (e) {
+    $('offline').style.display = 'block';
+  }
+  setTimeout(poll, 2000);
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body || '' });
+  return r.json();
+}
+
+function showRestart(text) {
+  $('overlayText').textContent = text;
+  $('overlay').style.display = 'flex';
+}
+
+$('scanBtn').onclick = async () => {
+  const btn = $('scanBtn'), list = $('nets');
+  btn.disabled = true; btn.textContent = 'Suche läuft …';
+  try {
+    const r = await (await fetch('/api/scan', { cache: 'no-store' })).json();
+    list.replaceChildren();
+    if (!r.ok) throw new Error(r.error);
+    if (!r.networks.length) {
+      const li = document.createElement('li'); li.textContent = 'Keine Netzwerke gefunden'; list.append(li);
+    }
+    for (const n of r.networks) {
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.className = 'name'; name.textContent = n.ssid;
+      const meta = document.createElement('span'); meta.className = 'meta';
+      meta.textContent = (n.secure ? '🔒 ' : 'offen · ') + 'Kanal ' + n.channel + ' · ' + n.rssi + ' dBm';
+      li.append(bars(n.rssi), name, meta);
+      li.onclick = () => {
+        [...list.children].forEach(c => c.classList.remove('sel')); li.classList.add('sel');
+        $('ssid').value = n.ssid; $('pass').value = ''; formTouched = true;
+        if (n.secure) $('pass').focus();
+      };
+      list.append(li);
+    }
+    list.style.display = 'block';
+  } catch (e) {
+    $('wifiMsg').className = 'msg err'; $('wifiMsg').textContent = e.message || 'Suche fehlgeschlagen';
+  }
+  btn.disabled = false; btn.textContent = 'Netzwerke suchen';
+};
+
+['ssid', 'pass', 'host'].forEach(id => $(id).addEventListener('input', () => formTouched = true));
+
+$('pwToggle').onclick = () => {
+  const p = $('pass'); const show = p.type === 'password';
+  p.type = show ? 'text' : 'password'; $('pwToggle').textContent = show ? 'Verbergen' : 'Anzeigen';
+};
+
+$('wifiForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const msg = $('wifiMsg');
+  const ssid = $('ssid').value.trim(), pass = $('pass').value, host = $('host').value.trim();
+  if (pass && (pass.length < 8 || pass.length > 64)) {
+    msg.className = 'msg err'; msg.textContent = 'Passwort muss 8 bis 64 Zeichen haben.'; return;
+  }
+  try {
+    const r = await post('/api/wifi', new URLSearchParams({ ssid, pass, host }).toString());
+    if (!r.ok) throw new Error(r.error);
+    const h = host || (last && last.wifi.hostname) || 'streamdeck-bridge';
+    savedKey = ''; formTouched = false; $('pass').value = ''; $('ssid').value = '';
+    showRestart('„' + ssid + '“ gespeichert. Der ESP ' + (r.restart ? 'startet neu und ' : '') +
+      'verbindet sich jetzt mit diesem WLAN. Verbinde dein Gerät ebenfalls damit und öffne http://' + h + '/ ' +
+      '(oder die IP-Adresse aus deinem Router). Klappt die Verbindung nicht, nimmt der ESP ein anderes ' +
+      'gespeichertes WLAN oder öffnet nach ca. 20 Sekunden wieder den Setup-Hotspot.');
+    setTimeout(() => { $('overlay').style.display = 'none'; }, 12000);
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = e.message || 'Fehler beim Speichern';
+  }
+};
+
+$('detachBtn').onclick = async () => { await post('/api/detach'); };
+$('startBtn').onclick = async () => { await post('/api/handover', 'on=1'); };
+$('releaseBtn').onclick = async () => { await post('/api/handover', 'on=0'); };
+$('fastUsb').onchange = async () => { await post('/api/usbfast', 'on=' + ($('fastUsb').checked ? 1 : 0)); };
+$('pipeUsb').onchange = async () => { await post('/api/usbpipe', 'on=' + ($('pipeUsb').checked ? 1 : 0)); };
+$('backKey').onchange = async () => { await post('/api/backkey', 'on=' + ($('backKey').checked ? 1 : 0)); };
+
+$('copyBtn').onclick = async () => {
+  const t = $('cmd').textContent;
+  try { await navigator.clipboard.writeText(t); $('copyBtn').textContent = 'Kopiert ✓'; }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('cmd'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  setTimeout(() => $('copyBtn').textContent = 'Kopieren', 1500);
+};
+
+$('rebootBtn').onclick = async () => {
+  if (!confirm('ESP neu starten? Eine aktive PC-Verbindung wird getrennt.')) return;
+  await post('/api/reboot');
+  showRestart('Der ESP startet neu. Diese Seite lädt in ca. 10 Sekunden neu.');
+  setTimeout(() => location.reload(), 10000);
+};
+
+$('forgetBtn').onclick = async () => {
+  if (!confirm('ALLE gespeicherten WLANs löschen? Der ESP startet danach im Setup-Hotspot.')) return;
+  await post('/api/forget', 'all=1');
+  showRestart('WLAN-Daten gelöscht. Verbinde dich mit dem WLAN „' +
+    ((last && last.wifi.ap_ssid) || 'StreamDeck-Bridge-…') + '“ (Passwort siehe Anleitung) ' +
+    'und öffne http://192.168.4.1/');
+};
+
+$('fwFile').onchange = () => {
+  const f = $('fwFile').files[0];
+  $('fwBtn').disabled = !f;
+  $('fwMsg').className = 'msg';
+  $('fwMsg').textContent = f ? f.name + ' · ' + (f.size / 1024).toFixed(0) + ' KB' : '';
+};
+
+function uploadFw(file, force) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/ota' + (force ? '?force=1' : ''));
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = e => {
+      if (e.lengthComputable) $('fwProg').firstElementChild.style.width = (e.loaded / e.total * 100) + '%';
+    };
+    x.onload = () => { try { resolve(JSON.parse(x.responseText)); } catch (e) { reject(new Error('Ungültige Antwort')); } };
+    x.onerror = () => reject(new Error('Verbindung abgebrochen'));
+    x.send(file);
+  });
+}
+
+$('fwBtn').onclick = async () => {
+  const f = $('fwFile').files[0], msg = $('fwMsg'), btn = $('fwBtn');
+  if (!f) return;
+  if (!f.name.toLowerCase().endsWith('.bin')) { msg.className = 'msg err'; msg.textContent = 'Bitte eine .bin-Datei wählen.'; return; }
+  if (!confirm('Firmware „' + f.name + '“ installieren? Der ESP startet danach neu.')) return;
+  btn.disabled = true; uploading = true;
+  $('fwProg').style.display = 'block'; $('fwProg').firstElementChild.style.width = '0';
+  msg.className = 'msg'; msg.textContent = 'Wird übertragen und geprüft …';
+  try {
+    let r = await uploadFw(f, false);
+    if (!r.ok && /anderen Projekt/.test(r.error) &&
+        confirm(r.error + '\n\nTrotzdem installieren? (Nur wenn du genau weißt, was du tust.)')) {
+      $('fwProg').firstElementChild.style.width = '0';
+      r = await uploadFw(f, true);
+    }
+    if (!r.ok) throw new Error(r.error);
+    showRestart('Firmware ' + r.version + ' installiert. Der ESP startet neu – diese Seite lädt in ca. 15 Sekunden neu.');
+    setTimeout(() => location.reload(), 15000);
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = 'Update fehlgeschlagen: ' + e.message;
+    btn.disabled = false;
+  }
+  uploading = false;
+};
+
+// --- PC-Lautstärke ---
+let hlTouched = false;
+['hlKey', 'hlPort'].forEach(id => $(id).addEventListener('input', () => hlTouched = true));
+function renderHl(h) {
+  if (!hlTouched && document.activeElement !== $('hlKey') && document.activeElement !== $('hlPort')) {
+    $('hlKey').value = h.key || ''; $('hlPort').value = h.port || 8765;
+  }
+  let cls = '', title = 'Nicht eingerichtet';
+  if (h.configured) {
+    if (h.reachable) { cls = h.muted ? 'warn' : 'ok'; title = h.muted ? 'Stumm (' + h.volume + ' %)' : 'Lautstärke ' + h.volume + ' %'; }
+    else { cls = 'bad'; title = 'Helper nicht erreichbar'; }
+  }
+  setDot($('hlDot'), cls); $('hlTitle').textContent = title;
+  $('hlState').textContent = (h.state || '') + (h.ip ? ' · PC ' + h.ip : '');
+  document.querySelectorAll('button.vol').forEach(b => b.disabled = !h.reachable);
+}
+async function pollHl() {
+  try { renderHl(await (await fetch('/api/helper', { cache: 'no-store' })).json()); } catch (e) {}
+}
+setInterval(() => { if (!uploading) pollHl(); }, 2000);
+document.querySelectorAll('button.vol').forEach(b => b.onclick = async () => {
+  await post('/api/volume', 'cmd=' + b.dataset.cmd); setTimeout(pollHl, 400);
+});
+$('hlForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const msg = $('hlMsg');
+  try {
+    const r = await post('/api/helper', new URLSearchParams({ key: $('hlKey').value.trim(), port: $('hlPort').value.trim() }).toString());
+    if (!r.ok) throw new Error(r.error);
+    hlTouched = false; msg.className = 'msg ok'; msg.textContent = 'Gespeichert.';
+    setTimeout(pollHl, 1500);
+  } catch (e) { msg.className = 'msg err'; msg.textContent = e.message || 'Fehler beim Speichern'; }
+};
+pollHl();
+
+// --- Sicherung ---
+$('bkBtn').onclick = () => {
+  if (!confirm('Die Sicherung enthält die WLAN-Passwörter und den Helper-Schlüssel im Klartext. Herunterladen?')) return;
+  location.href = '/api/backup';
+};
+$('rsFile').onchange = () => { $('rsBtn').disabled = !$('rsFile').files[0]; $('rsMsg').textContent = ''; };
+$('rsBtn').onclick = async () => {
+  const f = $('rsFile').files[0], msg = $('rsMsg');
+  if (!f) return;
+  if (!confirm('Einstellungen aus „' + f.name + '“ wiederherstellen? Die bisherigen Einstellungen werden ersetzt, der ESP startet neu.')) return;
+  try {
+    const text = await f.text();
+    try { JSON.parse(text); } catch (e) { throw new Error('Datei ist kein gültiges JSON'); }
+    const r = await (await fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text })).json();
+    if (!r.ok) throw new Error(r.error);
+    showRestart('Einstellungen wiederhergestellt. Der ESP startet neu – diese Seite lädt in ca. 15 Sekunden neu ' +
+      '(falls sich das WLAN geändert hat, unter der neuen Adresse öffnen).');
+    setTimeout(() => location.reload(), 15000);
+  } catch (e) { msg.className = 'msg err'; msg.textContent = 'Wiederherstellen fehlgeschlagen: ' + e.message; }
+};
+
+poll();
+</script>
+</body>
+</html>
