@@ -108,6 +108,7 @@ func TestINI(t *testing.T) {
 	c := DefaultConfig()
 	c.Key, c.Port, c.Step, c.Allowed, c.AllowAll, c.Asked = "x-Y_z.9", 9000, 7, []string{"10.0.0.2", "10.0.0.3"}, true, true
 	c.OutID, c.OutName = "{0.0.0.00000000}.{a1b2c3d4-0000-1111-2222-333344445555}", "Lautsprecher (Realtek(R) Audio)"
+	c.ScoreInPath, c.CDPPort, c.GameHome, c.GameAway = `D:\Apps\ScoreIn Studio\ScoreIn Studio.exe`, 9333, "TSV Schwabmünchen", "TV Gast"
 	var d Config = DefaultConfig()
 	if err := ParseINI(strings.NewReader("\uFEFF"+c.INI()), &d); err != nil {
 		t.Fatal(err)

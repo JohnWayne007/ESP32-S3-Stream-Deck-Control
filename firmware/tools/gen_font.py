@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.environ.get("FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf")
 SIZES = [8, 9, 10, 11, 12, 14, 17, 21]
-CHARS = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüß…°–▶✓·●éèáàçñ")
+CHARS = [chr(c) for c in range(32, 127)] + list("ÄÖÜäöüß…°–▶✓·●éèáàçñ×✗")
 
 
 def main():

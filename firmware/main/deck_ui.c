@@ -8,6 +8,8 @@
 //      das Stream Deck, ScoreIn verbindet sich mit Port 5344 und übernimmt.
 //   4. Verliert ScoreIn die Verbindung zum Dock (> 3 s) oder wird das Deck neu
 //      angesteckt -> wieder Statusanzeige.
+//   Tasten 25–28 (XL): ScoreIn über den Windows-Helper mit dem Spiel „Heim gegen Gast“
+//   und 2 × 15/20/25/30 Min. (neu) starten; danach Taste 8 zum Übergeben.
 
 #include <string.h>
 #include <stdio.h>
@@ -35,7 +37,7 @@ static const char *TAG = "deck_ui";
 #define PAYLOAD_LEN      (REPORT_LEN - 8)
 #define JPEG_CAP         12288
 #define JPEG_QUALITY     90
-#define MAX_TILES        16
+#define MAX_TILES        32
 #define MAX_KEYS         32
 #define KEY_BACK         31         // Taste 32 (nur XL): 5 s halten -> zurück zur Statusanzeige
 #define BACK_MS          5000
@@ -44,6 +46,10 @@ static const char *TAG = "deck_ui";
 #define KEY_VOL_SHOW     10         // Taste 11
 #define KEY_VOL_UP       11         // Taste 12
 #define KEY_VOL_MAX      12         // Taste 13
+#define KEY_GAME_FIRST   24         // Tasten 25–28: ScoreIn mit Spiel starten (nur XL)
+#define GAME_KEYS        4
+static const int s_game_min[GAME_KEYS] = { 15, 20, 25, 30 };
+#define GAME_SHOW_S      20         // Ergebnis so lange auf der Taste zeigen
 
 #define C_GREEN   0x1E9E4A
 #define C_RED     0xC62828
@@ -54,6 +60,7 @@ static const char *TAG = "deck_ui";
 #define C_WHITE   0xFFFFFF
 #define C_DIM     0xAAAAAA
 #define C_DARK    0x111111
+#define C_TEAL    0x0E6E6E
 
 typedef enum { UI_NO_DECK, UI_STATUS, UI_SCOREIN, UI_UNSUPPORTED } ui_mode_t;
 
@@ -132,6 +139,10 @@ void deck_ui_on_input(const uint8_t *d, size_t len)
     if (pressed_now[KEY_VOL_DOWN]) helper_cmd("down");
     if (pressed_now[KEY_VOL_UP])   helper_cmd("up");
     if (pressed_now[KEY_VOL_MAX])  helper_cmd("max");
+    if (s_keys >= KEY_GAME_FIRST + GAME_KEYS) {
+        for (int g = 0; g < GAME_KEYS; g++)
+            if (pressed_now[KEY_GAME_FIRST + g]) helper_scorein_start(s_game_min[g]);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -217,6 +228,52 @@ static void draw_volume(void)
     draw_tile(KEY_VOL_MAX,  C_BLUE, C_WHITE, "100 %", "max", NULL);
 }
 
+// kurze Fehlermeldung für eine Kachel
+static const char *short_err(const char *m)
+{
+    if (strstr(m, "2.0"))             return "Helper 2.0 nötig";
+    if (strstr(m, "nicht erreichbar")) return "PC-Helper fehlt";
+    if (strstr(m, "PC-IP"))           return "PC unbekannt";
+    if (strstr(m, "Kein offenes"))    return "Spiel fehlt";
+    if (strstr(m, "nicht gefunden"))  return "ScoreIn fehlt";
+    if (strstr(m, "nicht bereit"))    return "zu langsam";
+    if (strstr(m, "beenden") || strstr(m, "beendet")) return "beenden ging nicht";
+    return "siehe Web";
+}
+
+// Tasten 25–28: ScoreIn mit Spiel „Heim gegen Gast“ starten (2 × 15/20/25/30 Min.)
+static void draw_games(void)
+{
+    if (s_keys < KEY_GAME_FIRST + GAME_KEYS) return;
+    helper_status_t h;
+    helper_get_status(&h);
+    helper_scorein_t si;
+    helper_get_scorein(&si);
+    bool busy = si.phase == SI_SENDING || si.phase == SI_RUNNING;
+    bool show = (si.phase == SI_DONE || si.phase == SI_ERROR) && si.age_s < GAME_SHOW_S;
+    char t[3][24];
+    for (int g = 0; g < GAME_KEYS; g++) {
+        int key = KEY_GAME_FIRST + g;
+        snprintf(t[0], sizeof(t[0]), "2 × %d", s_game_min[g]);
+        bool mine = si.minutes == s_game_min[g];
+        if (busy && mine) {
+            snprintf(t[1], sizeof(t[1]), "startet … %d s", si.elapsed_s);
+            draw_tile(key, C_YELLOW, C_DARK, t[0], "Minuten", t[1]);
+        } else if (show && mine && si.phase == SI_DONE) {
+            draw_tile(key, C_GREEN, C_WHITE, t[0], "✓ gestartet", "Taste 8 ▶");
+        } else if (show && mine) {
+            draw_tile(key, C_RED, C_WHITE, t[0], "✗ Fehler", short_err(si.msg));
+        } else if (busy) {
+            draw_tile(key, C_GREY, C_DIM, t[0], "Minuten", "bitte warten");
+        } else if (!h.configured || !h.ip_known || !h.reachable) {
+            draw_tile(key, C_GREY, C_DIM, t[0], "Minuten",
+                      !h.configured ? "einrichten" : !h.ip_known ? "PC unbekannt" : "PC-Helper fehlt");
+        } else {
+            draw_tile(key, C_TEAL, C_WHITE, t[0], "Minuten", "Spiel starten ▶");
+        }
+    }
+}
+
 static void draw_status(void)
 {
     wifi_status_t w;
@@ -254,6 +311,7 @@ static void draw_status(void)
     }
 
     draw_volume();
+    draw_games();
 
     // Taste 8: ScoreIn starten
     if (d.primary_connected) draw_tile(START_KEY, C_GREEN, C_WHITE, "ScoreIn", "starten", "▶ drücken");

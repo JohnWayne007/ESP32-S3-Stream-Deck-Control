@@ -23,6 +23,7 @@ var (
 	settingsHwnd                                                             uintptr
 	setClassDone                                                             bool
 	edKey, edPort, edStep, edAllowed, edEsp, chkAll, stStatus, btnEsp, cbOut uintptr
+	edHome, edAway                                                           uintptr
 	outChoices                                                               []AudioDevice // Einträge der Auswahlliste (Index 0 = keine Vorgabe)
 	uiFont                                                                   uintptr
 	espRes                                                                   struct {
@@ -73,7 +74,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 520, 500
+	const cw, ch = 520, 560
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -125,6 +126,15 @@ func showSettings(hint string) {
 	fillOutputs(c)
 	yy += 30
 	label("Stellt jemand in Windows ein anderes Ausgabegerät ein, schaltet der Helper nach spätestens 2 Sekunden zurück.", ex, yy, 344, 36)
+	yy += 42
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
+	yy += 12
+	label("ScoreIn-Spiel", lx, yy+4, 140, 20)
+	edHome = edit(c.GameHome, ex, yy, 150, 0)
+	label("gegen", ex+158, yy+4, 40, 20)
+	edAway = edit(c.GameAway, ex+200, yy, 144, 0)
+	yy += 28
+	label("Dieses Spiel öffnet „ScoreIn → ScoreIn mit Spiel starten“ (Mannschaftsnamen wie in ScoreIn).", ex, yy, 344, 36)
 	yy += 42
 	status := hint
 	if status == "" {
@@ -201,6 +211,8 @@ func readForm() (Config, error) {
 	c.Allowed = SplitIPs(windowText(edAllowed))
 	c.AllowAll = sendMsg(chkAll, BM_GETCHECK, 0, 0) == 1
 	c.EspAddr = strings.TrimSpace(windowText(edEsp))
+	c.GameHome = strings.TrimSpace(windowText(edHome))
+	c.GameAway = strings.TrimSpace(windowText(edAway))
 	if i := int(sendMsg(cbOut, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(outChoices) {
 		c.OutID, c.OutName = outChoices[i].ID, outChoices[i].Name
 	}
@@ -221,7 +233,7 @@ func saveSettings() {
 	if out == "" {
 		out = "keine Vorgabe"
 	}
-	logf("Einstellungen gespeichert: Port %d, Schrittweite %d, erlaubt: %s, Ausgabe: %s", c.Port, c.Step, allowedText(c), out)
+	logf("Einstellungen gespeichert: Port %d, Schrittweite %d, erlaubt: %s, Ausgabe: %s, Spiel: %s gegen %s", c.Port, c.Step, allowedText(c), out, c.GameHome, c.GameAway)
 	old := srv.Config()
 	if old.Port != c.Port {
 		portBusy = false

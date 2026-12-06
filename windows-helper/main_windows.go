@@ -14,7 +14,7 @@ import (
 	"unsafe"
 )
 
-const appVersion = "1.0.0"
+const appVersion = "2.0.0"
 const appTitle = "Stream-Deck-Helper"
 
 const (
@@ -84,6 +84,7 @@ func main() {
 	audio = newWinAudio()
 	srv = NewServer(audio)
 	srv.Log = logf
+	srv.ScoreIn = scorein
 	srv.OnCommand = func(cmd, peer string, vol int, muted bool) {
 		stateMu.Lock()
 		lastVol, lastMuted, lastErr = vol, muted, ""
@@ -338,11 +339,14 @@ func enforceOutput() {
 var pendingBalloon struct {
 	sync.Mutex
 	title, text string
+	kind        uint32
 }
 
-func balloonAsync(title, text string) {
+func balloonAsync(title, text string) { balloonKind(title, text, NIIF_INFO) }
+
+func balloonKind(title, text string, kind uint32) {
 	pendingBalloon.Lock()
-	pendingBalloon.title, pendingBalloon.text = title, text
+	pendingBalloon.title, pendingBalloon.text, pendingBalloon.kind = title, text, kind
 	pendingBalloon.Unlock()
 	postMsg(trayHwnd, wmBalloon, 0, 0)
 }
@@ -389,6 +393,7 @@ func showMenu() {
 	addItem(m, MF_STRING, cmdUp, fmt.Sprintf("Lauter (+%d %%)", c.Step))
 	addItem(m, MF_STRING, cmdMax, "100 %")
 	addOutputMenu(m)
+	addScoreInMenu(m)
 	addItem(m, MF_SEPARATOR, 0, "")
 	addItem(m, MF_STRING, cmdSettings, "Einstellungen …")
 	addItem(m, MF_STRING, cmdImportEsp, "Einstellungen vom ESP importieren")
@@ -411,6 +416,51 @@ func showMenu() {
 	postMsg(trayHwnd, WM_NULL, 0, 0)
 	pDestroyMenu.Call(m)
 	onCommand(int(cmd))
+}
+
+const (
+	cmdSIQuit  = 300
+	cmdSIStart = 301
+	cmdSIGame  = 310 // + Halbzeitminuten
+)
+
+var gameHalves = []int{15, 20, 25, 30}
+
+func addScoreInMenu(m uintptr) {
+	c := srv.Config()
+	sub, _, _ := pCreatePopupMenu.Call()
+	addItem(sub, MF_GRAYED, 0, scorein.statusText())
+	addItem(sub, MF_SEPARATOR, 0, "")
+	games, _, _ := pCreatePopupMenu.Call()
+	for _, h := range gameHalves {
+		addItem(games, MF_STRING, cmdSIGame+h, fmt.Sprintf("2 × %d Min.", h))
+	}
+	pAppendMenuW.Call(sub, MF_POPUP, games, uintptr(unsafe.Pointer(u16(fmt.Sprintf("ScoreIn mit Spiel „%s gegen %s“ starten", c.GameHome, c.GameAway)))))
+	addItem(sub, MF_STRING, cmdSIStart, "ScoreIn starten (fernsteuerbar, ohne Spiel)")
+	addItem(sub, MF_STRING, cmdSIQuit, "ScoreIn beenden")
+	pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16("ScoreIn"))))
+}
+
+func scoreInMenuCommand(cmd int) bool {
+	switch {
+	case cmd == cmdSIQuit:
+		if err := scorein.quit(true); err != nil {
+			balloonKind("ScoreIn", err.Error(), NIIF_WARNING)
+		}
+	case cmd == cmdSIStart:
+		go func() {
+			if err := freshStart(srv.Config()); err != nil {
+				balloonKind("ScoreIn", err.Error(), NIIF_WARNING)
+			}
+		}()
+	case cmd > cmdSIGame && cmd <= cmdSIGame+45:
+		if err := scorein.startGame(cmd-cmdSIGame, true); err != nil {
+			balloonKind("ScoreIn", err.Error(), NIIF_WARNING)
+		}
+	default:
+		return false
+	}
+	return true
 }
 
 const cmdOutNone = 200
@@ -514,6 +564,9 @@ func onCommand(cmd int) {
 	case cmdOutNone:
 		setPreferredOutput(nil)
 	default:
+		if scoreInMenuCommand(cmd) {
+			return
+		}
 		if i := cmd - cmdOutFirst; cmd >= cmdOutFirst && i < len(menuDevices) {
 			d := menuDevices[i]
 			setPreferredOutput(&d)
@@ -542,9 +595,12 @@ func trayProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 		return 0
 	case wmBalloon:
 		pendingBalloon.Lock()
-		t, x := pendingBalloon.title, pendingBalloon.text
+		t, x, k := pendingBalloon.title, pendingBalloon.text, pendingBalloon.kind
 		pendingBalloon.Unlock()
-		balloon(t, x, NIIF_INFO)
+		if k == 0 {
+			k = NIIF_INFO
+		}
+		balloon(t, x, k)
 		return 0
 	case WM_TIMER:
 		switch wp {

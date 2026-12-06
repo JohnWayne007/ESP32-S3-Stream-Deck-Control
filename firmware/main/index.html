@@ -131,7 +131,7 @@
   <!-- WLAN -->
   <!-- PC-Lautstärke -->
   <section class="card">
-    <h2>PC-Lautstärke (Tasten 9–13)</h2>
+    <h2>PC-Lautstärke &amp; ScoreIn (Tasten 9–13, 25–28)</h2>
     <div class="head"><span class="dot" id="hlDot"></span><span class="big" id="hlTitle">–</span></div>
     <p class="hint" id="hlState" style="margin-top:0"></p>
     <div class="row">
@@ -157,6 +157,17 @@
       Anleitung zum Einrichten steht oben im Skript. Ist noch kein Schlüssel gespeichert, wird beim Herunterladen
       einer erzeugt. Die PC-Adresse übernimmt der ESP aus der ScoreIn-Verbindung.
       Nach Änderung von Schlüssel oder Port das Skript neu herunterladen.</p>
+    <h3 class="sub">ScoreIn mit Spiel starten (Tasten 25–28)</h3>
+    <div class="btns">
+      <button type="button" class="si" data-min="15">2 × 15 Min.</button>
+      <button type="button" class="si" data-min="20">2 × 20 Min.</button>
+      <button type="button" class="si" data-min="25">2 × 25 Min.</button>
+      <button type="button" class="si" data-min="30">2 × 30 Min.</button>
+    </div>
+    <p class="hint" id="siState"></p>
+    <p class="hint">Braucht <span class="mono">streamdeck-helper.exe</span> ab Version 2.0 am ScoreIn-PC: Läuft ScoreIn,
+      wird es beendet und neu gestartet, dann die Spielzeit des Spiels „Heim gegen Gast“ gesetzt und das Spiel geöffnet
+      (welches Spiel, stellt man im Helper ein). Danach am Stream Deck Taste 8 drücken.</p>
   </section>
 
   <section class="card">
@@ -569,7 +580,18 @@ function renderHl(h) {
   setDot($('hlDot'), cls); $('hlTitle').textContent = title;
   $('hlState').textContent = (h.state || '') + (h.ip ? ' · PC ' + h.ip : '');
   document.querySelectorAll('button.vol').forEach(b => b.disabled = !h.reachable);
+  const si = h.scorein || {}, busy = si.phase === 'sending' || si.phase === 'running';
+  document.querySelectorAll('button.si').forEach(b => b.disabled = !h.reachable || busy);
+  $('siState').textContent =
+    busy ? 'Startet ScoreIn mit 2 × ' + si.min + ' Min. … (' + si.elapsed + ' s) – ' + (si.msg || '') :
+    si.phase === 'done' ? '✓ ' + si.msg :
+    si.phase === 'error' ? '✗ 2 × ' + si.min + ' Min.: ' + si.msg : '';
 }
+document.querySelectorAll('button.si').forEach(b => b.onclick = async () => {
+  b.disabled = true;
+  await post('/api/scorein', 'min=' + b.dataset.min);
+  pollHl();
+});
 async function pollHl() {
   try { renderHl(await (await fetch('/api/helper', { cache: 'no-store' })).json()); } catch (e) {}
 }

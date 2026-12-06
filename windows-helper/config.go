@@ -24,10 +24,15 @@ type Config struct {
 	Asked    bool     // Erststart-Fragen (Autostart/Firewall) wurden schon gestellt
 	OutID    string   // bevorzugtes Ausgabegerät (Windows-Geräte-ID), leer = keine Vorgabe
 	OutName  string   // dessen Name (Anzeige; Ersatz, falls sich die ID ändert)
+	// ScoreIn-Steuerung
+	ScoreInPath string // leer = automatisch suchen
+	CDPPort     int    // Fernsteuer-Port von ScoreIn (nur 127.0.0.1)
+	GameHome    string // Spiel, das „ScoreIn mit Spiel starten“ öffnet
+	GameAway    string
 }
 
 func DefaultConfig() Config {
-	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge"}
+	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast"}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -67,6 +72,20 @@ func ParseINI(r io.Reader, c *Config) error {
 			c.OutID = v
 		case "output":
 			c.OutName = v
+		case "scorein_path":
+			c.ScoreInPath = v
+		case "scorein_port":
+			if n, err := strconv.Atoi(v); err == nil && n > 1024 && n < 65536 {
+				c.CDPPort = n
+			}
+		case "game_home":
+			if v != "" {
+				c.GameHome = v
+			}
+		case "game_away":
+			if v != "" {
+				c.GameAway = v
+			}
 		}
 	}
 	return sc.Err()
@@ -207,6 +226,11 @@ func (c Config) INI() string {
 	b.WriteString("; bevorzugtes Ausgabegerät - schaltet Windows um, stellt der Helper es zurück (leer = keine Vorgabe)\r\n")
 	fmt.Fprintf(&b, "output=%s\r\n", c.OutName)
 	fmt.Fprintf(&b, "output_id=%s\r\n", c.OutID)
+	b.WriteString("; ScoreIn: Spiel für „ScoreIn mit Spiel starten“ (Heim / Gast), Programmpfad (leer = automatisch), Fernsteuer-Port\r\n")
+	fmt.Fprintf(&b, "game_home=%s\r\n", c.GameHome)
+	fmt.Fprintf(&b, "game_away=%s\r\n", c.GameAway)
+	fmt.Fprintf(&b, "scorein_path=%s\r\n", c.ScoreInPath)
+	fmt.Fprintf(&b, "scorein_port=%d\r\n", c.CDPPort)
 	return b.String()
 }
 
@@ -222,6 +246,9 @@ func (c Config) Validate() error {
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		return fmt.Errorf("Der Port muss zwischen 1 und 65535 liegen.")
+	}
+	if strings.TrimSpace(c.GameHome) == "" || strings.TrimSpace(c.GameAway) == "" {
+		return fmt.Errorf("Bitte Heim- und Gastmannschaft des ScoreIn-Spiels eintragen.")
 	}
 	if c.Step < 1 || c.Step > 50 {
 		return fmt.Errorf("Die Schrittweite muss zwischen 1 und 50 %% liegen.")

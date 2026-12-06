@@ -18,7 +18,19 @@ typedef struct {
     char state[96];         // Klartext für das Webinterface
 } helper_status_t;
 
+// ScoreIn über den Windows-Helper (ab 2.0) mit dem eingestellten Spiel starten
+typedef enum { SI_IDLE, SI_SENDING, SI_RUNNING, SI_DONE, SI_ERROR } scorein_phase_t;
+typedef struct {
+    scorein_phase_t phase;
+    int  minutes;           // angeforderte Halbzeitlänge
+    int  elapsed_s;         // seit dem Tastendruck
+    int  age_s;             // seit Ende (SI_DONE/SI_ERROR)
+    char msg[160];          // Meldung des Helpers bzw. Fehler
+} helper_scorein_t;
+
 void helper_start(void);
+void helper_scorein_start(int minutes);              // false wenn schon einer läuft -> ignoriert
+void helper_get_scorein(helper_scorein_t *out);
 void helper_get_status(helper_status_t *out);
 
 // Befehl an den Helper: "mute", "down", "up", "max" (wird im Hintergrund gesendet)

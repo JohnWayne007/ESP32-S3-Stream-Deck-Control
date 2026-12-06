@@ -17,18 +17,19 @@ angeschlossen – auch wenn der PC weit weg steht (z. B. Videowand-PC und Kampfg
 
 | Ordner | Was | Technik |
 |---|---|---|
-| [`firmware/`](firmware/) | **ESP32-S3-Firmware** „Stream Deck Network Dock“ (Version 2.9.0) | ESP-IDF 6.1, C |
-| [`windows-helper/`](windows-helper/) | **Stream-Deck-Helper für Windows** (`streamdeck-helper.exe`, Version 1.0) – regelt die PC-Lautstärke, hält das bevorzugte Ausgabegerät | Go, nur Standardbibliothek |
-| [`android-app/`](android-app/) | **Tablet-App „Stream-Deck Lautstärke“** (Version 1.0) – Lautstärke des PCs vom Tablet aus | Java, Android 8+ |
+| [`firmware/`](firmware/) | **ESP32-S3-Firmware** „Stream Deck Network Dock“ (Version 2.10.0) | ESP-IDF 6.1, C |
+| [`windows-helper/`](windows-helper/) | **Stream-Deck-Helper für Windows** (`streamdeck-helper.exe`, Version 2.0) – regelt die PC-Lautstärke, hält das bevorzugte Ausgabegerät, startet ScoreIn mit Spiel | Go, nur Standardbibliothek |
+| [`android-app/`](android-app/) | **Tablet-App „Stream-Deck Lautstärke“** (Version 3.0) – Lautstärke und Spielstart vom Tablet/Handy, Startbildschirm-Widget, Update von GitHub | Java, Android 8+ |
 | [`docs/Handbuch.md`](docs/Handbuch.md) | **Handbuch** mit Screenshots: Einrichtung, Bedienung, Webinterface, Fehlersuche | |
 
 Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
 
 | Datei | Inhalt |
 |---|---|
-| [`streamdeck-dock-firmware-2.9.0.bin`](downloads/streamdeck-dock-firmware-2.9.0.bin) | Firmware 2.9.0 für das Update über WLAN (Webinterface → Firmware-Update) |
-| [`streamdeck-helper-1.0.zip`](downloads/streamdeck-helper-1.0.zip) | Windows-Programm `streamdeck-helper.exe` 1.0 – entpacken und starten |
-| [`StreamDeck-Lautstaerke-1.0.apk`](downloads/StreamDeck-Lautstaerke-1.0.apk) | Android-App 1.0 (Android 8+) |
+| [`streamdeck-dock-firmware-2.10.0.bin`](downloads/streamdeck-dock-firmware-2.10.0.bin) | Firmware 2.10.0 für das Update über WLAN (Webinterface → Firmware-Update) |
+| [`streamdeck-helper-2.0.zip`](downloads/streamdeck-helper-2.0.zip) | Windows-Programm `streamdeck-helper.exe` 2.0 – entpacken und starten |
+| [`StreamDeck-Lautstaerke-3.0.apk`](downloads/StreamDeck-Lautstaerke-3.0.apk) | Android-App 3.0 (Android 8+) |
+| [`android-app.json`](downloads/android-app.json) | Versionsangabe, nach der die App selbst nach Updates sucht |
 | [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt) | Prüfsummen |
 
 Für das allererste Flashen per USB die Firmware selbst bauen (unten); die `.bin` ist für Updates über WLAN.
@@ -41,6 +42,7 @@ Für das allererste Flashen per USB die Firmware selbst bauen (unten); die `.bin
 - Statusanzeige auf dem Stream Deck (WLAN, ScoreIn gefunden, Dock-IP, Signal), Übergabe an ScoreIn per Taste 8
 - Taste 32 fünf Sekunden halten = zurück zur Statusanzeige (abschaltbar)
 - Lautstärke-Tasten 9–13 für den ScoreIn-PC (Mute, leiser, Anzeige in %, lauter, 100 %)
+- Tasten 25–28: ScoreIn mit Spiel „Heim gegen Gast“ und 2 × 15/20/25/30 Min. starten (über `streamdeck-helper.exe` 2.0)
 - Schneller Bildaufbau: Bulk-OUT statt Interrupt, bis zu 3 überlappende USB-Pakete (~800 KB/s), Messwerte im Webinterface
 - Webinterface: WLAN (bis zu 8 Netze, Setup-Hotspot), Firmware-Update über WLAN mit Rückfallschutz,
   Sicherung/Wiederherstellung aller Einstellungen, Download des Helper-Skripts
@@ -50,10 +52,14 @@ Für das allererste Flashen per USB die Firmware selbst bauen (unten); die `.bin
 - Symbol neben der Uhr, keine Installation, kein PowerShell/.NET nötig
 - Holt Schlüssel und Port selbst aus dem Webinterface des ESP (oder Import aus Skript-Datei)
 - Bevorzugtes Ausgabegerät: stellt jemand in Windows um, schaltet der Helper zurück
+- ScoreIn steuern: beenden, fernsteuerbar starten, mit Spiel und Spielzeit starten (Spielzeit wird in der ScoreIn-Datenbank gesetzt)
 - Autostart, Firewall-Freigabe, Protokoll; alternativ gibt es weiterhin das PowerShell-Skript (`firmware/main/streamdeck-helper.ps1`)
 
 **Android-App**
 - Große Tasten Mute · – · + · 100 %, Schieberegler, automatische Suche des PCs im WLAN
+- Spielstart 2 × 15/20/25/30 Min. wie am Stream Deck
+- Passt sich jedem Bildschirm an (Tablet quer: zwei Spalten), Startbildschirm-Widget
+- Sucht selbst auf GitHub nach neuen Versionen (`downloads/android-app.json`) und installiert sie nach Rückfrage
 
 ## Schnellstart
 

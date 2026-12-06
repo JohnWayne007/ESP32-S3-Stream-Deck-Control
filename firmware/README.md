@@ -221,6 +221,20 @@ Leitung sind beide Transaktionsarten identisch, das Stream Deck merkt keinen Unt
   Ist die Wartezeit der größte Teil, bestimmt der PC (ScoreIn erzeugt die Bilder
   nacheinander) das Tempo – schnellere Firmware hilft dann nicht mehr.
 
+## 3f. ScoreIn mit Spiel starten – Tasten 25–28 (ab 2.10.0, nur Stream Deck XL)
+
+In der untersten Reihe der Statusanzeige: **2 × 15**, **2 × 20**, **2 × 25**, **2 × 30** Minuten.
+Ein Druck schickt den Auftrag an `streamdeck-helper.exe` (ab Version 2.0) am ScoreIn-PC: Läuft ScoreIn,
+wird es beendet, dann neu gestartet, die Spielzeit des eingestellten Spiels (Standard „Heim gegen Gast“)
+gesetzt und das Spiel geöffnet. Danach wie gewohnt **Taste 8** zum Übergeben drücken.
+
+- Die Taste zeigt den Fortschritt: gelb „startet … s“, grün „✓ gestartet – Taste 8“, rot „✗ Fehler“
+  mit Kurzgrund (z.B. „Helper 2.0 nötig“, „Spiel fehlt“); die genaue Meldung steht im Webinterface.
+- Dieselben vier Knöpfe gibt es im Webinterface (Bereich PC-Lautstärke & ScoreIn), `POST /api/scorein min=20`.
+- Die PC-Adresse merkt sich der ESP jetzt dauerhaft (NVS `helper/ip`), damit der Start auch funktioniert,
+  wenn ScoreIn seit dem Einschalten des ESP noch nicht verbunden war.
+- Helper-Befehle: `GET /scorein/start?min=20&key=…`, danach Abfrage `GET /scorein/status?key=…`.
+
 ## 4. Grenzen & Hinweise
 
 - **Full-Speed (12 Mbit/s):** Der ESP32-S3 kann USB nur mit Full-Speed. Geräte wie

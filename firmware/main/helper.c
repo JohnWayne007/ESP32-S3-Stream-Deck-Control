@@ -1,6 +1,8 @@
-// PC-Helper-Client: kurze HTTP-GET-Anfragen an streamdeck-helper.ps1
+// PC-Helper-Client: kurze HTTP-GET-Anfragen an streamdeck-helper.exe / .ps1
 //   GET /status?key=…  -> {"ok":true,"volume":45,"muted":false}
 //   GET /mute|down|up|max?key=…  -> gleiche Antwort nach der Änderung
+//   GET /scorein/start?min=20&key=…  -> {"ok":true,"started":true}   (nur streamdeck-helper.exe ab 2.0)
+//   GET /scorein/status?key=…  -> {"ok":true,"scorein":{"busy":"starting"|"","last":"…","lastOk":true}}
 
 #include <string.h>
 #include <stdio.h>
@@ -37,6 +39,14 @@ static char  s_state[96] = "nicht eingerichtet";
 static volatile bool s_cfg_changed;
 
 static char  s_queue[QLEN][8];
+
+// ScoreIn-Start (Tasten 25–28)
+static scorein_phase_t s_si_phase = SI_IDLE;
+static int     s_si_min;
+static int64_t s_si_t0, s_si_t1, s_si_next;
+static char    s_si_msg[160];
+#define SI_POLL_MS    1000
+#define SI_TIMEOUT_MS 150000
 static int   s_qhead, s_qtail;
 
 static void lock(void)   { xSemaphoreTake(s_lock, portMAX_DELAY); }
@@ -118,9 +128,9 @@ static void set_result(bool ok, int vol, bool muted, const char *state)
     unlock();
 }
 
-// Eine HTTP-Anfrage; liefert true und füllt vol/muted bei Erfolg
-static bool http_cmd(const char *ip, int port, const char *key, const char *cmd,
-                     int *vol, bool *muted, char *err, size_t errlen)
+// Eine HTTP-GET-Anfrage an den Helper; liefert den JSON-Text der Antwort in body
+static bool http_get(const char *ip, int port, const char *key, const char *cmd,
+                     char *resp, size_t resplen, char **body, char *err, size_t errlen)
 {
     struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(port) };
     if (inet_pton(AF_INET, ip, &a.sin_addr) != 1) { snprintf(err, errlen, "PC-IP ungültig"); return false; }
@@ -148,33 +158,155 @@ static bool http_cmd(const char *ip, int port, const char *key, const char *cmd,
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
     char req[200];
-    int n = snprintf(req, sizeof(req), "GET /%s?key=%s HTTP/1.0\r\nHost: %s\r\n\r\n", cmd, key, ip);
-    if (send(fd, req, n, 0) != n) { close(fd); snprintf(err, errlen, "Senden fehlgeschlagen"); return false; }
-
-    char resp[768];
+    int n = snprintf(req, sizeof(req), "GET /%s%skey=%s HTTP/1.0\r\nHost: %s\r\n\r\n",
+                     cmd, strchr(cmd, '?') ? "&" : "?", key, ip);
+    if (n >= (int)sizeof(req) || send(fd, req, n, 0) != n) {
+        close(fd);
+        snprintf(err, errlen, "Senden fehlgeschlagen");
+        return false;
+    }
     int got = 0;
-    while (got < (int)sizeof(resp) - 1) {
-        int k = recv(fd, resp + got, sizeof(resp) - 1 - got, 0);
+    while (got < (int)resplen - 1) {
+        int k = recv(fd, resp + got, resplen - 1 - got, 0);
         if (k <= 0) break;
         got += k;
     }
     close(fd);
     resp[got] = 0;
-    char *body = strstr(resp, "\r\n\r\n");
-    if (!body) { snprintf(err, errlen, "keine Antwort vom Helper"); return false; }
-    body += 4;
-    jtok_t t[24];
-    int nt = json_parse(body, strlen(body), t, 24);
+    char *b = strstr(resp, "\r\n\r\n");
+    if (!b) { snprintf(err, errlen, "keine Antwort vom Helper"); return false; }
+    *body = b + 4;
+    return true;
+}
+
+// ok-Feld prüfen; bei Fehler den Text des Helpers in err
+static bool body_ok(const char *body, jtok_t *t, int nt, char *err, size_t errlen)
+{
     if (nt < 1 || t[0].type != JT_OBJECT) { snprintf(err, errlen, "Antwort unlesbar"); return false; }
     if (json_int(body, t, json_obj_get(body, t, 0, "ok"), 0) != 1) {
-        char e[60];
+        char e[100];
         json_str(body, t, json_obj_get(body, t, 0, "error"), e, sizeof(e));
         snprintf(err, errlen, "Helper: %s", e[0] ? e : "Fehler");
         return false;
     }
+    return true;
+}
+
+// Lautstärke-Befehl; liefert true und füllt vol/muted bei Erfolg
+static bool http_cmd(const char *ip, int port, const char *key, const char *cmd,
+                     int *vol, bool *muted, char *err, size_t errlen)
+{
+    char resp[768], *body;
+    if (!http_get(ip, port, key, cmd, resp, sizeof(resp), &body, err, errlen)) return false;
+    jtok_t t[24];
+    int nt = json_parse(body, strlen(body), t, 24);
+    if (!body_ok(body, t, nt, err, errlen)) return false;
     *vol = (int)json_int(body, t, json_obj_get(body, t, 0, "volume"), -1);
     *muted = json_int(body, t, json_obj_get(body, t, 0, "muted"), 0) == 1;
     return true;
+}
+
+// ---------- ScoreIn-Start ----------
+
+void helper_scorein_start(int minutes)
+{
+    lock();
+    if (s_si_phase != SI_SENDING && s_si_phase != SI_RUNNING) {
+        s_si_phase = SI_SENDING;
+        s_si_min = minutes;
+        s_si_t0 = esp_timer_get_time() / 1000;
+        s_si_next = 0;
+        snprintf(s_si_msg, sizeof(s_si_msg), "wird gesendet …");
+    }
+    unlock();
+}
+
+void helper_get_scorein(helper_scorein_t *o)
+{
+    int64_t now = esp_timer_get_time() / 1000;
+    lock();
+    o->phase = s_si_phase;
+    o->minutes = s_si_min;
+    o->elapsed_s = s_si_phase == SI_IDLE ? 0 : (int)((now - s_si_t0) / 1000);
+    o->age_s = (s_si_phase == SI_DONE || s_si_phase == SI_ERROR) ? (int)((now - s_si_t1) / 1000) : 0;
+    snprintf(o->msg, sizeof(o->msg), "%s", s_si_msg);
+    unlock();
+}
+
+static void si_finish(scorein_phase_t ph, const char *msg)
+{
+    lock();
+    s_si_phase = ph;
+    s_si_t1 = esp_timer_get_time() / 1000;
+    snprintf(s_si_msg, sizeof(s_si_msg), "%s", msg);
+    unlock();
+    if (ph == SI_DONE) ESP_LOGI(TAG, "ScoreIn: %s", msg);
+    else               ESP_LOGW(TAG, "ScoreIn: %s", msg);
+}
+
+// ein Schritt des ScoreIn-Starts (Auftrag senden bzw. Fortschritt abfragen)
+static void si_step(const char *ip, int port, const char *key)
+{
+    int64_t now = esp_timer_get_time() / 1000;
+    lock();
+    scorein_phase_t ph = s_si_phase;
+    int min = s_si_min;
+    int64_t t0 = s_si_t0, next = s_si_next;
+    unlock();
+    if (ph != SI_SENDING && ph != SI_RUNNING) return;
+    if (now < next) return;
+    lock();
+    s_si_next = now + SI_POLL_MS;
+    unlock();
+
+    static char resp[1536];
+    char *body, err[120];
+    jtok_t t[40];
+    if (ph == SI_SENDING) {
+        char cmd[32];
+        snprintf(cmd, sizeof(cmd), "scorein/start?min=%d", min);
+        if (!http_get(ip, port, key, cmd, resp, sizeof(resp), &body, err, sizeof(err))) {
+            si_finish(SI_ERROR, err);
+            return;
+        }
+        int nt = json_parse(body, strlen(body), t, 40);
+        if (!body_ok(body, t, nt, err, sizeof(err))) {
+            if (strstr(err, "unbekannt")) snprintf(err, sizeof(err), "streamdeck-helper.exe ab Version 2.0 nötig");
+            si_finish(SI_ERROR, err);
+            return;
+        }
+        lock();
+        s_si_phase = SI_RUNNING;
+        snprintf(s_si_msg, sizeof(s_si_msg), "ScoreIn wird gestartet …");
+        s_si_next = now + 2000;
+        unlock();
+        ESP_LOGI(TAG, "ScoreIn-Start 2 x %d Min angefordert", min);
+        return;
+    }
+    // SI_RUNNING: Fortschritt beim Helper abfragen
+    if (now - t0 > SI_TIMEOUT_MS) { si_finish(SI_ERROR, "keine Rückmeldung vom Helper (Zeitüberschreitung)"); return; }
+    if (!http_get(ip, port, key, "scorein/status", resp, sizeof(resp), &body, err, sizeof(err))) return;  // nochmal
+    int nt = json_parse(body, strlen(body), t, 40);
+    if (!body_ok(body, t, nt, err, sizeof(err))) return;
+    int si = json_obj_get(body, t, 0, "scorein");
+    if (si < 0) return;
+    char busy[16], last[160];
+    json_str(body, t, json_obj_get(body, t, si, "busy"), busy, sizeof(busy));
+    if (busy[0]) return;                       // noch beschäftigt
+    json_str(body, t, json_obj_get(body, t, si, "last"), last, sizeof(last));
+    bool ok = json_int(body, t, json_obj_get(body, t, si, "lastOk"), 0) == 1;
+    si_finish(ok ? SI_DONE : SI_ERROR, last[0] ? last : (ok ? "gestartet" : "fehlgeschlagen"));
+}
+
+// PC-IP dauerhaft merken (für den ScoreIn-Start, bevor ScoreIn läuft)
+static void save_ip(const char *ip)
+{
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_str(h, "ip", ip);
+        nvs_commit(h);
+        nvs_close(h);
+    }
 }
 
 static void helper_task(void *arg)
@@ -188,11 +320,13 @@ static void helper_task(void *arg)
         cora_server_get_status(&d);
         if (d.primary_connected && d.primary_ip[0]) {
             lock();
-            if (strcmp(s_ip, d.primary_ip) != 0) {
+            bool changed = strcmp(s_ip, d.primary_ip) != 0;
+            if (changed) {
                 snprintf(s_ip, sizeof(s_ip), "%s", d.primary_ip);
                 last_poll = 0;
             }
             unlock();
+            if (changed) save_ip(d.primary_ip);
         }
 
         char key[64], ip[16], cmd[8] = "";
@@ -209,12 +343,15 @@ static void helper_task(void *arg)
 
         if (!key[0]) {
             set_result(false, 0, false, "nicht eingerichtet – Schlüssel im Webinterface eintragen");
+            if (s_si_phase == SI_SENDING) si_finish(SI_ERROR, "PC-Lautstärke/Helper nicht eingerichtet");
             continue;
         }
         if (!ip[0]) {
             set_result(false, 0, false, "PC-IP unbekannt – ScoreIn muss einmal mit dem Dock verbunden sein");
+            if (s_si_phase == SI_SENDING) si_finish(SI_ERROR, "PC-IP unbekannt – ScoreIn muss einmal mit dem Dock verbunden gewesen sein");
             continue;
         }
+        si_step(ip, port, key);
         int64_t now = esp_timer_get_time() / 1000;
         if (s_cfg_changed) { s_cfg_changed = false; last_poll = 0; }
         if (!cmd[0]) {
@@ -247,7 +384,9 @@ void helper_start(void)
         if (nvs_get_str(h, "key", s_key, &l) != ESP_OK) s_key[0] = 0;
         uint16_t p;
         if (nvs_get_u16(h, "port", &p) == ESP_OK && p) s_port = p;
+        l = sizeof(s_ip);
+        if (nvs_get_str(h, "ip", s_ip, &l) != ESP_OK) s_ip[0] = 0;
         nvs_close(h);
     }
-    xTaskCreate(helper_task, "helper", 4096, NULL, 3, NULL);
+    xTaskCreate(helper_task, "helper", 5120, NULL, 3, NULL);
 }

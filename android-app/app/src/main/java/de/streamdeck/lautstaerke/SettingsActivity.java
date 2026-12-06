@@ -30,7 +30,11 @@ public class SettingsActivity extends Activity {
     private Prefs prefs;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
-    private CheckBox cAllowAll, cKeepOn;
+    private CheckBox cAllowAll, cKeepOn, cWidgetConfirm, cAutoUpdate;
+    private TextView tvUpd;
+    private LinearLayout column;
+    private Button bInstall;
+    private Updater.Info updateAvail;
     private TextView tvMsg, tvFound;
     private byte[] pendingScript;
 
@@ -48,7 +52,13 @@ public class SettingsActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(pad, pad, pad, pad);
-        scroll.addView(col);
+        // Auf großen Tablets nicht über die ganze Breite ziehen
+        int maxW = Ui.dp(this, 760);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        android.widget.FrameLayout.LayoutParams cl = new android.widget.FrameLayout.LayoutParams(
+                Math.min(maxW, screenW), android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL);
+        scroll.addView(col, cl);
+        column = col;
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -85,6 +95,8 @@ public class SettingsActivity extends Activity {
         keyRow.addView(bNewKey, kp);
         col.addView(keyRow);
         cKeepOn = check(col, "Bildschirm in der App nicht ausschalten", prefs.keepScreenOn());
+        cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
+                prefs.widgetConfirm());
 
         // --- Helper-Skript ---
         section(col, "Helper-Skript für den PC");
@@ -108,6 +120,30 @@ public class SettingsActivity extends Activity {
         sp2.setMargins(Ui.dp(this, 8), Ui.dp(this, 10), 0, 0);
         scriptRow.addView(bShare, sp2);
         col.addView(scriptRow);
+
+        // --- App-Update ---
+        section(col, "App-Update (GitHub)");
+        col.addView(hint("Installiert: Version " + UpdateFlow.installedName(this) + ". Neue Versionen werden auf GitHub ("
+                + Updater.REPO + ") veröffentlicht. Android fragt vor der Installation immer nach."));
+        cAutoUpdate = check(col, "Beim Öffnen der App automatisch nach Updates suchen", prefs.autoUpdate());
+        LinearLayout updRow = new LinearLayout(this);
+        Button bCheck = Ui.button(this, "Jetzt nach Update suchen", 17, Ui.GREY, Ui.TEXT);
+        bCheck.setOnClickListener(v -> UpdateFlow.check(this, this::onUpdateState, false));
+        bInstall = Ui.button(this, "Installieren", 17, Ui.ACCENT, Ui.BG);
+        bInstall.setVisibility(View.GONE);
+        bInstall.setOnClickListener(v -> { if (updateAvail != null) UpdateFlow.install(this, updateAvail, this::onUpdateState); });
+        LinearLayout.LayoutParams u1 = new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1);
+        u1.setMargins(0, Ui.dp(this, 10), 0, 0);
+        updRow.addView(bCheck, u1);
+        LinearLayout.LayoutParams u2 = new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1);
+        u2.setMargins(Ui.dp(this, 16), Ui.dp(this, 10), 0, 0);
+        updRow.addView(bInstall, u2);
+        col.addView(updRow);
+        tvUpd = Ui.text(this, "", 15, Ui.MUTED, false);
+        tvUpd.setPadding(0, Ui.dp(this, 8), 0, 0);
+        col.addView(tvUpd);
+        updateAvail = UpdateFlow.cached(this);
+        if (updateAvail != null) onUpdateState("Neue Version " + updateAvail.versionName + " verfügbar", Ui.ACCENT, updateAvail);
 
         tvMsg = Ui.text(this, "", 15, Ui.MUTED, false);
         tvMsg.setPadding(0, Ui.dp(this, 14), 0, 0);
@@ -178,6 +214,31 @@ public class SettingsActivity extends Activity {
         tvFound.setText(f.isEmpty() ? "Noch kein PC automatisch gefunden." : "Zuletzt automatisch gefunden: " + f);
     }
 
+    private void onUpdateState(String m, int color, Updater.Info avail) {
+        updateAvail = avail;
+        tvUpd.setText(m);
+        tvUpd.setTextColor(color);
+        bInstall.setVisibility(avail != null ? View.VISIBLE : View.GONE);
+        if (avail != null) bInstall.setText("Version " + avail.versionName + " installieren");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String im = prefs.updateMsg();
+        if (!im.isEmpty()) { prefs.setUpdateMsg(""); tvUpd.setText(im); tvUpd.setTextColor(Ui.BAD); }
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        // Eingaben behalten: nur die Spaltenbreite anpassen
+        if (column == null) return;
+        android.widget.FrameLayout.LayoutParams cl = (android.widget.FrameLayout.LayoutParams) column.getLayoutParams();
+        cl.width = Math.min(Ui.dp(this, 760), Ui.dp(this, c.screenWidthDp));
+        column.setLayoutParams(cl);
+    }
+
     private void msg(String s, int color) {
         tvMsg.setText(s);
         tvMsg.setTextColor(color);
@@ -204,6 +265,8 @@ public class SettingsActivity extends Activity {
         }
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),
                 cAllowAll.isChecked(), cKeepOn.isChecked());
+        prefs.setWidgetConfirm(cWidgetConfirm.isChecked());
+        prefs.setAutoUpdate(cAutoUpdate.isChecked());
         return true;
     }
 

@@ -22,6 +22,10 @@ final class Ui {
     static final int BLUE = Color.parseColor("#1F4E8C");
     static final int GREY = Color.parseColor("#30363D");
     static final int RED = Color.parseColor("#C62828");
+    static final int TEAL = Color.parseColor("#0E6E6E");
+    static final int YELLOW = Color.parseColor("#D4A017");
+    static final int GREEN = Color.parseColor("#238636");
+    static final int DARK = Color.parseColor("#111111");
 
     private Ui() { }
 
@@ -57,6 +61,16 @@ final class Ui {
         b.setGravity(Gravity.CENTER);
         b.setStateListAnimator(null);
         return b;
+    }
+
+    /** Schrift passt sich der Größe des Feldes an (Angaben in dp, unabhängig von der System-Schriftgröße). */
+    static <T extends TextView> T autosize(T t, int minDp, int maxDp) {
+        t.setAutoSizeTextTypeUniformWithConfiguration(minDp, maxDp, 1, TypedValue.COMPLEX_UNIT_DIP);
+        return t;
+    }
+
+    static int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
     }
 
     static void recolor(Button b, int bg) {

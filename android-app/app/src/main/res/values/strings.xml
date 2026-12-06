@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Stream-Deck Lautstärke</string>
+    <string name="widget_name">ScoreIn-PC Lautstärke &amp; Spiel</string>
+    <string name="widget_desc">Lautstärke des ScoreIn-PCs und Spielstart 2 × 15/20/25/30 Min.</string>
 </resources>

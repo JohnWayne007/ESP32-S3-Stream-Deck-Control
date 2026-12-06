@@ -10,6 +10,7 @@
 //   GET  /api/helper   PC-Helper: Status und Einstellungen
 //   POST /api/helper   key=<Schlüssel>&port=<Port> speichern
 //   POST /api/usbfast  on=1|0: schneller Bildaufbau (Bulk-OUT), verbindet das Deck neu
+//   POST /api/scorein  min=15|20|25|30: ScoreIn über streamdeck-helper.exe (ab 2.0) mit Spiel starten
 //   POST /api/usbpipe  on=1|0: überlappende USB-Übertragung (bis zu 3 Pakete gleichzeitig)
 //   POST /api/backkey  on=1|0: Taste 32 fünf Sekunden -> Statusanzeige
 //   POST /api/volume   cmd=mute|down|up|max an den PC-Helper
@@ -408,7 +409,7 @@ static esp_err_t h_helper_get(httpd_req_t *r)
     char key[64];
     int port;
     helper_get_config(key, sizeof(key), &port);
-    char buf[512];
+    char buf[900];
     jb_t b = { buf, sizeof(buf), 0 };
     jb_raw(&b, "{\"configured\":%s,\"ip_known\":%s,\"reachable\":%s,\"volume\":%d,\"muted\":%s,\"port\":%d,",
            h.configured ? "true" : "false", h.ip_known ? "true" : "false", h.reachable ? "true" : "false",
@@ -416,8 +417,26 @@ static esp_err_t h_helper_get(httpd_req_t *r)
     jb_kstr(&b, "ip", h.ip);       jb_raw(&b, ",");
     jb_kstr(&b, "key", key);       jb_raw(&b, ",");
     jb_kstr(&b, "state", h.state);
-    jb_raw(&b, "}");
+    helper_scorein_t si;
+    helper_get_scorein(&si);
+    static const char *ph[] = { "idle", "sending", "running", "done", "error" };
+    jb_raw(&b, ",\"scorein\":{\"phase\":\"%s\",\"min\":%d,\"elapsed\":%d,\"age\":%d,",
+           ph[si.phase], si.minutes, si.elapsed_s, si.age_s);
+    jb_kstr(&b, "msg", si.msg);
+    jb_raw(&b, "}}");
     return send_json(r, buf);
+}
+
+// POST /api/scorein  min=15|20|25|30 – ScoreIn über den Windows-Helper mit dem Spiel starten
+static esp_err_t h_scorein(httpd_req_t *r)
+{
+    char body[32] = { 0 }, v[8];
+    if (r->content_len > 0 && read_body(r, body, sizeof(body)) < 0) return send_err(r, "Anfrage ungültig");
+    form_get(body, "min", v, sizeof(v));
+    int m = atoi(v);
+    if (m < 1 || m > 45) return send_err(r, "Spielzeit ungültig");
+    helper_scorein_start(m);
+    return send_json(r, "{\"ok\":true}");
 }
 
 static esp_err_t h_helper_set(httpd_req_t *r)
@@ -577,6 +596,7 @@ void web_ui_start(void)
         { .uri = "/api/backkey", .method = HTTP_POST, .handler = h_backkey },
         { .uri = "/api/usbfast", .method = HTTP_POST, .handler = h_usbfast },
         { .uri = "/api/usbpipe", .method = HTTP_POST, .handler = h_usbpipe },
+        { .uri = "/api/scorein", .method = HTTP_POST, .handler = h_scorein },
         { .uri = "/api/volume",  .method = HTTP_POST, .handler = h_volume },
         { .uri = "/helper.ps1",  .method = HTTP_GET,  .handler = h_helper_ps1 },
         { .uri = "/api/backup",  .method = HTTP_GET,  .handler = h_backup },

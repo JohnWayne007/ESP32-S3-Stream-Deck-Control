@@ -25,6 +25,22 @@ final class Prefs {
     boolean allowAll()         { return sp.getBoolean("allow_all", false); }
     boolean keepScreenOn()     { return sp.getBoolean("keep_on", true); }
 
+    /** Widget: Spielstart erst nach zweitem Tippen */
+    boolean widgetConfirm()    { return sp.getBoolean("w_confirm", true); }
+    /** Beim App-Start auf GitHub nach einer neuen Version suchen */
+    boolean autoUpdate()       { return sp.getBoolean("upd_auto", true); }
+    long lastUpdateCheck()     { return sp.getLong("upd_last", 0); }
+    void setLastUpdateCheck(long t) { sp.edit().putLong("upd_last", t).apply(); }
+    void setWidgetConfirm(boolean on) { sp.edit().putBoolean("w_confirm", on).apply(); }
+    void setAutoUpdate(boolean on)    { sp.edit().putBoolean("upd_auto", on).apply(); }
+
+    /** Zuletzt gefundenes Update (JSON aus android-app.json), leer = keins */
+    String updateJson()        { return sp.getString("upd_json", ""); }
+    void setUpdateJson(String j) { sp.edit().putString("upd_json", j).apply(); }
+    /** Meldung des letzten Installationsversuchs (vom InstallReceiver) */
+    String updateMsg()         { return sp.getString("upd_msg", ""); }
+    void setUpdateMsg(String m) { sp.edit().putString("upd_msg", m).apply(); }
+
     boolean autoMode()         { return manualHost().isEmpty(); }
     String host()              { return autoMode() ? foundHost() : manualHost(); }
 

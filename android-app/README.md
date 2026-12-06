@@ -51,3 +51,58 @@ Am PC läuft nur **ein** Helper. Soll er Befehle von ESP **und** Tablet annehmen
 
 Hat das Tablet keine feste IP, entweder im Router (FRITZ!Box) eine feste IP vergeben oder
 „Alle Geräte im Netz erlauben“ wählen (dann schützt nur der Schlüssel).
+
+## ScoreIn mit Spiel starten (ab App-Version 2.0)
+
+Unter den Lautstärke-Tasten: **2 × 15**, **2 × 20**, **2 × 25**, **2 × 30** Min. – wie die Tasten 25–28 am
+Stream Deck (Firmware 2.10.0). Ein Tipp schickt den Auftrag an `streamdeck-helper.exe` (ab 2.0) am
+ScoreIn-PC: Läuft ScoreIn, wird es beendet und neu gestartet, die Spielzeit des im Helper eingestellten
+Spiels (Standard „Heim gegen Gast“) gesetzt und das Spiel geöffnet. Danach am Stream Deck Taste 8 drücken.
+
+Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet“, rot „✗ Fehler“ (Meldung darunter).
+Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
+Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
+
+## Neu in 3.0
+
+### Passt sich jedem Bildschirm an (Tablet hoch/quer, Handy, geteilter Bildschirm)
+Höhen werden aufgeteilt statt fest vorgegeben, die Schrift in der Prozentanzeige und auf den Tasten
+passt sich der Fläche an (unabhängig von der Schriftgröße in den Android-Einstellungen).
+Im Querformat (z.B. Galaxy Tab quer) gibt es zwei Spalten: links Lautstärke, rechts die vier
+Spielstart-Tasten als 2 × 2-Feld. Drehen oder Fenstergröße ändern baut die Oberfläche sofort neu auf.
+Die Einstellungen sind auf großen Tablets höchstens 760 dp breit und mittig.
+
+### Widget für den Startbildschirm
+Lange auf den Startbildschirm drücken → **Widgets** → **ScoreIn-PC Lautstärke & Spiel**.
+- Oben: PC-Adresse und Uhrzeit der letzten Abfrage, rechts die Lautstärke (antippen = aktualisieren,
+  Titel antippen = App öffnen).
+- **Mute · – · + · 100 %** und darunter **2×15 · 2×20 · 2×25 · 2×30** (ScoreIn mit Spiel starten).
+- Spielstart braucht im Widget **zweimal Tippen** (erste Berührung: Taste wird orange „nochmal tippen“,
+  5 s Zeit) – Schutz davor, ScoreIn aus Versehen neu zu starten. Abschaltbar in den Einstellungen.
+- Der Fortschritt (gelb „startet … N s“, grün ✓, rot ✗ mit Meldung) wird im Hintergrund verfolgt.
+- Niedrig gezogen (1–2 Reihen) zeigt das Widget nur die Lautstärke-Tasten.
+- Das Widget benutzt dieselben Einstellungen wie die App (PC, Port, Schlüssel). Ist die App offen,
+  hält sie das Widget aktuell; sonst aktualisiert es sich beim Tippen und alle 30 Minuten.
+
+### Update von GitHub
+Die App fragt beim Öffnen (höchstens alle 6 Stunden) die Datei
+`downloads/android-app.json` im GitHub-Repository
+[JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) ab.
+Gibt es eine höhere `versionCode`, erscheint oben ein orangefarbener Balken „Update auf Version … verfügbar“.
+Antippen lädt die APK, prüft die SHA-256-Prüfsumme und übergibt sie dem Android-Installer
+(beim ersten Mal fragt Android, ob die App Apps installieren darf → erlauben; danach „Aktualisieren“ bestätigen).
+In den Einstellungen: **Jetzt nach Update suchen** und das automatische Suchen abschalten.
+Es werden nur Dateien aus diesem Repository geladen.
+
+**Wichtig – Signatur:** Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist
+wie die installierte App. Die APKs werden mit dem Debug-Schlüssel von Android Studio auf dem ScoreIn-PC
+gebaut (`%USERPROFILE%\.android\debug.keystore`). Diese Datei sichern! Wird die App auf einem anderen
+PC gebaut, muss sie einmal deinstalliert und neu installiert werden.
+
+**Neue Version veröffentlichen:** `versionCode`/`versionName` in `app/build.gradle` erhöhen, APK bauen,
+als `downloads/StreamDeck-Lautstaerke-X.Y.apk` ins Repository legen und `downloads/android-app.json` anpassen:
+
+```json
+{ "versionCode": 3, "versionName": "3.0", "apk": "StreamDeck-Lautstaerke-3.0.apk",
+  "size": 66431, "sha256": "…", "notes": "Kurzbeschreibung" }
+```

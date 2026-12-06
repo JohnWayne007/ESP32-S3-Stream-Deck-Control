@@ -1,0 +1,375 @@
+// ScoreIn Studio beenden und mit Fernsteuer-Zugang (CDP) starten, Spiel öffnen
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+const scoreInExeName = "ScoreIn Studio.exe"
+
+var (
+	pEnumWindows      = user32.NewProc("EnumWindows")
+	pIsWindowVisible  = user32.NewProc("IsWindowVisible")
+	pGetWindowLongPtr = user32.NewProc("GetWindowLongPtrW")
+	pGetWindow        = user32.NewProc("GetWindow")
+	pTerminateProcess = kernel32.NewProc("TerminateProcess")
+)
+
+type scoreIn struct {
+	mu     sync.Mutex
+	state  string // "" | "starting" | "quitting"
+	last   string
+	lastOK bool
+	lastAt time.Time
+}
+
+var scorein = &scoreIn{}
+
+// ---------- Prozesse ----------
+
+func scoreInPIDs() map[uint32]bool {
+	pids := map[uint32]bool{}
+	snap, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return pids
+	}
+	defer syscall.CloseHandle(snap)
+	var pe syscall.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	for err = syscall.Process32First(snap, &pe); err == nil; err = syscall.Process32Next(snap, &pe) {
+		if strings.EqualFold(syscall.UTF16ToString(pe.ExeFile[:]), scoreInExeName) {
+			pids[pe.ProcessID] = true
+		}
+	}
+	return pids
+}
+
+func processPath(pid uint32) string {
+	h, _, _ := pOpenProcess.Call(0x1000, 0, uintptr(pid))
+	if h == 0 {
+		return ""
+	}
+	defer pCloseHandle.Call(h)
+	buf := make([]uint16, 1024)
+	n := uint32(len(buf))
+	if r, _, _ := pQueryFullProcessImageNameW.Call(h, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n))); r == 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(buf[:n])
+}
+
+// findScoreInExe: eingestellter Pfad, laufendes ScoreIn oder übliche Installationsorte
+func findScoreInExe(cfgPath string) (string, error) {
+	var cand []string
+	if cfgPath != "" {
+		cand = append(cand, cfgPath)
+	}
+	for pid := range scoreInPIDs() {
+		if p := processPath(pid); p != "" {
+			cand = append(cand, p)
+		}
+	}
+	for _, env := range []string{"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"} {
+		if d := os.Getenv(env); d != "" {
+			cand = append(cand, filepath.Join(d, "ScoreIn Studio", scoreInExeName))
+		}
+	}
+	if d := os.Getenv("LOCALAPPDATA"); d != "" {
+		cand = append(cand, filepath.Join(d, "Programs", "ScoreIn Studio", scoreInExeName),
+			filepath.Join(d, "Programs", "scorein-studio-v2", scoreInExeName))
+	}
+	for _, p := range cand {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p, nil
+		}
+	}
+	return "", errors.New("ScoreIn Studio nicht gefunden – Pfad in streamdeck-helper.ini bei scorein_path eintragen")
+}
+
+// mainWindows: sichtbare Hauptfenster von ScoreIn (Ausgabefenster der Videowand haben
+// keinen Taskleisten-Eintrag = WS_EX_TOOLWINDOW bzw. einen Besitzer)
+func scoreInMainWindows(pids map[uint32]bool) []uintptr {
+	var out []uintptr
+	cb := syscall.NewCallback(func(h, _ uintptr) uintptr {
+		var pid uint32
+		pGetWindowThreadProcessId.Call(h, uintptr(unsafe.Pointer(&pid)))
+		if !pids[pid] {
+			return 1
+		}
+		if v, _, _ := pIsWindowVisible.Call(h); v == 0 {
+			return 1
+		}
+		ex, _, _ := pGetWindowLongPtr.Call(h, uintptr(0xFFFFFFEC)) // GWL_EXSTYLE (-20)
+		owner, _, _ := pGetWindow.Call(h, 4)                       // GW_OWNER
+		if ex&0x80 == 0 && owner == 0 {                            // kein WS_EX_TOOLWINDOW
+			out = append(out, h)
+		}
+		return 1
+	})
+	pEnumWindows.Call(cb, 0)
+	return out
+}
+
+func waitGone(d time.Duration) bool {
+	end := time.Now().Add(d)
+	for time.Now().Before(end) {
+		if len(scoreInPIDs()) == 0 {
+			return true
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	return len(scoreInPIDs()) == 0
+}
+
+func killScoreIn() {
+	for pid := range scoreInPIDs() {
+		h, _, _ := pOpenProcess.Call(0x0001, 0, uintptr(pid)) // PROCESS_TERMINATE
+		if h != 0 {
+			pTerminateProcess.Call(h, 1)
+			pCloseHandle.Call(h)
+		}
+	}
+}
+
+// quitScoreIn schließt ScoreIn wie über das X (inkl. Rückfrage von ScoreIn bei laufendem Spiel).
+// interactive: bei Hängen nachfragen, ob hart beendet werden soll.
+func quitScoreIn(interactive bool) error {
+	pids := scoreInPIDs()
+	if len(pids) == 0 {
+		return nil
+	}
+	wins := scoreInMainWindows(pids)
+	if len(wins) == 0 {
+		// kein Fenster: übrig gebliebene Hintergrundprozesse (z.B. nach einem Absturz) –
+		// sie würden einen Neustart blockieren (ScoreIn erlaubt nur eine Instanz)
+		logf("ScoreIn läuft ohne Fenster (%d Hintergrundprozesse) – werden beendet", len(pids))
+		killScoreIn()
+		if waitGone(10 * time.Second) {
+			return nil
+		}
+		return errors.New("übrig gebliebene ScoreIn-Prozesse ließen sich nicht beenden")
+	}
+	for _, h := range wins {
+		postMsg(h, WM_CLOSE, 0, 0)
+	}
+	if waitGone(20 * time.Second) {
+		return nil
+	}
+	if !interactive {
+		return errors.New("ScoreIn hat sich nicht beendet – evtl. wartet ScoreIn am PC auf eine Bestätigung (laufendes Spiel)")
+	}
+	if msgBox(0, "ScoreIn hat sich nach 20 Sekunden nicht beendet.\n\nVielleicht wartet ScoreIn auf eine Bestätigung "+
+		"(z.B. weil ein Spiel läuft) – dann bitte dort antworten.\n\nScoreIn jetzt hart beenden? "+
+		"(Nicht gespeicherte Änderungen in ScoreIn gehen verloren.)", appTitle, MB_YESNO|MB_ICONWARNING) != IDYES {
+		return errors.New("ScoreIn läuft weiter (abgebrochen)")
+	}
+	killScoreIn()
+	if waitGone(10 * time.Second) {
+		logf("ScoreIn hart beendet")
+		return nil
+	}
+	return errors.New("ScoreIn ließ sich nicht beenden")
+}
+
+// restartQuit beendet ScoreIn für den Neustart ohne Rückfrage: erst wie über das X,
+// nach 8 Sekunden (z.B. Rückfrage von ScoreIn wegen laufendem Spiel) hart.
+func restartQuit() error {
+	pids := scoreInPIDs()
+	if wins := scoreInMainWindows(pids); len(wins) > 0 {
+		for _, h := range wins {
+			postMsg(h, WM_CLOSE, 0, 0)
+		}
+		if waitGone(8 * time.Second) {
+			return nil
+		}
+		logf("ScoreIn beendet sich nicht von selbst – wird hart beendet")
+	} else if len(pids) > 0 {
+		logf("ScoreIn läuft ohne Fenster (%d Hintergrundprozesse) – werden beendet", len(pids))
+	}
+	killScoreIn()
+	if waitGone(10 * time.Second) {
+		return nil
+	}
+	return errors.New("ScoreIn ließ sich nicht beenden")
+}
+
+// freshStart: läuft ScoreIn (mit oder ohne Fenster), wird es ohne Rückfrage beendet;
+// danach startet ScoreIn neu mit Fernsteuer-Zugang.
+func freshStart(c Config) error {
+	if len(scoreInPIDs()) > 0 {
+		balloonKind("ScoreIn", "ScoreIn läuft – wird beendet und neu gestartet …", NIIF_INFO)
+		if err := restartQuit(); err != nil {
+			return err
+		}
+		time.Sleep(time.Second)
+	}
+	return startScoreIn(c)
+}
+
+func startScoreIn(c Config) error {
+	exe, err := findScoreInExe(c.ScoreInPath)
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(exe, fmt.Sprintf("--remote-debugging-port=%d", c.CDPPort))
+	cmd.Dir = filepath.Dir(exe)
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("ScoreIn konnte nicht gestartet werden: %v", err)
+	}
+	cmd.Process.Release()
+	logf("ScoreIn gestartet: %s (Fernsteuer-Port %d)", exe, c.CDPPort)
+	return nil
+}
+
+func waitReady(port int, d time.Duration) error {
+	end := time.Now().Add(d)
+	for time.Now().Before(end) {
+		if CDPAvailable(port) {
+			if v, err := CDPEvaluate(port, ReadyScript, 5*time.Second); err == nil && string(v) == "true" {
+				return nil
+			}
+		}
+		time.Sleep(time.Second)
+	}
+	return errors.New("ScoreIn ist nach 90 Sekunden nicht bereit (Anmeldung/Update-Dialog offen?)")
+}
+
+// ---------- Aufträge ----------
+
+func (s *scoreIn) begin(state string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.state != "" {
+		return fmt.Errorf("ScoreIn wird gerade schon %s", map[string]string{"starting": "gestartet", "quitting": "beendet"}[s.state])
+	}
+	s.state = state
+	return nil
+}
+
+func (s *scoreIn) finish(ok bool, msg string) {
+	s.mu.Lock()
+	s.state, s.last, s.lastOK, s.lastAt = "", msg, ok, time.Now()
+	s.mu.Unlock()
+	logf("ScoreIn: %s", msg)
+	kind := uint32(NIIF_INFO)
+	if !ok {
+		kind = NIIF_WARNING
+	}
+	balloonKind("ScoreIn", msg, kind)
+}
+
+// Quit (Stream Deck/HTTP): ohne Rückfrage
+func (s *scoreIn) Quit() error { return s.quit(false) }
+
+func (s *scoreIn) quit(interactive bool) error {
+	if len(scoreInPIDs()) == 0 {
+		return errors.New("ScoreIn läuft nicht")
+	}
+	if err := s.begin("quitting"); err != nil {
+		return err
+	}
+	go func() {
+		if err := quitScoreIn(interactive); err != nil {
+			s.finish(false, err.Error())
+			return
+		}
+		s.finish(true, "ScoreIn beendet")
+	}()
+	return nil
+}
+
+func (s *scoreIn) StartGame(half int) error { return s.startGame(half, false) }
+
+// startGame: ScoreIn (falls nötig) mit Fernsteuer-Zugang neu starten, Spielzeit setzen, Spiel öffnen
+func (s *scoreIn) startGame(half int, interactive bool) error {
+	c := srv.Config()
+	if err := s.begin("starting"); err != nil {
+		return err
+	}
+	go func() {
+		if err := freshStart(c); err != nil {
+			s.finish(false, err.Error())
+			return
+		}
+		if err := waitReady(c.CDPPort, 90*time.Second); err != nil {
+			s.finish(false, err.Error())
+			return
+		}
+		raw, err := CDPEvaluate(c.CDPPort, GameScript(c.GameHome, c.GameAway, half), 20*time.Second)
+		if err != nil {
+			s.finish(false, "Spiel starten fehlgeschlagen: "+err.Error())
+			return
+		}
+		var r GameResult
+		json.Unmarshal(raw, &r)
+		switch {
+		case r.OK:
+			okHalf := r.Half == fmt.Sprint(half)
+			msg := fmt.Sprintf("%s geöffnet, Spielzeit 2 × %s Min.", r.Label, r.Half)
+			if !okHalf {
+				msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", r.Label, r.Half, half)
+			}
+			s.finish(okHalf, msg)
+		case r.Error == "not-found":
+			msg := fmt.Sprintf("Kein offenes Spiel „%s gegen %s“ gefunden.", c.GameHome, c.GameAway)
+			if len(r.Games) > 0 {
+				msg += " Offene Spiele: " + strings.Join(r.Games, "; ")
+			}
+			s.finish(false, msg)
+		default:
+			s.finish(false, "Spiel starten fehlgeschlagen: "+r.Error)
+		}
+	}()
+	return nil
+}
+
+func (s *scoreIn) Status() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := srv.Config()
+	pids := scoreInPIDs()
+	windows := len(scoreInMainWindows(pids))
+	running := windows > 0
+	remote := len(pids) > 0 && CDPAvailable(c.CDPPort)
+	b, _ := json.Marshal(map[string]any{
+		"running": running, "remote": remote, "busy": s.state,
+		"processes": len(pids), "windows": windows,
+		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
+		"game": c.GameHome + " gegen " + c.GameAway,
+	})
+	return string(b)
+}
+
+// statusText für das Menü
+func (s *scoreIn) statusText() string {
+	s.mu.Lock()
+	st := s.state
+	s.mu.Unlock()
+	switch st {
+	case "starting":
+		return "ScoreIn: wird gestartet …"
+	case "quitting":
+		return "ScoreIn: wird beendet …"
+	}
+	pids := scoreInPIDs()
+	if len(pids) == 0 {
+		return "ScoreIn: nicht gestartet"
+	}
+	if len(scoreInMainWindows(pids)) == 0 && !CDPAvailable(srv.Config().CDPPort) {
+		return "ScoreIn: nur Hintergrundprozesse (ohne Fenster)"
+	}
+	if CDPAvailable(srv.Config().CDPPort) {
+		return "ScoreIn: läuft (fernsteuerbar)"
+	}
+	return "ScoreIn: läuft (ohne Fernsteuerung)"
+}

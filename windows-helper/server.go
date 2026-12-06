@@ -13,6 +13,13 @@ import (
 	"time"
 )
 
+// ScoreInControl steuert ScoreIn Studio (Windows: über CDP, Tests: Attrappe)
+type ScoreInControl interface {
+	StartGame(halfMinutes int) error // startet im Hintergrund, Fehler nur bei "läuft schon"
+	Quit() error                     // beendet ScoreIn im Hintergrund
+	Status() string                  // JSON-Objekt mit Zustand und letztem Ergebnis
+}
+
 // Audio kapselt die Windows-Lautstärke (unter Linux in den Tests ersetzt)
 type Audio interface {
 	Get() (vol int, muted bool, err error)
@@ -25,6 +32,8 @@ type Server struct {
 	cfg   Config
 	audio Audio
 	ln    net.Listener
+	// ScoreIn-Steuerung (nil = nicht verfügbar)
+	ScoreIn ScoreInControl
 	// Rückmeldung an die Oberfläche (Symbol aktualisieren, Protokoll)
 	OnCommand func(cmd, peer string, vol int, muted bool)
 	Log       func(format string, a ...any)
@@ -189,6 +198,9 @@ func (s *Server) Command(path string, q url.Values, peer string) (string, string
 		s.Log("abgelehnt: %s von %s (falscher Schlüssel)", path, peer)
 		return "403 Forbidden", jsonErr("falscher Schluessel")
 	}
+	if strings.HasPrefix(path, "scorein") {
+		return s.scoreinCommand(path, q, peer)
+	}
 	a := s.audio
 	var err error
 	switch path {
@@ -351,4 +363,32 @@ func ImportFile(path string, data []byte) (Config, error) {
 		return c, nil
 	}
 	return ParsePS1(strings.NewReader(string(data)))
+}
+
+// Befehle für ScoreIn: /scorein/start?min=20, /scorein/quit, /scorein/status
+func (s *Server) scoreinCommand(path string, q url.Values, peer string) (string, string) {
+	if s.ScoreIn == nil {
+		return "501 Not Implemented", jsonErr("ScoreIn-Steuerung nicht verfügbar")
+	}
+	switch path {
+	case "scorein/start":
+		m, err := strconv.Atoi(strings.TrimSpace(q.Get("min")))
+		if err != nil || m < 1 || m > 45 {
+			return "400 Bad Request", jsonErr("min fehlt oder ist ungültig (Halbzeit in Minuten, z.B. 20)")
+		}
+		if err := s.ScoreIn.StartGame(m); err != nil {
+			return "409 Conflict", jsonErr(err.Error())
+		}
+		s.Log("ScoreIn-Spiel 2 x %d Min angefordert von %s", m, peer)
+		return "202 Accepted", fmt.Sprintf(`{"ok":true,"started":true,"halfMinutes":%d}`, m)
+	case "scorein/quit":
+		if err := s.ScoreIn.Quit(); err != nil {
+			return "409 Conflict", jsonErr(err.Error())
+		}
+		s.Log("ScoreIn beenden angefordert von %s", peer)
+		return "202 Accepted", `{"ok":true}`
+	case "scorein/status":
+		return "200 OK", `{"ok":true,"scorein":` + s.ScoreIn.Status() + `}`
+	}
+	return "404 Not Found", jsonErr("unbekannter Befehl")
 }

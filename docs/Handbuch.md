@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.9.0 · Windows-Helper 1.0 · ScoreIn Studio 2.8 · Stream Deck XL
+> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App 3.0 · ScoreIn Studio 2.10 · Stream Deck XL
 
 ---
 
@@ -13,8 +13,8 @@
  5. ScoreIn verbinden
  6. Bedienung am Stream Deck
  7. Das Webinterface
- 8. PC-Lautstärke: Helper-Skript am ScoreIn-PC
- 9. Tablet-App „Stream-Deck Lautstärke“
+ 8. PC-Helper: Lautstärke, Ausgabegerät, ScoreIn starten
+ 9. Tablet-App „Stream-Deck Lautstärke“ (Lautstärke & Spielstart)
 10. Firmware-Update über WLAN
 11. Sicherung und Wiederherstellung
 12. Fehlersuche
@@ -41,6 +41,7 @@ Zusätzlich bietet der ESP:
 
 - eine **Statusanzeige auf dem Stream Deck** (WLAN, ScoreIn, IP, Signal), bevor ScoreIn das Deck übernimmt,
 - **Lautstärke-Tasten** für den ScoreIn-PC (Mute, leiser, Anzeige, lauter, 100 %),
+- **Spielstart-Tasten**: ScoreIn mit dem Spiel „Heim gegen Gast“ und 2 × 15 / 20 / 25 / 30 Minuten (neu) starten,
 - ein **Webinterface** für alle Einstellungen (WLAN, Firmware-Update, Sicherung …).
 
 ---
@@ -63,7 +64,7 @@ OTG-Buchse aus. Dann entweder die Lötbrücke „USB-OTG“ bzw. „IN-OUT“ au
 schließen (falls vorhanden) oder einen USB-OTG-Adapter mit eigener 5-V-Einspeisung
 verwenden. Ohne 5 V meldet sich das Stream Deck nicht.
 
-![Montage und Anschluss des ESP32](images/ESP32-Montage-und-Anschluss.png)
+![ESP32 Montage und Anschluss.png](images/ESP32-Montage-und-Anschluss.png)
 
 ---
 
@@ -163,7 +164,13 @@ Nach dem Einstecken (und immer, bevor ScoreIn übernimmt) zeigt das Stream Deck 
 | 11    | **Lautstärke**      | aktuelle Lautstärke des PCs in % (rot = stumm)                                          |
 | 12    | **+**               | lauter (Standard +5 %), hebt Stumm auf                                                  |
 | 13    | **100 %**           | volle Lautstärke, hebt Stumm auf                                                        |
+| 25    | **2 × 15** Minuten  | ScoreIn mit Spiel „Heim gegen Gast“ und 2 × 15 Min. (neu) starten – siehe unten         |
+| 26    | **2 × 20** Minuten  | wie 25, mit 2 × 20 Min.                                                                 |
+| 27    | **2 × 25** Minuten  | wie 25, mit 2 × 25 Min.                                                                 |
+| 28    | **2 × 30** Minuten  | wie 25, mit 2 × 30 Min.                                                                 |
 | 32    | –                   | **5 Sekunden halten** = zurück zur Statusanzeige, auch wenn ScoreIn das Deck steuert    |
+
+**Spiel starten (Tasten 25–28, ab Firmware 2.10.0, nur Stream Deck XL):** Ein Druck schickt den Auftrag an das Windows-Programm `streamdeck-helper.exe` (ab Version 2.0, Kapitel 8a) auf dem ScoreIn-PC. Läuft ScoreIn, wird es **ohne Rückfrage beendet** und neu gestartet; dann setzt der Helper die **Spielzeit** des Spiels „Heim gegen Gast“ und öffnet es wie mit „Spiel streamen“. Stand und Uhr des Spiels bleiben, wie sie sind. Die Taste zeigt den Fortschritt: **gelb** „startet … s“, dann **grün** „✓ gestartet – Taste 8“ oder **rot** „✗ Fehler“ mit Kurzgrund (z.B. „Spiel fehlt“, „Helper 2.0 nötig“). Während ein Start läuft, sind die anderen drei Tasten gesperrt. Danach wie gewohnt **Taste 8** drücken, sobald Taste 2 „ScoreIn gefunden“ zeigt. Die Tasten 25–28 sind **grau**, solange der Helper nicht erreichbar ist.
 
 Die Tasten 9–13 sind **grau**, solange das Helper-Skript am PC nicht eingerichtet oder
 nicht erreichbar ist (Kapitel 8).
@@ -250,9 +257,9 @@ So sieht es aus, wenn ScoreIn das Stream Deck übernommen hat:
 
 ![ScoreIn hat das Stream Deck übernommen](images/03-scorein-uebergeben.png)
 
-#### 7.3 PC-Lautstärke (Tasten 9–13)
+#### 7.3 PC-Lautstärke & ScoreIn (Tasten 9–13, 25–28)
 
-![Bereich PC-Lautstärke](images/04-pc-lautstaerke.png)
+![Bereich PC-Lautstärke & ScoreIn](images/04-pc-lautstaerke.png)
 
 | Element                            | Bedeutung                                                                                                                                                 |
 |------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -264,8 +271,11 @@ So sieht es aus, wenn ScoreIn das Stream Deck übernommen hat:
 | **Speichern**                      | Schlüssel und Port speichern                                                                                                                              |
 | **Helper-Skript herunterladen**    | lädt `streamdeck-helper.ps1` – mit Schlüssel, Port und IP dieses ESP schon eingetragen. Ist noch kein Schlüssel gespeichert, erzeugt der ESP dabei einen. |
 
-Einrichtung des Skripts am PC: Kapitel 8. Nach einer Änderung von Schlüssel oder Port
-das Skript neu herunterladen.
+**ScoreIn mit Spiel starten (ab 2.10.0):** Die vier Knöpfe **2 × 15 / 20 / 25 / 30 Min.** machen dasselbe wie die Tasten 25–28 am Stream Deck. Darunter steht der Fortschritt bzw. die Meldung des Helpers (z.B. „✓ Heim gegen Gast geöffnet, Spielzeit 2 × 20 Min.“ oder der Fehlergrund). Braucht `streamdeck-helper.exe` ab 2.0 am PC – mit dem PowerShell-Skript geht das nicht.
+
+**PC-Adresse:** Der ESP übernimmt die IP des PCs aus der ScoreIn-Verbindung und merkt sie sich ab 2.10.0 **dauerhaft** – so funktionieren Lautstärke- und Spielstart-Tasten auch direkt nach dem Einschalten, wenn ScoreIn noch nicht läuft.
+
+Einrichtung des Helpers am PC: Kapitel 8. Beim PowerShell-Skript nach einer Änderung von Schlüssel oder Port das Skript neu herunterladen; das Windows-Programm holt die Werte im Menü mit „Einstellungen vom ESP importieren“.
 
 #### 7.4 Netzwerk
 
@@ -325,9 +335,9 @@ Alle WLAN-Daten lassen sich auch ohne Webinterface löschen: **BOOT-Taste am ESP
 
 ---
 
-### 8. PC-Lautstärke: Helper am ScoreIn-PC
+### 8. PC-Helper: Lautstärke, Ausgabegerät, ScoreIn starten
 
-Für die Lautstärke-Tasten läuft auf dem ScoreIn-PC ein kleiner **Helper**. Es gibt ihn in zwei Formen – beide verstehen dieselben Befehle, ESP und Tablet-App merken keinen Unterschied. **Nur eine von beiden starten** (gleicher Port).
+Für die Lautstärke-Tasten (und ab Version 2.0 für die Spielstart-Tasten) läuft auf dem ScoreIn-PC ein kleiner **Helper**. Es gibt ihn in zwei Formen – beide verstehen dieselben Befehle, ESP und Tablet-App merken keinen Unterschied. **Nur eine von beiden starten** (gleicher Port).
 
 |                     | Windows-Programm streamdeck-helper.exe (empfohlen) | PowerShell-Skript streamdeck-helper.ps1 |
 |---------------------|----------------------------------------------------|-----------------------------------------|
@@ -335,11 +345,13 @@ Für die Lautstärke-Tasten läuft auf dem ScoreIn-PC ein kleiner **Helper**. Es
 | Anzeige             | Lautsprecher-Symbol neben der Uhr                  | keine (verstecktes Fenster)             |
 | Einrichtung         | holt Schlüssel und Port selbst vom ESP (Import)    | Werte stehen im Skript                  |
 | Autostart, Firewall | richtet das Programm selbst ein                    | von Hand (Verknüpfung, Befehl)          |
+| Bevorzugtes Ausgabegerät | ja                                            | nein                                    |
+| ScoreIn beenden / mit Spiel starten (Tasten 25–28) | ja, ab Version 2.0  | nein                                    |
 | Download            | Kapitel 14                                         | Webinterface des ESP                    |
 
 #### 8a. Windows-Programm (streamdeck-helper.exe)
 
-1. `streamdeck-helper-1.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
+1. `streamdeck-helper-2.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
 2. Doppelklick. Beim allerersten Start warnt Windows evtl. „Der Computer wurde durch Windows geschützt“ (das Programm ist nicht signiert) → **Weitere Informationen** → **Trotzdem ausführen**.
 3. Das Programm fragt einmalig:
    - **Mit Windows starten?** → *Ja* (startet dann bei jeder Anmeldung automatisch).
@@ -355,7 +367,10 @@ Für die Lautstärke-Tasten läuft auf dem ScoreIn-PC ein kleiner **Helper**. Es
 |----------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
 | Stumm an/aus · Leiser · Lauter · 100 %       | Lautstärke direkt am PC (wie Tasten 9–13)                                                                       |
 | Ausgabegerät ▸                               | bevorzugtes Ausgabegerät wählen (Haken) oder „Keine Vorgabe“ – siehe unten                                      |
-| Einstellungen …                              | Schlüssel, Port, Schrittweite, erlaubte Geräte, „Alle Geräte im Netz erlauben“, ESP-Adresse, bevorzugte Ausgabe |
+| ScoreIn ▸ ScoreIn mit Spiel „Heim gegen Gast“ starten ▸ 2 × 15 / 20 / 25 / 30 Min. | wie die Tasten 25–28 – siehe „ScoreIn steuern“ unten |
+| ScoreIn ▸ ScoreIn starten (fernsteuerbar, ohne Spiel) | ScoreIn neu starten (ein laufendes ScoreIn wird vorher beendet) |
+| ScoreIn ▸ ScoreIn beenden | ScoreIn schließen wie über das X; hängt es 20 s, bietet der Helper „hart beenden“ an |
+| Einstellungen …                              | Schlüssel, Port, Schrittweite, erlaubte Geräte, „Alle Geräte im Netz erlauben“, ESP-Adresse, bevorzugte Ausgabe, ScoreIn-Spiel (Heim / Gast) |
 | Einstellungen vom ESP importieren            | Schlüssel und Port neu vom ESP holen – z.B. nachdem sie im Webinterface geändert wurden                         |
 | Einstellungen aus Skript-Datei importieren … | Werte aus einem heruntergeladenen `streamdeck-helper.ps1` (ESP oder Tablet-App) oder einer `.ini` übernehmen    |
 | Mit Windows starten                          | Autostart ein/aus (Haken)                                                                                       |
@@ -364,6 +379,18 @@ Für die Lautstärke-Tasten läuft auf dem ScoreIn-PC ein kleiner **Helper**. Es
 | Beenden                                      | Helper beenden                                                                                                  |
 
 **Bevorzugtes Ausgabegerät:** Im Einstellungsfenster bei *Bevorzugte Ausgabe* (oder im Menü unter *Ausgabegerät*) das Gerät wählen, über das der Ton laufen soll – z.B. den HDMI-Ausgang zur Videowand oder die Lautsprecher. Stellt jemand in Windows ein anderes Ausgabegerät ein (oder steckt Windows nach einem Kopfhörer/Monitor selbst um), schaltet der Helper **nach spätestens 2 Sekunden zurück** und meldet „Ausgabe zurückgestellt“ neben der Uhr. Ist das bevorzugte Gerät gerade nicht angeschlossen, wartet der Helper und schaltet um, sobald es wieder da ist. „Keine Vorgabe (Windows entscheidet)“ schaltet die Funktion ab. Jede Umschaltung steht im Protokoll.
+
+**ScoreIn steuern (ab Version 2.0):** Menü *ScoreIn*, die Tasten 25–28 am Stream Deck, die Knöpfe im Webinterface (Kapitel 7.3) und die Tablet-App (Kapitel 9) lösen alle denselben Ablauf aus:
+
+1. Läuft ScoreIn, wird es **ohne Rückfrage beendet** – erst wie über das X; reagiert es nach 8 Sekunden nicht (z.B. weil ScoreIn bei laufendem Spiel nachfragt), hart. Übrig gebliebene ScoreIn-Prozesse ohne Fenster werden ebenfalls beendet.
+2. ScoreIn startet neu – mit **Fernsteuer-Zugang** (Startparameter `--remote-debugging-port=9222`, nur auf diesem PC erreichbar). **ScoreIn selbst wird nicht verändert.**
+3. Der Helper sucht das nicht beendete Handballspiel **„Heim gegen Gast“** (Mannschaftsnamen im Einstellungsfenster unter *ScoreIn-Spiel* änderbar; bei mehreren das zeitlich nächste) und setzt dessen **Spielzeit** auf 2 × 15 / 20 / 25 / 30 Minuten – über ScoreIns eigene Speicherfunktion; in der Datenbank ist das `games.game_meta` → `rules.halfMinutes` und gilt nur für dieses Spiel.
+4. Das Spiel wird geöffnet wie mit dem Knopf **„Spiel streamen“**. **Stand und Uhr bleiben**, wie sie sind (kein Zurücksetzen – bei Bedarf in ScoreIn „Reset“).
+5. Am Stream Deck **Taste 8** drücken, sobald ScoreIn das Dock gefunden hat (Taste 2 grün).
+
+Dauer: ca. 5–15 Sekunden, nach einem PC-Neustart bis ca. 40 Sekunden. Ergebnis und Fehler stehen als Meldung neben der Uhr, im Menü (*ScoreIn* → Statuszeile) und im Protokoll. Für Tests im Browser: `/scorein/start?min=20&key=…`, `/scorein/quit?key=…`, `/scorein/status?key=…`.
+
+> ⚠️ Ein Spielstart beendet ein laufendes ScoreIn sofort – nicht während eines laufenden Spiels drücken. Am besten ScoreIn künftig nur noch über den Helper (oder Taste 25–28) starten, dann ist es immer fernsteuerbar.
 
 **Hinweise:**
 
@@ -432,28 +459,34 @@ Beenden: Task-Manager → Details → `powershell.exe` beenden.
 
 ### 9. Tablet-App „Stream-Deck Lautstärke“
 
-Optional gibt es eine **Android-App**, mit der sich die Lautstärke des ScoreIn-PCs vom
-Tablet aus regeln lässt (große Tasten Mute · – · + · 100 %, Schieberegler, Anzeige in %).
-Die App spricht direkt mit demselben Helper-Skript am PC.
+Optional gibt es eine **Android-App** (Tablet oder Handy, ab Android 8), mit der sich die Lautstärke des ScoreIn-PCs regeln und ScoreIn mit einem Spiel starten lässt. Die App spricht direkt mit demselben Helper am PC. Aktuelle Version: **3.0**.
 
-- **PC-Suche:** Die App sucht den PC mit dem Helper automatisch im WLAN (oder IP fest eintragen).
-- **Einstellungen:** Port, Schlüssel, Schrittweite, Bildschirm anlassen.
-- **Helper-Skript:** In der App unter Einstellungen → **Skript speichern …** oder  
-  **Skript teilen …** – mit Schlüssel und Tablet-IP schon eingetragen.
+**Hauptbildschirm:**
 
-**ESP und Tablet gleichzeitig nutzen:** Am PC läuft nur **ein** Helper. Dann in der App
-denselben **Schlüssel** wie im Webinterface des ESP eintragen, bei „Weitere erlaubte
-Geräte“ die **IP des ESP** angeben und das Skript aus der App verwenden. Hat das Tablet
-keine feste IP: „Alle Geräte im Netz erlauben“ wählen (dann schützt nur der Schlüssel).
+- große Anzeige der Lautstärke in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile oben antippen = PC neu suchen.
+- **ScoreIn mit Spiel „Heim gegen Gast“ starten:** Tasten **2 × 15 / 20 / 25 / 30 Min.** – genau wie die Tasten 25–28 am Stream Deck (Ablauf: Kapitel 8a, „ScoreIn steuern“). Die Taste zeigt gelb „startet …“, dann grün „✓ gestartet“ oder rot „✗ Fehler“; darunter steht die Meldung des Helpers. Braucht `streamdeck-helper.exe` ab 2.0 am PC – mit dem PowerShell-Skript zeigt die App einen Hinweis.
+- **Passt sich dem Bildschirm an (ab 3.0):** Schrift und Tasten wachsen mit der verfügbaren Fläche, unabhängig von der Schriftgröße in den Android-Einstellungen. Im **Querformat** (z. B. Galaxy Tab quer) gibt es zwei Spalten: links Lautstärke, rechts die vier Spielstart-Tasten als 2 × 2-Feld. Drehen oder geteilter Bildschirm baut die Ansicht sofort neu auf.
 
-**Installation:** Die APK (Download in Kapitel 14) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll („Unbekannte Apps installieren“).
+**Widget für den Startbildschirm (ab 3.0):** lange auf eine freie Stelle des Startbildschirms drücken → **Widgets** → „Stream-Deck Lautstärke“ → **ScoreIn-PC Lautstärke & Spiel** auf den Startbildschirm ziehen.
 
-**Bedienung:**
+- Oben PC-Adresse und Uhrzeit der letzten Abfrage, rechts die Lautstärke in % (**antippen = aktualisieren**; Titel antippen = App öffnen).
+- Tasten **Mute · – · + · 100 %** und darunter **2×15 · 2×20 · 2×25 · 2×30**.
+- **Spielstart im Widget = zweimal tippen:** Beim ersten Tippen wird die Taste orange („nochmal tippen“), innerhalb von 5 Sekunden nochmal tippen startet. Das schützt davor, ein laufendes ScoreIn aus Versehen neu zu starten. Abschaltbar in den Einstellungen der App.
+- Der Fortschritt (gelb „startet … N s“, grün ✓, rot ✗ mit Meldung) wird im Hintergrund verfolgt.
+- Zieht man das Widget niedrig (eine Reihe Tasten), zeigt es nur die Lautstärke.
+- Das Widget nutzt dieselben Einstellungen wie die App. Ist die App offen, hält sie das Widget aktuell; sonst aktualisiert es sich beim Antippen und alle 30 Minuten.
 
-- Hauptbildschirm: große Anzeige der Lautstärke in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile oben antippen = PC neu suchen.
-- **Einstellungen** (oben rechts): PC-IP (leer = automatisch suchen), Port, Schlüssel („Neu“ erzeugt einen zufälligen), Bildschirm anlassen, Schrittweite, weitere erlaubte Geräte, „Alle Geräte im Netz erlauben“, **PC jetzt suchen**, **Skript speichern …** / **Skript teilen …**.
+**Update von GitHub (ab 3.0):** Die App schaut beim Öffnen (höchstens alle 6 Stunden) im GitHub-Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) nach, ob es eine neuere Version gibt (Datei `downloads/android-app.json`). Dann erscheint oben ein **orangefarbener Balken „Update auf Version … verfügbar“** → antippen: Die App lädt die APK, prüft die Prüfsumme und öffnet die Android-Installation. Beim ersten Mal fragt Android, ob die App „Apps aus dieser Quelle installieren“ darf → erlauben, zurück, nochmal tippen, dann **Aktualisieren** bestätigen. Die Einstellungen bleiben erhalten. In den Einstellungen gibt es **Jetzt nach Update suchen** und den Schalter für die automatische Suche.
 
-**App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Die App ist in Java geschrieben und kommt ohne Zusatzbibliotheken aus (minSdk 26 = Android 8).
+> **Signatur:** Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist wie die installierte App. Alle APKs werden auf dem ScoreIn-PC mit Android Studio gebaut (Schlüssel: `C:\Users\akram\.android\debug.keystore` – **diese Datei sichern**). Baut man die App auf einem anderen PC, muss sie einmal deinstalliert und neu installiert werden (Einstellungen neu eingeben).
+
+**Einstellungen** (oben rechts): PC-IP (leer = automatisch im WLAN suchen), Port, Schlüssel („Neu“ erzeugt einen zufälligen), Bildschirm anlassen, **Widget: Spiel erst nach zweitem Tippen starten**, Schrittweite, weitere erlaubte Geräte, „Alle Geräte im Netz erlauben“, **PC jetzt suchen**, **Skript speichern …** / **Skript teilen …** (Helper-Skript mit Schlüssel und Tablet-IP schon eingetragen), **App-Update**.
+
+**ESP und Tablet gleichzeitig nutzen:** Am PC läuft nur **ein** Helper. Dann in der App denselben **Schlüssel** wie im Webinterface des ESP eintragen, bei „Weitere erlaubte Geräte“ die **IP des ESP** angeben und das Skript aus der App verwenden. Hat das Tablet keine feste IP: „Alle Geräte im Netz erlauben“ wählen (dann schützt nur der Schlüssel).
+
+**Installation:** Die APK (Download in Kapitel 14 oder auf GitHub) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll („Unbekannte Apps installieren“). Die 3.0 ersetzt eine installierte 1.0/2.0, die Einstellungen bleiben erhalten. Ab 3.0 kommen weitere Versionen über den Update-Balken.
+
+**App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Die App ist in Java geschrieben und kommt ohne Zusatzbibliotheken aus (minSdk 26 = Android 8). **Neue Version veröffentlichen:** in `app/build.gradle` `versionCode` und `versionName` erhöhen, APK bauen, auf GitHub als `downloads/StreamDeck-Lautstaerke-X.Y.apk` ablegen und `downloads/android-app.json` (Version, Dateiname, Größe, SHA-256) anpassen – die Anleitung steht in der README der App.
 
 ---
 
@@ -504,6 +537,10 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | Tasten 9–13 grau „einrichten“                  | im Webinterface noch kein Schlüssel gespeichert → Kapitel 8                                                                                                                               |
 | Tasten 9–13 grau „PC unbekannt“                | ScoreIn war seit dem Start des ESP noch nicht verbunden                                                                                                                                   |
 | Tasten 9–13 grau „PC-Helper fehlt“             | Helper (Programm oder Skript) läuft nicht, Firewall nicht freigegeben, falscher Schlüssel/Port oder ESP-IP hat sich geändert → Skript neu herunterladen                                   |
+| Tasten 25–28 rot „Helper 2.0 nötig“            | am PC läuft das PowerShell-Skript oder der Helper 1.x → `streamdeck-helper.exe` 2.0 installieren (Kapitel 8a)                                                                         |
+| Tasten 25–28 rot „Spiel fehlt“                 | in ScoreIn gibt es kein offenes (nicht beendetes) Handballspiel „Heim gegen Gast“ → Spiel anlegen oder im Helper unter *Einstellungen → ScoreIn-Spiel* die Mannschaftsnamen anpassen; die Meldung im Webinterface listet die offenen Spiele |
+| Tasten 25–28 rot „ScoreIn fehlt“ / „zu langsam“ | ScoreIn nicht unter `C:\Program Files\ScoreIn Studio` installiert (Pfad in `streamdeck-helper.ini` bei `scorein_path`) bzw. ScoreIn kam nicht in 90 s hoch (Anmelde-/Update-Dialog offen?) |
+| Tasten 25–28 grau „PC unbekannt“               | ESP kennt die PC-IP noch nicht → ScoreIn einmal mit dem Dock verbinden (ab 2.10.0 merkt sich der ESP die IP dauerhaft)                                                                    |
 | Webinterface nicht erreichbar                  | IP im Router nachsehen (Hostname `streamdeck-bridge`); ESP im selben WLAN?                                                                                                                |
 | WLAN verloren / falsches Passwort              | ESP öffnet nach ca. 20 s den Setup-Hotspot → neu einrichten                                                                                                                               |
 | Update: „Keine OTA-Partition vorhanden“        | einmal per USB flashen (vorher `sdkconfig` löschen)                                                                                                                                       |
@@ -521,11 +558,12 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 |                           |                                                                                                                                                  |
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Firmware                  | 2.9.0 (ESP-IDF 6.1)                                                                                                                              |
+| Firmware                  | 2.10.0 (ESP-IDF 6.1)                                                                                                                             |
 | Netzwerk-Dock             | TCP **5343** (Dock) und **5344** (Stream Deck), Protokoll wie Elgato Network Dock                                                                |
 | Automatische Erkennung    | mDNS-Dienst `_elg._tcp` (Gerätetyp 215), Hostname `streamdeck-bridge.local`                                                                      |
 | Webinterface              | HTTP Port 80                                                                                                                                     |
-| Helper-Skript am PC       | TCP **8765** (einstellbar)                                                                                                                       |
+| Helper am PC              | TCP **8765** (einstellbar); `streamdeck-helper.exe` 2.0 (Go, Windows 10/11) oder `streamdeck-helper.ps1`                                          |
+| ScoreIn-Fernsteuerung     | nur `streamdeck-helper.exe` ab 2.0: ScoreIn-Start mit `--remote-debugging-port=9222` (nur 127.0.0.1, in der INI bei `scorein_port` änderbar)       |
 | Setup-Hotspot             | `StreamDeck-Bridge-XXXX`, Passwort `streamdeck`, IP 192.168.4.1                                                                                  |
 | WLANs                     | bis zu 8 gespeichert, automatische Wahl des stärksten                                                                                            |
 | USB                       | Full-Speed (12 Mbit/s) Host; Tastenbilder per Bulk-OUT, bis zu 3 Pakete gleichzeitig (ca. 800 KB/s)                                              |
@@ -543,32 +581,38 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 ### 14. Downloads: Quellcode, Firmware, Android-App
 
-Die fertigen Dateien (Firmware `.bin`, Windows-Programm, Android-App) liegen im Ordner [`downloads/`](../downloads/) (Klick auf die Datei → „Download raw file“), den Quellcode in den Ordnern `firmware/`, `windows-helper/` und `android-app/` dieses Repositorys.
+| Datei | Inhalt |
+|---|---|
+| `streamdeck-dock-firmware-2.10.0.bin` | **fertige Firmware 2.10.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 06.12.2026 mit ESP-IDF 6.1, SHA-256 `e138a100…7349a527`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
+| `streamdeck-dock-firmware-2.10.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.10.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
+| `streamdeck-helper-2.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten. Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
+| `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
+| `StreamDeck-Lautstaerke-3.0.apk` | fertige **Android-App** „Stream-Deck Lautstärke“ 3.0 (Spielstart, passt sich Tablet/Handy an, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `streamdeck-lautstaerke-app-3.0-source.zip` | Quellcode der Android-App 3.0 (Android-Studio-Projekt, Java) |
 
+[⬇ streamdeck-dock-firmware-2.10.0.bin](../downloads/streamdeck-dock-firmware-2.10.0.bin)
 
-| Datei                                       | Inhalt                                                                                                                                                                                                                                                                                                               |
-|---------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `streamdeck-helper-1.0.zip`                 | **Windows-Programm für die PC-Lautstärke** (Version 1.0, Kapitel 8a) – ersetzt das PowerShell-Skript. Enthält `streamdeck-helper.exe` und eine kurze Anleitung; vor dem Start entpacken.                                                                                                                             |
-| `streamdeck-helper-win-1.0-source.zip`      | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung in der README)                                                                                                                                                                                                                                  |
-| `streamdeck-dock-firmware-2.9.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.9.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`).                                                                                                             |
-| `streamdeck-dock-firmware-2.9.0.bin`        | **fertige Firmware 2.9.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 25.11.2026 mit ESP-IDF 6.1, SHA-256 `1223e091…8aca0f35`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
-| `StreamDeck-Lautstaerke-1.0.apk`            | fertige Android-App „Stream-Deck Lautstärke“ 1.0 zum Installieren auf dem Tablet (Kapitel 9)                                                                                                                                                                                                                         |
-| `streamdeck-lautstaerke-app-1.0-source.zip` | Quellcode der Android-App (Android-Studio-Projekt, Java)                                                                                                                                                                                                                                                             |
+[📁 Quellcode Firmware: firmware/](../firmware/)
 
-⬇️ [streamdeck-helper-1.0.zip](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/raw/main/downloads/streamdeck-helper-1.0.zip)
+[⬇ streamdeck-helper-2.0.zip](../downloads/streamdeck-helper-2.0.zip)
 
-📁 [streamdeck-helper-win-1.0-source.zip → Ordner `windows-helper` in diesem Repository](../windows-helper/)
+[📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-📁 [streamdeck-dock-firmware-2.9.0-source.zip → Ordner `firmware` in diesem Repository](../firmware/)
+[⬇ StreamDeck-Lautstaerke-3.0.apk](../downloads/StreamDeck-Lautstaerke-3.0.apk)
 
-⬇️ [streamdeck-dock-firmware-2.9.0.bin](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/raw/main/downloads/streamdeck-dock-firmware-2.9.0.bin)
+[📁 Quellcode Android-App: android-app/](../android-app/)
 
-⬇️ [StreamDeck-Lautstaerke-1.0.apk](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control/raw/main/downloads/StreamDeck-Lautstaerke-1.0.apk)
+**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 3.0) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
-📁 [streamdeck-lautstaerke-app-1.0-source.zip → Ordner `android-app` in diesem Repository](../android-app/)
+**Versionsstand:**
+
+- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · **2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert.**
+- Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · **2.0: ScoreIn beenden / mit Spiel „Heim gegen Gast“ und Spielzeit starten.**
+- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · **3.0: passt sich jedem Bildschirm an (Tablet quer zweispaltig), Startbildschirm-Widget, Update von GitHub.**
 
 **Hinweise:**
 
-- Das Helper-Skript für den PC lädt man am besten direkt aus dem Webinterface des ESP (Kapitel 8) oder aus der Tablet-App (Kapitel 9) – dann sind Schlüssel und IP schon eingetragen.
-- Versionsstand: 2.8.0 brachte den schnellen Bildaufbau (Bulk), 2.9.0 die überlappende Übertragung, den größeren Empfangspuffer und die Messwerte. Das Windows-Programm braucht keine neue Firmware – es liest seine Einstellungen aus dem Helper-Skript, das jede Firmware ab 2.7 im Webinterface anbietet.
-- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.9.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
+- Das Helper-Skript für den PC (PowerShell-Alternative) lädt man am besten direkt aus dem Webinterface des ESP (Kapitel 8b) oder aus der Tablet-App (Kapitel 9) – dann sind Schlüssel und IP schon eingetragen.
+- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.10.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
+- **GitHub:** Alle Quellen und die fertigen Dateien liegen auch im Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) (Ordner `downloads/`). Von dort holt sich die App ihre Updates.
+- Ältere Dateien (Firmware 2.7/2.9, Helper 1.0, App 1.0/2.0) liegen noch in den Anhängen dieser Seite, werden aber nicht mehr verlinkt.
