@@ -92,7 +92,7 @@ Gibt es eine höhere `versionCode`, erscheint oben ein orangefarbener Balken „
 Antippen lädt die APK, prüft die SHA-256-Prüfsumme und übergibt sie dem Android-Installer
 (beim ersten Mal fragt Android, ob die App Apps installieren darf → erlauben; danach „Aktualisieren“ bestätigen).
 In den Einstellungen: **Jetzt nach Update suchen** und das automatische Suchen abschalten.
-Es werden nur Dateien aus diesem Repository geladen.
+Es werden nur Dateien aus diesem Repository geladen. **Voraussetzung:** Das Repository muss öffentlich sein – bei einem privaten Repository antwortet GitHub mit „nicht gefunden“, und die App meldet „Update-Suche fehlgeschlagen: auf GitHub nicht gefunden“.
 
 **Wichtig – Signatur:** Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist
 wie die installierte App. Die APKs werden mit dem Debug-Schlüssel von Android Studio auf dem ScoreIn-PC
