@@ -624,7 +624,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-dock-firmware-2.10.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.10.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten. Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `StreamDeck-Lautstaerke-4.0.apk` | fertige **Android-App** „Stream-Deck Lautstärke“ 4.0 (Tabs Lautstärke · Spiel · Deck · Einstellungen, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `StreamDeck-Lautstaerke-4.1.apk` | fertige **Android-App** „Stream-Deck Lautstärke“ 4.0 (Tabs Lautstärke · Spiel · Deck · Einstellungen, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `streamdeck-lautstaerke-app-4.0-source.zip` | Quellcode der Android-App 4.0 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 
 [⬇ streamdeck-dock-firmware-2.10.0.bin](../downloads/streamdeck-dock-firmware-2.10.0.bin)
@@ -635,7 +635,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ StreamDeck-Lautstaerke-4.0.apk](../downloads/StreamDeck-Lautstaerke-4.0.apk)
+[⬇ StreamDeck-Lautstaerke-4.1.apk](../downloads/StreamDeck-Lautstaerke-4.1.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 

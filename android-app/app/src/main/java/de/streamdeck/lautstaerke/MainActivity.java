@@ -5,11 +5,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.text.TextUtils;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -30,13 +33,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class MainActivity extends Activity implements SettingsPage.Host {
 
-    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_DECK = 2, TAB_SETTINGS = 3;
-    private static final String[] TAB_NAMES = { "Lautstärke", "Spiel", "Deck", "Einstellungen" };
+    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_REMOTE = 2, TAB_DECK = 3, TAB_SETTINGS = 4, TAB_CLOSE = 5;
+    private static final String[] TAB_NAMES =
+            { "Lautstärke", "Spiel einstellen", "ScoreIn Fernbedienung", "Spielsteuerung", "Einstellungen", "Schließen" };
+    private final View[] pages = new View[TAB_CLOSE];
+    private LinearLayout statusBox;
     private final Button[] tabButtons = new Button[TAB_NAMES.length];
     private int tab = TAB_VOLUME;                    // beim Start immer „Lautstärke & Spielstart“
     private FrameLayout content;
-    private View volumeView;
-    private WebPage gamePage, deckPage;
+    private WebPage remotePage, deckPage;
     private SettingsPage settingsPage;
 
     private static final int POLL_MS = 2000;
@@ -77,11 +82,11 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
-        gamePage = new WebPage(this, "Spiel (ScoreIn-Fernsteuerung)", () -> {
+        remotePage = new WebPage(this, "ScoreIn Fernbedienung", () -> {
             Prefs p = new Prefs(this);
             return ScoreInLinks.studioUrl(p.siHost(), p.siPort(), p.siStudioToken());
         }, () -> selectTab(TAB_SETTINGS));
-        deckPage = new WebPage(this, "Deck (ScoreIn-Tasten)", () -> {
+        deckPage = new WebPage(this, "Spielsteuerung (ScoreIn-Deck)", () -> {
             Prefs p = new Prefs(this);
             return ScoreInLinks.deckUrl(p.siHost(), p.siPort(), p.siDeckToken());
         }, () -> selectTab(TAB_SETTINGS));
@@ -107,59 +112,123 @@ public class MainActivity extends Activity implements SettingsPage.Host {
 
     private View buildUi() {
         Configuration cfg = getResources().getConfiguration();
-        boolean wide = cfg.screenWidthDp > cfg.screenHeightDp * 1.2f;
-        volumeView = buildVolume();
+        int shortSide = Math.min(cfg.screenWidthDp, cfg.screenHeightDp);
+        boolean tablet = shortSide >= 600;
         LinearLayout shell = new LinearLayout(this);
         shell.setBackgroundColor(Ui.BG);
-        shell.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        content = new FrameLayout(this);
-        FrameLayout.LayoutParams full = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT);
-        content.addView(volumeView, full);
-        content.addView(gamePage.view(), new FrameLayout.LayoutParams(full));
-        content.addView(deckPage.view(), new FrameLayout.LayoutParams(full));
-        content.addView(settingsPage.view(), new FrameLayout.LayoutParams(full));
+        shell.setOrientation(LinearLayout.VERTICAL);
 
+        // Navigation oben
         LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(wide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(Ui.CARD);
-        int g = Ui.dp(this, 4);
+        int g = Ui.dp(this, tablet ? 5 : 3);
         bar.setPadding(g, g, g, g);
         for (int i = 0; i < TAB_NAMES.length; i++) {
             final int idx = i;
-            tabButtons[i] = Ui.autosize(Ui.button(this, TAB_NAMES[i], 16, Ui.CARD, Ui.MUTED), 10, 18);
-            tabButtons[i].setMaxLines(1);
+            boolean close = i == TAB_CLOSE;
+            tabButtons[i] = Ui.autosize(Ui.button(this, TAB_NAMES[i], tablet ? 19 : 14,
+                    close ? Ui.RED : Ui.CARD, close ? Ui.TEXT : Ui.MUTED), 10, tablet ? 21 : 15);
+            tabButtons[i].setMaxLines(2);
             tabButtons[i].setPadding(g, 0, g, 0);
-            tabButtons[i].setOnClickListener(v -> selectTab(idx));
-            LinearLayout.LayoutParams lp = wide
-                    ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 76))
-                    : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-            lp.setMargins(g, g, g, g);
+            tabButtons[i].setOnClickListener(v -> { if (idx == TAB_CLOSE) closeApp(); else selectTab(idx); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT,
+                    close ? 0.8f : (i == TAB_REMOTE ? 1.35f : 1f));
+            lp.setMargins(g, 0, g, 0);
             bar.addView(tabButtons[i], lp);
         }
-        if (wide) {
-            shell.addView(bar, new LinearLayout.LayoutParams(Ui.dp(this, 128), LinearLayout.LayoutParams.MATCH_PARENT));
-            shell.addView(content, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        } else {
-            shell.addView(content, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-            shell.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 64)));
-        }
+        shell.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                Ui.dp(this, tablet ? 68 : 56)));
+
+        // Statuszeile (PC-Verbindung) und Update-Hinweis – für „Lautstärke“ und „Spiel einstellen“
+        int pad = Ui.dp(this, tablet ? 24 : 12);
+        statusBox = new LinearLayout(this);
+        statusBox.setOrientation(LinearLayout.VERTICAL);
+        statusBox.setPadding(pad, Ui.dp(this, 10), pad, 0);
+        tvStatus = Ui.text(this, "", tablet ? 18 : 15, Ui.MUTED, false);
+        tvStatus.setMaxLines(2);
+        tvStatus.setEllipsize(TextUtils.TruncateAt.END);
+        tvStatus.setOnClickListener(v -> { if (prefs.autoMode()) startScan(); });   // Antippen = neu suchen
+        statusBox.addView(tvStatus);
+        tvUpdate = Ui.text(this, "", tablet ? 18 : 16, Ui.BG, true);
+        tvUpdate.setBackground(Ui.box(this, Ui.ACCENT, 0));
+        tvUpdate.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+        tvUpdate.setVisibility(View.GONE);
+        tvUpdate.setOnClickListener(v -> { if (updateAvail != null) UpdateFlow.install(this, updateAvail, this::onUpdateState); });
+        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        up.topMargin = Ui.dp(this, 8);
+        statusBox.addView(tvUpdate, up);
+        shell.addView(statusBox);
+
+        content = new FrameLayout(this);
+        FrameLayout.LayoutParams full = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        pages[TAB_VOLUME] = buildVolumePage();
+        pages[TAB_GAME] = buildGamePage();
+        pages[TAB_REMOTE] = remotePage.view();
+        pages[TAB_DECK] = deckPage.view();
+        pages[TAB_SETTINGS] = settingsPage.view();
+        for (int i = 0; i < TAB_CLOSE; i++) content.addView(pages[i], new FrameLayout.LayoutParams(full));
+        shell.addView(content, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        setButtonsEnabled(false);
+        renderGames();
         selectTab(tab);
         return shell;
+    }
+
+    /** „Schließen“: App beenden und aus der Liste der letzten Apps nehmen. */
+    private void closeApp() {
+        finishAndRemoveTask();
+    }
+
+    /** Vollbild: Android-Statusleiste und Navigationsleiste ausblenden (Wischen vom Rand zeigt sie kurz). */
+    @SuppressWarnings("deprecation")
+    private void applyFullscreen() {
+        View d = getWindow().getDecorView();
+        if (!prefs.fullscreen()) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = getWindow().getInsetsController();
+                if (c != null) c.show(WindowInsets.Type.systemBars());
+            } else {
+                d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+            }
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyFullscreen();
     }
 
     private void selectTab(int i) {
         if (tab == TAB_SETTINGS && i != TAB_SETTINGS) hideKeyboard();
         tab = i;
-        volumeView.setVisibility(i == TAB_VOLUME ? View.VISIBLE : View.GONE);
-        content.getChildAt(1).setVisibility(i == TAB_GAME ? View.VISIBLE : View.GONE);
-        content.getChildAt(2).setVisibility(i == TAB_DECK ? View.VISIBLE : View.GONE);
-        content.getChildAt(3).setVisibility(i == TAB_SETTINGS ? View.VISIBLE : View.GONE);
-        for (int k = 0; k < tabButtons.length; k++) {
+        for (int k = 0; k < TAB_CLOSE; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+        statusBox.setVisibility(i == TAB_VOLUME || i == TAB_GAME ? View.VISIBLE : View.GONE);
+        for (int k = 0; k < TAB_CLOSE; k++) {
             Ui.recolor(tabButtons[k], k == i ? Ui.ACCENT : Ui.CARD);
             tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.MUTED);
         }
-        if (i == TAB_GAME) gamePage.show();
+        if (i == TAB_REMOTE) remotePage.show();
         if (i == TAB_DECK) deckPage.show();
         if (i == TAB_SETTINGS) settingsPage.onResume();
     }
@@ -176,6 +245,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     public void settingsSaved() {
         prefs = new Prefs(this);
         failures = 0;
+        applyFullscreen();
         if (prefs.host().isEmpty()) startScan();
         refreshGameInfo();
     }
@@ -207,16 +277,16 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         prefs.applyLink(p);
         prefs = new Prefs(this);
         settingsPage.reloadValues();
-        Toast.makeText(this, !p.deckToken.isEmpty() ? "Deck eingerichtet" : "ScoreIn-Fernsteuerung eingerichtet",
+        Toast.makeText(this, !p.deckToken.isEmpty() ? "Spielsteuerung eingerichtet" : "ScoreIn Fernbedienung eingerichtet",
                 Toast.LENGTH_LONG).show();
-        WebPage page = !p.deckToken.isEmpty() ? deckPage : gamePage;
-        selectTab(!p.deckToken.isEmpty() ? TAB_DECK : TAB_GAME);
+        WebPage page = !p.deckToken.isEmpty() ? deckPage : remotePage;
+        selectTab(!p.deckToken.isEmpty() ? TAB_DECK : TAB_REMOTE);
         page.reload();
     }
 
     @Override
     public void onBackPressed() {
-        if (tab == TAB_GAME && gamePage.goBack()) return;
+        if (tab == TAB_REMOTE && remotePage.goBack()) return;
         if (tab == TAB_DECK && deckPage.goBack()) return;
         if (tab != TAB_VOLUME) { selectTab(TAB_VOLUME); return; }
         super.onBackPressed();
@@ -225,75 +295,55 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     /** Nach einem Neustart von ScoreIn die Webseiten neu verbinden. */
     private void reloadWebPagesSoon() {
         ui.postDelayed(() -> {
-            if (gamePage.loaded()) gamePage.reload();
+            if (remotePage.loaded()) remotePage.reload();
             if (deckPage.loaded()) deckPage.reload();
         }, 2000);
     }
 
     // ------------------------------------------------------------------ Tab „Lautstärke“
 
-    private View buildVolume() {
+    /** Maße für Tablet/Handy aus der Fenstergröße (dp). */
+    private int shortSide() {
         Configuration cfg = getResources().getConfiguration();
-        int wDp = cfg.screenWidthDp, hDp = cfg.screenHeightDp;
-        boolean wide = wDp > hDp * 1.2f;
-        int shortSide = Math.min(wDp, hDp);
-        int pad = Ui.dp(this, Ui.clamp(shortSide / 40, 10, 28));
-        int gap = Ui.dp(this, Ui.clamp(shortSide / 110, 4, 10));
-        int big = Ui.clamp(shortSide / 3, 60, 260);        // Höchstgröße der Prozentanzeige (dp)
-        int btn = Ui.clamp(shortSide / 14, 18, 44);        // Höchstgröße der Tastenschrift (dp)
+        return Math.min(cfg.screenWidthDp, cfg.screenHeightDp);
+    }
+
+    /** Inhalt mittig, auf großen Bildschirmen höchstens maxDp breit. */
+    private View centered(View inner, int maxDp) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackgroundColor(Ui.BG);
+        int w = Math.min(getResources().getConfiguration().screenWidthDp, maxDp);
+        f.addView(inner, new FrameLayout.LayoutParams(Ui.dp(this, w), FrameLayout.LayoutParams.MATCH_PARENT,
+                Gravity.CENTER_HORIZONTAL));
+        return f;
+    }
+
+    private View buildVolumePage() {
+        int ss = shortSide();
+        boolean tablet = ss >= 600;
+        int pad = Ui.dp(this, tablet ? 28 : 12);
+        int gap = Ui.dp(this, tablet ? 10 : 5);
+        int big = tablet ? Ui.clamp(ss / 4, 110, 200) : Ui.clamp(ss / 3, 64, 140);   // Prozentanzeige (dp)
+        int btn = tablet ? 40 : 28;                                                     // Tastenschrift (dp)
+        int btnH = tablet ? Ui.clamp(ss / 5, 110, 160) : Ui.clamp(ss / 5, 64, 110);    // Tastenhöhe (dp)
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
-        root.setPadding(pad, pad, pad, pad);
+        root.setPadding(pad, gap, pad, pad);
 
-        // Kopfzeile
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = Ui.text(this, "ScoreIn-PC · Lautstärke & Spiel", shortSide < 400 ? 18 : 22, Ui.TEXT, true);
-        title.setMaxLines(1);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        titles.addView(title);
-        tvStatus = Ui.text(this, "", 15, Ui.MUTED, false);
-        tvStatus.setMaxLines(2);
-        tvStatus.setEllipsize(TextUtils.TruncateAt.END);
-        tvStatus.setOnClickListener(v -> { if (prefs.autoMode()) startScan(); });   // Antippen = neu suchen
-        titles.addView(tvStatus);
-        head.addView(titles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(head);
-
-        // Hinweis auf ein App-Update (antippen = installieren)
-        tvUpdate = Ui.text(this, "", 16, Ui.BG, true);
-        tvUpdate.setBackground(Ui.box(this, Ui.ACCENT, 0));
-        tvUpdate.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
-        tvUpdate.setVisibility(View.GONE);
-        tvUpdate.setOnClickListener(v -> { if (updateAvail != null) UpdateFlow.install(this, updateAvail, this::onUpdateState); });
-        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        up.topMargin = gap * 2;
-        root.addView(tvUpdate, up);
-
-        // --- Lautstärke ---
-        LinearLayout vol = new LinearLayout(this);
-        vol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout show = new LinearLayout(this);
-        show.setOrientation(LinearLayout.VERTICAL);
         tvVolume = Ui.autosize(Ui.text(this, "– %", big, Ui.TEXT, true), 28, big);
         tvVolume.setGravity(Gravity.CENTER);
         tvVolume.setMaxLines(1);
-        tvMuted = Ui.autosize(Ui.text(this, "", 26, Ui.MUTED, true), 12, Ui.clamp(big / 4, 16, 40));
+        root.addView(tvVolume, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 3));
+        tvMuted = Ui.text(this, "", tablet ? 26 : 20, Ui.MUTED, true);
         tvMuted.setGravity(Gravity.CENTER);
         tvMuted.setMaxLines(1);
-        show.addView(tvVolume, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 4));
-        show.addView(tvMuted, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        vol.addView(show, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 3));
+        root.addView(tvMuted, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
 
         seek = new SeekBar(this);
         seek.setMax(100);
-        seek.setPadding(Ui.dp(this, 24), Ui.dp(this, 12), Ui.dp(this, 24), Ui.dp(this, 12));
+        seek.setPadding(Ui.dp(this, 28), Ui.dp(this, 14), Ui.dp(this, 28), Ui.dp(this, 14));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
                 if (user) tvVolume.setText(p + " %");
@@ -304,14 +354,17 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                 command("set?v=" + s.getProgress());
             }
         });
-        vol.addView(seek, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 56)));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                Ui.dp(this, tablet ? 72 : 56));
+        sl.topMargin = gap * 2;
+        root.addView(seek, sl);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        bMute = Ui.autosize(Ui.button(this, "Mute", btn, Ui.BLUE, Ui.TEXT), 12, btn);
-        bDown = Ui.autosize(Ui.button(this, "–", btn, Ui.BLUE, Ui.TEXT), 12, (int) (btn * 1.5f));
-        bUp = Ui.autosize(Ui.button(this, "+", btn, Ui.BLUE, Ui.TEXT), 12, (int) (btn * 1.5f));
-        bMax = Ui.autosize(Ui.button(this, "100 %", btn, Ui.BLUE, Ui.TEXT), 12, btn);
+        bMute = Ui.autosize(Ui.button(this, "Mute", btn, Ui.BLUE, Ui.TEXT), 14, btn);
+        bDown = Ui.autosize(Ui.button(this, "–", btn, Ui.BLUE, Ui.TEXT), 14, (int) (btn * 1.4f));
+        bUp = Ui.autosize(Ui.button(this, "+", btn, Ui.BLUE, Ui.TEXT), 14, (int) (btn * 1.4f));
+        bMax = Ui.autosize(Ui.button(this, "100 %", btn, Ui.BLUE, Ui.TEXT), 14, btn);
         bMute.setOnClickListener(v -> command("mute"));
         bDown.setOnClickListener(v -> command("down"));
         bUp.setOnClickListener(v -> command("up"));
@@ -323,29 +376,45 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             lp.setMargins(gap, gap, gap, gap);
             row.addView(b, lp);
         }
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 2);
-        vol.addView(row, rowLp);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH));
+        rl.topMargin = gap * 2;
+        root.addView(row, rl);
+        root.addView(new View(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        return centered(root, 1100);
+    }
 
-        // --- ScoreIn mit Spiel starten ---
-        LinearLayout game = new LinearLayout(this);
-        game.setOrientation(LinearLayout.VERTICAL);
-        tvGameTitle = Ui.text(this, gameTitle, 18, Ui.MUTED, true);
-        tvGameTitle.setMaxLines(1);
-        tvGameTitle.setEllipsize(TextUtils.TruncateAt.END);
-        tvGameTitle.setPadding(gap, wide ? 0 : Ui.dp(this, 12), gap, 0);
-        game.addView(tvGameTitle);
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
+    private View buildGamePage() {
+        int ss = shortSide();
+        boolean tablet = ss >= 600;
+        boolean wide = getResources().getConfiguration().screenWidthDp > getResources().getConfiguration().screenHeightDp;
+        int pad = Ui.dp(this, tablet ? 28 : 12);
+        int gap = Ui.dp(this, tablet ? 12 : 6);
+        int btn = tablet ? 44 : 30;
+        int btnH = tablet ? Ui.clamp(ss / 4, 130, 200) : Ui.clamp(ss / 4, 80, 140);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, gap, pad, pad);
+        tvGameTitle = Ui.text(this, gameTitle, tablet ? 26 : 20, Ui.TEXT, true);
+        tvGameTitle.setGravity(Gravity.CENTER);
+        tvGameTitle.setMaxLines(2);
+        root.addView(tvGameTitle);
+        TextView hint = Ui.text(this, "ScoreIn wird dabei am PC neu gestartet und das Spiel mit der gewählten Spielzeit geöffnet.",
+                tablet ? 17 : 14, Ui.MUTED, false);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, gap, 0, gap * 2);
+        root.addView(hint);
+
+        int perLine = wide || !tablet ? 2 : 2;
         LinearLayout line = null;
-        int perLine = wide ? 2 : 4;
         for (int i = 0; i < GAME_MIN.length; i++) {
             if (i % perLine == 0) {
                 line = new LinearLayout(this);
                 line.setOrientation(LinearLayout.HORIZONTAL);
-                grid.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+                root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH)));
             }
             final int idx = i;
-            bGame[i] = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 11, btn);
+            bGame[i] = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
             bGame[i].setPadding(gap, gap, gap, gap);
             bGame[i].setMaxLines(2);
             bGame[i].setOnClickListener(v -> startGame(idx));
@@ -353,29 +422,13 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             lp.setMargins(gap, gap, gap, gap);
             line.addView(bGame[i], lp);
         }
-        game.addView(grid, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        tvGame = Ui.text(this, "", 15, Ui.MUTED, false);
-        tvGame.setMaxLines(3);
+        tvGame = Ui.text(this, "", tablet ? 20 : 16, Ui.MUTED, false);
+        tvGame.setGravity(Gravity.CENTER);
+        tvGame.setMaxLines(4);
         tvGame.setEllipsize(TextUtils.TruncateAt.END);
-        tvGame.setPadding(gap, 0, gap, 0);
-        game.addView(tvGame);
-
-        if (wide) {
-            LinearLayout body = new LinearLayout(this);
-            body.setOrientation(LinearLayout.HORIZONTAL);
-            body.addView(vol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.15f));
-            LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.85f);
-            gl.leftMargin = pad;
-            gl.topMargin = gap * 2;
-            body.addView(game, gl);
-            root.addView(body, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        } else {
-            root.addView(vol, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 5));
-            root.addView(game, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.9f));
-        }
-        setButtonsEnabled(false);
-        renderGames();
-        return root;
+        tvGame.setPadding(gap, gap * 2, gap, 0);
+        root.addView(tvGame);
+        return centered(root, 900);
     }
 
     /** Nach dem Neuaufbau den letzten Stand wieder anzeigen. */
@@ -419,11 +472,12 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     protected void onResume() {
         super.onResume();
         prefs = new Prefs(this);                // Einstellungen können sich geändert haben
+        applyFullscreen();
         if (prefs.keepScreenOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         visible = true;
         failures = 0;
-        gamePage.onResume();
+        remotePage.onResume();
         deckPage.onResume();
         if (tab == TAB_SETTINGS) settingsPage.onResume();
         if (prefs.host().isEmpty()) startScan();
@@ -447,7 +501,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     @Override
     protected void onPause() {
         super.onPause();
-        gamePage.onPause();
+        remotePage.onPause();
         deckPage.onPause();
         visible = false;
         ui.removeCallbacks(poller);
@@ -457,7 +511,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        gamePage.destroy();
+        remotePage.destroy();
         deckPage.destroy();
         net.shutdownNow();
     }

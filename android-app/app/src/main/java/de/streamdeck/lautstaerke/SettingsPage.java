@@ -46,7 +46,7 @@ final class SettingsPage {
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
-    private CheckBox cAllowAll, cKeepOn, cWidgetConfirm, cAutoUpdate;
+    private CheckBox cAllowAll, cKeepOn, cWidgetConfirm, cAutoUpdate, cFull;
     private TextView tvUpd;
     private LinearLayout column;
     private Button bInstall;
@@ -122,11 +122,12 @@ final class SettingsPage {
         keyRow.addView(bNewKey, kp);
         col.addView(keyRow);
         cKeepOn = check(col, "Bildschirm in der App nicht ausschalten", prefs.keepScreenOn());
+        cFull = check(col, "Vollbild – Android-Leisten ausblenden (vom Bildschirmrand wischen zeigt sie kurz)", prefs.fullscreen());
         cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
                 prefs.widgetConfirm());
 
-        // --- ScoreIn-Webseiten (Tabs „Spiel“ und „Deck“) ---
-        section(col, "ScoreIn-Webseiten (Tabs „Spiel“ und „Deck“)");
+        // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“) ---
+        section(col, "ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“)");
         col.addView(hint("ScoreIn Studio stellt am PC zwei Webseiten bereit: die Fernsteuerung (studioToken) und das Deck "
                 + "mit den Tasten (token). Am einfachsten: den Link aus ScoreIn im Browser des Tablets öffnen und über "
                 + "„Teilen“ an diese App schicken – oder den Link kopieren und hier „Link einfügen“ tippen."));
@@ -134,9 +135,9 @@ final class SettingsPage {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "wie PC-Helper");
         eSiPort = field(col, "Port der ScoreIn-Webseiten", Integer.toString(prefs.siPort()), InputType.TYPE_CLASS_NUMBER,
                 Integer.toString(ScoreInLinks.DEFAULT_PORT));
-        eStudio = field(col, "studioToken (Fernsteuerung, Tab „Spiel“)", prefs.siStudioToken(),
+        eStudio = field(col, "studioToken (Tab „ScoreIn Fernbedienung“)", prefs.siStudioToken(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "aus dem ScoreIn-Link …?studioToken=…");
-        eDeck = field(col, "Deck-Token (Tab „Deck“)", prefs.siDeckToken(),
+        eDeck = field(col, "Deck-Token (Tab „Spielsteuerung“)", prefs.siDeckToken(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "aus dem ScoreIn-Link …#/deck?token=…");
         Button bPaste = Ui.button(a, "Link einfügen (aus der Zwischenablage)", 17, Ui.GREY, Ui.TEXT);
         bPaste.setOnClickListener(v -> pasteLink());
@@ -357,8 +358,8 @@ final class SettingsPage {
                 int code = httpStatus(base);
                 b.append(code == 200 ? "✓ ScoreIn-Webseiten " + sh + ":" + p.siPort() + " erreichbar"
                         : "✗ ScoreIn-Webseiten " + sh + ":" + p.siPort() + " – " + (code < 0 ? "nicht erreichbar (läuft ScoreIn?)" : "HTTP " + code)).append('\n');
-                b.append(p.siStudioToken().isEmpty() ? "– Tab „Spiel“: studioToken fehlt\n" : "✓ Tab „Spiel“: studioToken eingetragen\n");
-                b.append(p.siDeckToken().isEmpty() ? "– Tab „Deck“: Deck-Token fehlt\n" : "✓ Tab „Deck“: Deck-Token eingetragen\n");
+                b.append(p.siStudioToken().isEmpty() ? "– Tab „ScoreIn Fernbedienung“: studioToken fehlt\n" : "✓ Tab „ScoreIn Fernbedienung“: studioToken eingetragen\n");
+                b.append(p.siDeckToken().isEmpty() ? "– Tab „Spielsteuerung“: Deck-Token fehlt\n" : "✓ Tab „Spielsteuerung“: Deck-Token eingetragen\n");
             }
             for (String ip : Discovery.splitList(p.extraAllowed())) {
                 int code = httpStatus("http://" + ip + "/");
@@ -423,6 +424,7 @@ final class SettingsPage {
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),
                 cAllowAll.isChecked(), cKeepOn.isChecked());
         prefs.setWidgetConfirm(cWidgetConfirm.isChecked());
+        prefs.setFullscreen(cFull.isChecked());
         prefs.setAutoUpdate(cAutoUpdate.isChecked());
         return true;
     }

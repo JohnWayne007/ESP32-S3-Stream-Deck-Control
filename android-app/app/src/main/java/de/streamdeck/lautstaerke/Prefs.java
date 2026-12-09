@@ -47,6 +47,10 @@ final class Prefs {
         e.apply();
     }
 
+    /** Vollbild: Android-Leisten ausblenden */
+    boolean fullscreen()       { return sp.getBoolean("fullscreen", true); }
+    void setFullscreen(boolean on) { sp.edit().putBoolean("fullscreen", on).apply(); }
+
     /** Widget: Spielstart erst nach zweitem Tippen */
     boolean widgetConfirm()    { return sp.getBoolean("w_confirm", true); }
     /** Beim App-Start auf GitHub nach einer neuen Version suchen */

@@ -63,6 +63,17 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.1
+
+- **Navigation oben** (auch im Querformat): **Lautstärke · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · Einstellungen · Schließen**.
+  - *Lautstärke* und *Spiel einstellen* (2 × 15/20/25/30 Min.) sind getrennte Seiten.
+  - *ScoreIn Fernbedienung* = ScoreIn-Fernsteuerung (`?studioToken=…`), *Spielsteuerung* = ScoreIn-Deck (`#/deck?token=…`).
+  - *Schließen* beendet die App.
+- **Größen für Tablets** (z. B. Galaxy Tab): feste, gut lesbare Tasten- und Schriftgrößen statt „alles füllen“,
+  Inhalt mittig mit Höchstbreite; auf dem Handy entsprechend kleiner.
+- **Vollbild:** Status- und Navigationsleiste von Android sind ausgeblendet; Wischen vom Bildschirmrand zeigt sie
+  kurz. Abschaltbar in den Einstellungen („Vollbild“).
+
 ## Neu in 4.0 – eine App mit Tabs
 
 | Tab | Inhalt |
