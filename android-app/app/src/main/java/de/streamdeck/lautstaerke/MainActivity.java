@@ -1,6 +1,7 @@
 package de.streamdeck.lautstaerke;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -33,15 +34,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class MainActivity extends Activity implements SettingsPage.Host {
 
-    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_REMOTE = 2, TAB_DECK = 3, TAB_SETTINGS = 4, TAB_CLOSE = 5;
+    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_REMOTE = 2, TAB_DECK = 3, TAB_NULIGA = 4, TAB_SETTINGS = 5,
+            TAB_CLOSE = 6;
     private static final String[] TAB_NAMES =
-            { "Lautstärke", "Spiel einstellen", "ScoreIn Fernbedienung", "Spielsteuerung", "Einstellungen", "Schließen" };
+            { "Lautstärke", "Spiel einstellen", "ScoreIn Fernbedienung", "Spielsteuerung", "NuLiga Import", "Einstellungen",
+              "Schließen" };
     private final View[] pages = new View[TAB_CLOSE];
     private LinearLayout statusBox;
     private final Button[] tabButtons = new Button[TAB_NAMES.length];
     private int tab = TAB_VOLUME;                    // beim Start immer „Lautstärke & Spielstart“
     private FrameLayout content;
-    private WebPage remotePage, deckPage;
+    private WebPage remotePage, deckPage, nuligaPage;
     private SettingsPage settingsPage;
 
     private static final int POLL_MS = 2000;
@@ -85,11 +88,16 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         remotePage = new WebPage(this, "ScoreIn Fernbedienung", () -> {
             Prefs p = new Prefs(this);
             return ScoreInLinks.studioUrl(p.siHost(), p.siPort(), p.siStudioToken());
-        }, () -> selectTab(TAB_SETTINGS));
+        }, () -> requestTab(TAB_SETTINGS));
         deckPage = new WebPage(this, "Spielsteuerung (ScoreIn-Deck)", () -> {
             Prefs p = new Prefs(this);
             return ScoreInLinks.deckUrl(p.siHost(), p.siPort(), p.siDeckToken());
-        }, () -> selectTab(TAB_SETTINGS));
+        }, () -> requestTab(TAB_SETTINGS));
+        nuligaPage = new WebPage(this, "NuLiga Import", () -> {
+            Prefs p = new Prefs(this);
+            String u = p.nuligaUrl();
+            return u.isEmpty() ? ScoreInLinks.studioUrl(p.siHost(), p.siPort(), p.siStudioToken()) : u;
+        }, () -> requestTab(TAB_SETTINGS));
         settingsPage = new SettingsPage(this, this);
         setContentView(buildUi());
         handleShared(getIntent());
@@ -131,7 +139,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                     close ? Ui.RED : Ui.CARD, close ? Ui.TEXT : Ui.MUTED), 10, tablet ? 21 : 15);
             tabButtons[i].setMaxLines(2);
             tabButtons[i].setPadding(g, 0, g, 0);
-            tabButtons[i].setOnClickListener(v -> { if (idx == TAB_CLOSE) closeApp(); else selectTab(idx); });
+            tabButtons[i].setOnClickListener(v -> { if (idx == TAB_CLOSE) closeApp(); else requestTab(idx); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT,
                     close ? 0.8f : (i == TAB_REMOTE ? 1.35f : 1f));
             lp.setMargins(g, 0, g, 0);
@@ -168,6 +176,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         pages[TAB_GAME] = buildGamePage();
         pages[TAB_REMOTE] = remotePage.view();
         pages[TAB_DECK] = deckPage.view();
+        pages[TAB_NULIGA] = nuligaPage.view();
         pages[TAB_SETTINGS] = settingsPage.view();
         for (int i = 0; i < TAB_CLOSE; i++) content.addView(pages[i], new FrameLayout.LayoutParams(full));
         shell.addView(content, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
@@ -219,6 +228,17 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (hasFocus) applyFullscreen();
     }
 
+    /** Tab wählen; „NuLiga Import“ und „Einstellungen“ erst nach Bestätigung. */
+    private void requestTab(int i) {
+        if (i == tab || (i != TAB_SETTINGS && i != TAB_NULIGA)) { selectTab(i); return; }
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Achtung! Sensible Einstellungen")
+                .setMessage("„" + TAB_NAMES[i] + "“ enthält Einstellungen, die den Spielbetrieb beeinflussen. Wirklich öffnen?")
+                .setPositiveButton("OK", (d, w) -> selectTab(i))
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
     private void selectTab(int i) {
         if (tab == TAB_SETTINGS && i != TAB_SETTINGS) hideKeyboard();
         tab = i;
@@ -230,6 +250,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         }
         if (i == TAB_REMOTE) remotePage.show();
         if (i == TAB_DECK) deckPage.show();
+        if (i == TAB_NULIGA) nuligaPage.show();
         if (i == TAB_SETTINGS) settingsPage.onResume();
     }
 
@@ -288,6 +309,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     public void onBackPressed() {
         if (tab == TAB_REMOTE && remotePage.goBack()) return;
         if (tab == TAB_DECK && deckPage.goBack()) return;
+        if (tab == TAB_NULIGA && nuligaPage.goBack()) return;
         if (tab != TAB_VOLUME) { selectTab(TAB_VOLUME); return; }
         super.onBackPressed();
     }
@@ -479,6 +501,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         failures = 0;
         remotePage.onResume();
         deckPage.onResume();
+        nuligaPage.onResume();
         if (tab == TAB_SETTINGS) settingsPage.onResume();
         if (prefs.host().isEmpty()) startScan();
         ui.post(poller);
@@ -503,6 +526,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         super.onPause();
         remotePage.onPause();
         deckPage.onPause();
+        nuligaPage.onPause();
         visible = false;
         ui.removeCallbacks(poller);
         ui.removeCallbacks(gamePoller);
@@ -513,6 +537,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         super.onDestroy();
         remotePage.destroy();
         deckPage.destroy();
+        nuligaPage.destroy();
         net.shutdownNow();
     }
 

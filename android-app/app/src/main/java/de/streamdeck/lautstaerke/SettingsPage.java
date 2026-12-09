@@ -42,7 +42,7 @@ final class SettingsPage {
     private final Host host;
     private Prefs prefs;
     private ScrollView scrollRoot;
-    private EditText eSiHost, eSiPort, eStudio, eDeck, eGhToken;
+    private EditText eSiHost, eSiPort, eStudio, eDeck, eGhToken, eNuliga;
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
@@ -77,7 +77,9 @@ final class SettingsPage {
         eSiPort.setText(Integer.toString(prefs.siPort()));
         eStudio.setText(prefs.siStudioToken());
         eDeck.setText(prefs.siDeckToken());
+        eNuliga.setText(prefs.nuligaUrl());
         updateFound();
+        fillAuto();
     }
 
     private View buildUi() {
@@ -139,6 +141,9 @@ final class SettingsPage {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "aus dem ScoreIn-Link …?studioToken=…");
         eDeck = field(col, "Deck-Token (Tab „Spielsteuerung“)", prefs.siDeckToken(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "aus dem ScoreIn-Link …#/deck?token=…");
+        eNuliga = field(col, "Seite für „NuLiga Import“ (wird aus PC und studioToken automatisch eingetragen: ScoreIn-Startseite "
+                + "mit der Spieleliste, dort „Importieren“ – oder eine andere Adresse eintragen)",
+                prefs.nuligaUrl(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
         Button bPaste = Ui.button(a, "Link einfügen (aus der Zwischenablage)", 17, Ui.GREY, Ui.TEXT);
         bPaste.setOnClickListener(v -> pasteLink());
         col.addView(bPaste, rowParams());
@@ -289,7 +294,26 @@ final class SettingsPage {
         if (avail != null) bInstall.setText("Version " + avail.versionName + " installieren");
     }
 
+    /**
+     * Ist der PC bekannt, die Adressen sichtbar eintragen: ScoreIn-PC = PC des Helpers, NuLiga Import =
+     * ScoreIn-Startseite. Beim Speichern bleiben diese automatischen Werte „automatisch“ (folgen also einer
+     * neuen PC-Adresse), nur abweichende Eingaben werden fest gespeichert.
+     */
+    void fillAuto() {
+        if (eSiHost == null) return;
+        String helper = new Prefs(a).host();
+        if (eSiHost.getText().toString().trim().isEmpty() && !helper.isEmpty()) eSiHost.setText(helper);
+        if (eNuliga.getText().toString().trim().isEmpty()) {
+            String host = eSiHost.getText().toString().trim();
+            int port;
+            try { port = Integer.parseInt(eSiPort.getText().toString().trim()); } catch (NumberFormatException e) { port = ScoreInLinks.DEFAULT_PORT; }
+            String u = ScoreInLinks.studioUrl(host, port, eStudio.getText().toString().trim());
+            if (u != null) eNuliga.setText(u);
+        }
+    }
+
     void onResume() {
+        fillAuto();
         String im = prefs.updateMsg();
         if (!im.isEmpty()) { prefs.setUpdateMsg(""); tvUpd.setText(im); tvUpd.setTextColor(Ui.BAD); }
     }
@@ -324,6 +348,7 @@ final class SettingsPage {
         ScoreInLinks.Parsed p = ScoreInLinks.parse(t == null ? "" : t.toString());
         if (!p.any()) { msg("In der Zwischenablage ist kein ScoreIn-Link (…:5174/…studioToken=… oder …#/deck?token=…).", Ui.BAD); return; }
         applyParsed(p);
+        fillAuto();
         msg("Link übernommen – „Speichern“ tippen.", Ui.OK);
     }
 
@@ -412,6 +437,7 @@ final class SettingsPage {
             if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) { msg("Keine gültige IP-Adresse: " + ip, Ui.BAD); return false; }
         }
         String siHost = eSiHost.getText().toString().trim();
+        if (siHost.equals(prefs.host())) siHost = "";          // gleicher PC wie der Helper: automatisch mitziehen
         String studio = eStudio.getText().toString().trim();
         String deck = eDeck.getText().toString().trim();
         int siPort;
@@ -420,7 +446,13 @@ final class SettingsPage {
         if (siPort < 1 || siPort > 65535) { msg("Port der ScoreIn-Webseiten: 1 bis 65535", Ui.BAD); return false; }
         if (!studio.isEmpty() && !ScoreInLinks.validToken(studio)) { msg("studioToken ungültig (Buchstaben/Ziffern)", Ui.BAD); return false; }
         if (!deck.isEmpty() && !ScoreInLinks.validToken(deck)) { msg("Deck-Token ungültig (Buchstaben/Ziffern)", Ui.BAD); return false; }
+        String nuliga = eNuliga.getText().toString().trim();
+        if (!nuliga.isEmpty() && !nuliga.matches("https?://[^\\s]+")) { msg("Seite für NuLiga Import: muss mit http:// oder https:// beginnen", Ui.BAD); return false; }
+        String helperHost = prefs.host();
+        String autoNuliga = ScoreInLinks.studioUrl(siHost.isEmpty() ? helperHost : siHost, siPort, studio);
+        if (nuliga.equals(autoNuliga)) nuliga = "";             // automatische Adresse nicht fest speichern
         prefs.saveScoreIn(siHost, siPort, studio, deck);
+        prefs.setNuligaUrl(nuliga);
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),
                 cAllowAll.isChecked(), cKeepOn.isChecked());
         prefs.setWidgetConfirm(cWidgetConfirm.isChecked());
@@ -445,6 +477,7 @@ final class SettingsPage {
                     return;
                 }
                 prefs.setFoundHost(f.host);
+                fillAuto();
                 updateFound();
                 if (f.result.ok) msg("Gefunden: " + f.host + " – Lautstärke " + f.result.volume + " %", Ui.OK);
                 else msg("Helper gefunden auf " + f.host + ", aber: " + HelperClient.explain(f.result), Ui.BAD);

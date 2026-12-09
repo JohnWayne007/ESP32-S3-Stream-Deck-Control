@@ -63,6 +63,16 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.3
+
+- Neuer Tab **NuLiga Import** (vor „Einstellungen“). Zeigt standardmäßig die ScoreIn-Startseite mit der Spieleliste,
+  dort gibt es den nuLiga-Import („Spiel aus einer NuLiga-Staffel oder dem Spielplan eines Vereins importieren“);
+  eine eigene Adresse für den Import hat ScoreIn nicht. Die Adresse steht in den Einstellungen und wird automatisch
+  eingetragen, sobald der PC bekannt ist (ebenso die Adresse des ScoreIn-PCs). Automatische Werte folgen einer neuen
+  PC-Adresse; wer eine andere Seite einträgt (z. B. die nuLiga-Seite der Staffel), behält diese fest.
+- **NuLiga Import** und **Einstellungen** öffnen sich erst nach der Rückfrage
+  „Achtung! Sensible Einstellungen“ → **OK** / **Abbrechen**.
+
 ## Neu in 4.2
 
 - Die App heißt jetzt **ScoreIn Helper** (Name auf dem Startbildschirm). Das interne Paket bleibt gleich, Updates

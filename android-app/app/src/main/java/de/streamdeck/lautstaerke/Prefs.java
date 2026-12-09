@@ -47,6 +47,10 @@ final class Prefs {
         e.apply();
     }
 
+    /** Seite für den Tab „NuLiga Import“; leer = ScoreIn-Startseite (Fernsteuerung) */
+    String nuligaUrl()         { return sp.getString("nuliga_url", ""); }
+    void setNuligaUrl(String u) { sp.edit().putString("nuliga_url", u).apply(); }
+
     /** Vollbild: Android-Leisten ausblenden */
     boolean fullscreen()       { return sp.getBoolean("fullscreen", true); }
     void setFullscreen(boolean on) { sp.edit().putBoolean("fullscreen", on).apply(); }
