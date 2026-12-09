@@ -25,6 +25,28 @@ final class Prefs {
     boolean allowAll()         { return sp.getBoolean("allow_all", false); }
     boolean keepScreenOn()     { return sp.getBoolean("keep_on", true); }
 
+    // ScoreIn-Webseiten (Fernsteuerung und Deck) am ScoreIn-PC
+    /** Adresse des ScoreIn-PCs für die Webseiten; leer = derselbe PC wie der Helper */
+    String siHostManual()      { return sp.getString("si_host", ""); }
+    int siPort()               { return sp.getInt("si_port", ScoreInLinks.DEFAULT_PORT); }
+    String siStudioToken()     { return sp.getString("si_studio", ""); }
+    String siDeckToken()       { return sp.getString("si_deck", ""); }
+    /** Tatsächlich benutzte Adresse */
+    String siHost()            { String h = siHostManual(); return h.isEmpty() ? host() : h; }
+    void saveScoreIn(String host, int port, String studio, String deck) {
+        sp.edit().putString("si_host", host).putInt("si_port", port)
+                .putString("si_studio", studio).putString("si_deck", deck).apply();
+    }
+    /** Werte aus einem geteilten Link übernehmen; nur Enthaltenes wird überschrieben. */
+    void applyLink(ScoreInLinks.Parsed p) {
+        SharedPreferences.Editor e = sp.edit();
+        if (!p.studioToken.isEmpty()) e.putString("si_studio", p.studioToken);
+        if (!p.deckToken.isEmpty()) e.putString("si_deck", p.deckToken);
+        if (p.port > 0) e.putInt("si_port", p.port);
+        if (!p.host.isEmpty()) e.putString("si_host", p.host.equals(host()) ? "" : p.host);
+        e.apply();
+    }
+
     /** Widget: Spielstart erst nach zweitem Tippen */
     boolean widgetConfirm()    { return sp.getBoolean("w_confirm", true); }
     /** Beim App-Start auf GitHub nach einer neuen Version suchen */

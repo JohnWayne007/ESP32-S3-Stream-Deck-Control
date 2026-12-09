@@ -11,7 +11,10 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -25,7 +28,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Lautstärke (Mute · leiser · Anzeige in % · lauter · 100 %, Schieberegler) und
  * ScoreIn mit Spiel starten (2 × 15/20/25/30 Min., wie die Tasten 25–28 am Stream Deck).
  */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements SettingsPage.Host {
+
+    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_DECK = 2, TAB_SETTINGS = 3;
+    private static final String[] TAB_NAMES = { "Lautstärke", "Spiel", "Deck", "Einstellungen" };
+    private final Button[] tabButtons = new Button[TAB_NAMES.length];
+    private int tab = TAB_VOLUME;                    // beim Start immer „Lautstärke & Spielstart“
+    private FrameLayout content;
+    private View volumeView;
+    private WebPage gamePage, deckPage;
+    private SettingsPage settingsPage;
 
     private static final int POLL_MS = 2000;
 
@@ -65,7 +77,17 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        gamePage = new WebPage(this, "Spiel (ScoreIn-Fernsteuerung)", () -> {
+            Prefs p = new Prefs(this);
+            return ScoreInLinks.studioUrl(p.siHost(), p.siPort(), p.siStudioToken());
+        }, () -> selectTab(TAB_SETTINGS));
+        deckPage = new WebPage(this, "Deck (ScoreIn-Tasten)", () -> {
+            Prefs p = new Prefs(this);
+            return ScoreInLinks.deckUrl(p.siHost(), p.siPort(), p.siDeckToken());
+        }, () -> selectTab(TAB_SETTINGS));
+        settingsPage = new SettingsPage(this, this);
         setContentView(buildUi());
+        handleShared(getIntent());
     }
 
     @Override
@@ -81,7 +103,136 @@ public class MainActivity extends Activity {
      * automatisch der Fläche an (unabhängig von der System-Schriftgröße). Breite Fenster
      * (Tablet quer) bekommen zwei Spalten: links Lautstärke, rechts Spielstart.
      */
+    // ------------------------------------------------------------------ Tabs
+
     private View buildUi() {
+        Configuration cfg = getResources().getConfiguration();
+        boolean wide = cfg.screenWidthDp > cfg.screenHeightDp * 1.2f;
+        volumeView = buildVolume();
+        LinearLayout shell = new LinearLayout(this);
+        shell.setBackgroundColor(Ui.BG);
+        shell.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        content = new FrameLayout(this);
+        FrameLayout.LayoutParams full = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        content.addView(volumeView, full);
+        content.addView(gamePage.view(), new FrameLayout.LayoutParams(full));
+        content.addView(deckPage.view(), new FrameLayout.LayoutParams(full));
+        content.addView(settingsPage.view(), new FrameLayout.LayoutParams(full));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(wide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(Ui.CARD);
+        int g = Ui.dp(this, 4);
+        bar.setPadding(g, g, g, g);
+        for (int i = 0; i < TAB_NAMES.length; i++) {
+            final int idx = i;
+            tabButtons[i] = Ui.autosize(Ui.button(this, TAB_NAMES[i], 16, Ui.CARD, Ui.MUTED), 10, 18);
+            tabButtons[i].setMaxLines(1);
+            tabButtons[i].setPadding(g, 0, g, 0);
+            tabButtons[i].setOnClickListener(v -> selectTab(idx));
+            LinearLayout.LayoutParams lp = wide
+                    ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 76))
+                    : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+            lp.setMargins(g, g, g, g);
+            bar.addView(tabButtons[i], lp);
+        }
+        if (wide) {
+            shell.addView(bar, new LinearLayout.LayoutParams(Ui.dp(this, 128), LinearLayout.LayoutParams.MATCH_PARENT));
+            shell.addView(content, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        } else {
+            shell.addView(content, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+            shell.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 64)));
+        }
+        selectTab(tab);
+        return shell;
+    }
+
+    private void selectTab(int i) {
+        if (tab == TAB_SETTINGS && i != TAB_SETTINGS) hideKeyboard();
+        tab = i;
+        volumeView.setVisibility(i == TAB_VOLUME ? View.VISIBLE : View.GONE);
+        content.getChildAt(1).setVisibility(i == TAB_GAME ? View.VISIBLE : View.GONE);
+        content.getChildAt(2).setVisibility(i == TAB_DECK ? View.VISIBLE : View.GONE);
+        content.getChildAt(3).setVisibility(i == TAB_SETTINGS ? View.VISIBLE : View.GONE);
+        for (int k = 0; k < tabButtons.length; k++) {
+            Ui.recolor(tabButtons[k], k == i ? Ui.ACCENT : Ui.CARD);
+            tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.MUTED);
+        }
+        if (i == TAB_GAME) gamePage.show();
+        if (i == TAB_DECK) deckPage.show();
+        if (i == TAB_SETTINGS) settingsPage.onResume();
+    }
+
+    private void hideKeyboard() {
+        View f = getCurrentFocus();
+        if (f == null) return;
+        InputMethodManager im = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(f.getWindowToken(), 0);
+        f.clearFocus();
+    }
+
+    @Override
+    public void settingsSaved() {
+        prefs = new Prefs(this);
+        failures = 0;
+        if (prefs.host().isEmpty()) startScan();
+        refreshGameInfo();
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        settingsPage.onActivityResult(req, result, data);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShared(intent);
+    }
+
+    /** Geteilter ScoreIn-Link (Browser → Teilen → diese App): Tokens übernehmen und Tab öffnen. */
+    private void handleShared(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        intent.setAction(Intent.ACTION_MAIN);           // nicht beim Drehen erneut auswerten
+        ScoreInLinks.Parsed p = ScoreInLinks.parse(text);
+        if (!p.any()) {
+            Toast.makeText(this, "Kein ScoreIn-Link erkannt (…:5174/…studioToken=… oder …#/deck?token=…)",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        prefs.applyLink(p);
+        prefs = new Prefs(this);
+        settingsPage.reloadValues();
+        Toast.makeText(this, !p.deckToken.isEmpty() ? "Deck eingerichtet" : "ScoreIn-Fernsteuerung eingerichtet",
+                Toast.LENGTH_LONG).show();
+        WebPage page = !p.deckToken.isEmpty() ? deckPage : gamePage;
+        selectTab(!p.deckToken.isEmpty() ? TAB_DECK : TAB_GAME);
+        page.reload();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (tab == TAB_GAME && gamePage.goBack()) return;
+        if (tab == TAB_DECK && deckPage.goBack()) return;
+        if (tab != TAB_VOLUME) { selectTab(TAB_VOLUME); return; }
+        super.onBackPressed();
+    }
+
+    /** Nach einem Neustart von ScoreIn die Webseiten neu verbinden. */
+    private void reloadWebPagesSoon() {
+        ui.postDelayed(() -> {
+            if (gamePage.loaded()) gamePage.reload();
+            if (deckPage.loaded()) deckPage.reload();
+        }, 2000);
+    }
+
+    // ------------------------------------------------------------------ Tab „Lautstärke“
+
+    private View buildVolume() {
         Configuration cfg = getResources().getConfiguration();
         int wDp = cfg.screenWidthDp, hDp = cfg.screenHeightDp;
         boolean wide = wDp > hDp * 1.2f;
@@ -112,10 +263,6 @@ public class MainActivity extends Activity {
         tvStatus.setOnClickListener(v -> { if (prefs.autoMode()) startScan(); });   // Antippen = neu suchen
         titles.addView(tvStatus);
         head.addView(titles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        Button bSettings = Ui.button(this, "Einstellungen", 16, Ui.GREY, Ui.TEXT);
-        bSettings.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
-        bSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        head.addView(bSettings, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 48)));
         root.addView(head);
 
         // Hinweis auf ein App-Update (antippen = installieren)
@@ -276,6 +423,9 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         visible = true;
         failures = 0;
+        gamePage.onResume();
+        deckPage.onResume();
+        if (tab == TAB_SETTINGS) settingsPage.onResume();
         if (prefs.host().isEmpty()) startScan();
         ui.post(poller);
         if (gameRunning) ui.post(gamePoller);
@@ -289,8 +439,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        settingsPage.forgetToken();             // GitHub-Token nie liegen lassen
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
+        gamePage.onPause();
+        deckPage.onPause();
         visible = false;
         ui.removeCallbacks(poller);
         ui.removeCallbacks(gamePoller);
@@ -299,6 +457,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        gamePage.destroy();
+        deckPage.destroy();
         net.shutdownNow();
     }
 
@@ -488,6 +648,7 @@ public class MainActivity extends Activity {
         resultUntil = System.currentTimeMillis() + GAME_SHOW_MS;
         setGameMsg(ok ? "✓ " + msg + " – am Stream Deck Taste 8 drücken" : "✗ " + msg, ok ? Ui.OK : Ui.BAD);
         widgetGame(ok ? WidgetState.G_DONE : WidgetState.G_ERROR, gameMin, ok ? "✓ " + msg : "✗ " + msg);
+        if (ok) reloadWebPagesSoon();
         renderGames();
         ui.postDelayed(this::renderGames, GAME_SHOW_MS + 100);
     }

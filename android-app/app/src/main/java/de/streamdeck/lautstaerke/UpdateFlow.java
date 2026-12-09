@@ -69,10 +69,15 @@ final class UpdateFlow {
     static void autoCheck(Activity a, Listener l) {
         Prefs p = new Prefs(a);
         if (!p.autoUpdate() || System.currentTimeMillis() - p.lastUpdateCheck() < AUTO_INTERVAL_MS) return;
-        check(a, l, true);
+        check(a, l, true, null);
     }
 
     static void check(Activity a, Listener l, boolean quiet) {
+        check(a, l, quiet, null);
+    }
+
+    /** token: GitHub-Zugriffstoken für ein privates Repository (nur im Speicher, wird nicht gesichert). */
+    static void check(Activity a, Listener l, boolean quiet, String token) {
         if (busy) return;
         busy = true;
         final Context c = a.getApplicationContext();
@@ -83,11 +88,11 @@ final class UpdateFlow {
             Updater.Info avail = null;
             Prefs p = new Prefs(c);
             try {
-                Updater.Info i = Updater.fetch();
+                Updater.Info i = Updater.fetch(token);
                 p.setLastUpdateCheck(System.currentTimeMillis());
                 if (i.versionCode > installedCode(c)) {
                     avail = i;
-                    p.setUpdateJson(i.json);
+                    if (i.token.isEmpty()) p.setUpdateJson(i.json);   // nur öffentliche Funde merken
                     msg = "Neue Version " + i.versionName + " verfügbar" + (i.notes.isEmpty() ? "" : ": " + i.notes);
                     color = Ui.ACCENT;
                 } else {

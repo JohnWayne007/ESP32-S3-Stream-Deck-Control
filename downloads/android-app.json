@@ -1,8 +1,8 @@
 {
-  "versionCode": 3,
-  "versionName": "3.0",
-  "apk": "StreamDeck-Lautstaerke-3.0.apk",
-  "size": 66431,
-  "sha256": "5daf55597f98737bb084339eb51379fdcb39e9db85f01f77554bc2fa75d271b1",
-  "notes": "passt sich Tablet und Handy an, Startbildschirm-Widget, Update von GitHub"
+  "versionCode": 4,
+  "versionName": "4.0",
+  "apk": "StreamDeck-Lautstaerke-4.0.apk",
+  "size": 79009,
+  "sha256": "1c9ab4636fd82b9bdc6f7fb3ec0c710d8825d3b62c38aadad5f13dec5516b608",
+  "notes": "Tabs Spiel und Deck (ScoreIn-Webseiten), Verbindungen prüfen, Update auch aus privatem GitHub"
 }

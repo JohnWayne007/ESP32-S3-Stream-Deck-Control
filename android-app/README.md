@@ -63,6 +63,38 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.0 – eine App mit Tabs
+
+| Tab | Inhalt |
+|---|---|
+| **Lautstärke** (Start) | Lautstärke des ScoreIn-PCs und „ScoreIn mit Spiel starten“ (2 × 15/20/25/30 Min.) wie bisher |
+| **Spiel** | ScoreIn-Fernsteuerung – die Webseite `http://PC:5174/?studioToken=…#/`, die ScoreIn Studio selbst bereitstellt |
+| **Deck** | ScoreIn-Deck mit den Tasten – `http://PC:5174/#/deck?token=…` |
+| **Einstellungen** | PC-Helper, ScoreIn-Webseiten (Adresse, Port, Tokens), **Verbindungen prüfen**, Helper-Skript, App-Update, Info & Lizenzen |
+
+Tablet quer: Tab-Leiste links; hochkant und Handy: Tab-Leiste unten. Die Webseiten bleiben beim Tab-Wechsel
+und beim Drehen verbunden. Nach einem Spielstart (ScoreIn wird dabei neu gestartet) laden sich „Spiel“ und
+„Deck“ automatisch neu. Ist ScoreIn nicht erreichbar, steht im Tab eine Meldung mit „Erneut versuchen“.
+
+**Tokens eintragen:** Die Adresse des ScoreIn-PCs ist normalerweise dieselbe wie die des PC-Helpers (Feld leer
+lassen), Port 5174. Die Tokens bleiben in ScoreIn konstant und werden einmal eingetragen:
+- ScoreIn-Link im Browser des Tablets öffnen → **Teilen** → „Stream-Deck Lautstärke“ – oder
+- Link kopieren → Einstellungen → **Link einfügen** → Speichern – oder von Hand eintippen.
+
+Die Tokens werden nur in der App auf dem Tablet gespeichert (Android-Sicherung ist abgeschaltet) und gehören
+nicht ins Repository.
+
+**Update aus einem privaten GitHub-Repository:** GitHub akzeptiert für Downloads kein Passwort, sondern ein
+Zugriffstoken: github.com → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** →
+nur das Repository `ESP32-S3-Stream-Deck-Control`, Berechtigung **Contents: Read-only**, kurze Laufzeit.
+In der App: Einstellungen → App-Update → Token ins Feld → „Jetzt nach Update suchen“ → „Installieren“.
+Das Token wird **nicht gespeichert** (kein Speichern im Formular, keine Autofill-Übernahme, beim Verlassen der App
+gelöscht) und nur an `api.github.com` geschickt. Die automatische Suche beim Start funktioniert nur bei einem
+öffentlichen Repository.
+
+**Lizenz:** MIT (Datei `LICENSE`), Fremdbestandteile und Marken: `THIRD-PARTY-NOTICES.md` und in der App unter
+Einstellungen → Info & Lizenzen.
+
 ## Neu in 3.0
 
 ### Passt sich jedem Bildschirm an (Tablet hoch/quer, Handy, geteilter Bildschirm)
