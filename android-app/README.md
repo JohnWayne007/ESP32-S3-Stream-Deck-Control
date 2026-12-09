@@ -63,6 +63,14 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.2
+
+- Die App heißt jetzt **ScoreIn Helper** (Name auf dem Startbildschirm). Das interne Paket bleibt gleich, Updates
+  und Einstellungen funktionieren weiter.
+- Fehler behoben: Im Widget startete das zweite Tippen auf 2×15/20/25/30 kein Spiel, sondern schaltete die Taste
+  nur erneut auf „nochmal tippen“. (Das Widget hat nach dem ersten Tippen 5 s gewartet und dabei weitere Klicks
+  blockiert.)
+
 ## Neu in 4.1
 
 - **Navigation oben** (auch im Querformat): **Lautstärke · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · Einstellungen · Schließen**.

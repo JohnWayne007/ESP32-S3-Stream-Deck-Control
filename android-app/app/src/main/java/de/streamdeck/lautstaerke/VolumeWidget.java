@@ -33,6 +33,7 @@ public class VolumeWidget extends AppWidgetProvider {
     static final int[] GAME_MIN = { 15, 20, 25, 30 };
     static final int JOB_ID = 4711;
     private static final int DIM = 0x66E6EDF3;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private static final int[] G_IDS = { R.id.w_g0, R.id.w_g1, R.id.w_g2, R.id.w_g3 };
 
@@ -84,10 +85,11 @@ public class VolumeWidget extends AppWidgetProvider {
             w.setGame(WidgetState.G_ARMED, idx, "");
             w.save(c);
             renderAll(c);
-            async(this, () -> {                                         // nach Ablauf zurücksetzen
-                sleep(WidgetState.ARM_MS + 200);
-                renderAll(c);
-            });
+            // Nach Ablauf wieder die normale Taste zeigen. Nicht mit goAsync() warten: Android stellt
+            // weitere Widget-Klicks hinten an, solange ein Empfänger noch läuft – das zweite Tippen
+            // käme dann erst nach Ablauf an und würde nur erneut „scharf schalten“.
+            final Context app = c.getApplicationContext();
+            MAIN.postDelayed(() -> renderAll(app), WidgetState.ARM_MS + 200);
             return;
         }
         w.setGame(WidgetState.G_BUSY, idx, "Auftrag wird gesendet …");

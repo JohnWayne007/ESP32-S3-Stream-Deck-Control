@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "4.1",
-  "apk": "StreamDeck-Lautstaerke-4.1.apk",
-  "size": 79853,
-  "sha256": "610e0ccbd38455d0667120a97d25791bf2dbf02797cea25085a2d6b3252059b2",
-  "notes": "Navigation oben, Lautstärke und Spiel einstellen getrennt, Tablet-Größen, Vollbild"
+  "versionCode": 6,
+  "versionName": "4.2",
+  "apk": "ScoreIn-Helper-4.2.apk",
+  "size": 79929,
+  "sha256": "c1083e8c22ace3985c67a8efb40050ab9cbcb1582fd5356b50857c4f1e7d0780",
+  "notes": "App heißt ScoreIn Helper; Widget-Spielstart mit zweitem Tippen repariert"
 }

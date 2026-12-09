@@ -5,7 +5,7 @@ final class Licenses {
     private Licenses() { }
 
     static final String TEXT =
-            "Stream-Deck Lautstärke – © 2026 Andreas Kramer, MIT-Lizenz: Nutzung, Änderung und Weitergabe erlaubt, "
+            "ScoreIn Helper – © 2026 Andreas Kramer, MIT-Lizenz: Nutzung, Änderung und Weitergabe erlaubt, "
             + "ohne Gewähr. Quellcode: github.com/" + Updater.REPO + "\n\n"
             + "Enthaltene Fremdbestandteile:\n"
             + "• App-Symbol „volume_up“ aus den Material Icons von Google – Apache License 2.0 "
