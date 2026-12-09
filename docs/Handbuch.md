@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App 4.0 · ScoreIn Studio 2.10 · Stream Deck XL
+> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App 4.1 · ScoreIn Studio 2.10 · Stream Deck XL
 
 ---
 
@@ -460,24 +460,26 @@ Beenden: Task-Manager → Details → `powershell.exe` beenden.
 
 ### 9. Tablet-App „Stream-Deck Lautstärke“
 
-Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **4.0**. Sie hat vier Tabs – auf dem Tablet quer als Leiste links, hochkant und auf dem Handy unten:
+Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **4.1**. Die App läuft im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
 
 | Tab | Inhalt |
 |---|---|
-| **Lautstärke** (erscheint beim Start) | Lautstärke des ScoreIn-PCs und „ScoreIn mit Spiel starten“ |
-| **Spiel** | ScoreIn-Fernsteuerung – die Webseite, die ScoreIn Studio selbst am PC bereitstellt (`http://PC:5174/?studioToken=…#/`) |
-| **Deck** | ScoreIn-Deck mit den Tasten als Webseite (`http://PC:5174/#/deck?token=…`) |
+| **Lautstärke** (erscheint beim Start) | Lautstärke des ScoreIn-PCs |
+| **Spiel einstellen** | ScoreIn mit Spiel „Heim gegen Gast“ und 2 × 15 / 20 / 25 / 30 Min. starten |
+| **ScoreIn Fernbedienung** | ScoreIn-Fernsteuerung – die Webseite, die ScoreIn Studio selbst am PC bereitstellt (`http://PC:5174/?studioToken=…#/`) |
+| **Spielsteuerung** | ScoreIn-Deck mit den Tasten als Webseite (`http://PC:5174/#/deck?token=…`) |
 | **Einstellungen** | PC-Helper, ScoreIn-Webseiten, Verbindungen prüfen, Helper-Skript, App-Update, Info & Lizenzen |
+| **Schließen** | beendet die App |
 
-#### Tab „Lautstärke“
+#### Tabs „Lautstärke“ und „Spiel einstellen“
 
-- große Anzeige der Lautstärke in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile oben antippen = PC neu suchen.
-- **ScoreIn mit Spiel „Heim gegen Gast“ starten:** Tasten **2 × 15 / 20 / 25 / 30 Min.** – genau wie die Tasten 25–28 am Stream Deck (Ablauf: Kapitel 8a, „ScoreIn steuern“). Die Taste zeigt gelb „startet …“, dann grün „✓ gestartet“ oder rot „✗ Fehler“. Braucht `streamdeck-helper.exe` ab 2.0 am PC.
-- Schrift und Tasten passen sich der Bildschirmgröße an (Tablet quer: Lautstärke links, Spielstart-Tasten rechts als 2 × 2-Feld), unabhängig von der Schriftgröße in den Android-Einstellungen.
+- **Lautstärke:** große Anzeige in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile unter der Navigation antippen = PC neu suchen.
+- **Spiel einstellen:** Tasten **2 × 15 / 20 / 25 / 30 Min.** – genau wie die Tasten 25–28 am Stream Deck (Ablauf: Kapitel 8a, „ScoreIn steuern“). Die Taste zeigt gelb „startet …“, dann grün „✓ gestartet“ oder rot „✗ Fehler“. Braucht `streamdeck-helper.exe` ab 2.0 am PC.
+- Tasten und Schrift haben auf dem Tablet (z. B. Galaxy Tab) feste, gut lesbare Größen und stehen mittig; die Spielstart-Tasten als 2 × 2-Feld. Die Schriftgröße in den Android-Einstellungen spielt keine Rolle.
 
-#### Tabs „Spiel“ und „Deck“
+#### Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“
 
-Die App zeigt die Fernsteuerung und das Deck von ScoreIn Studio direkt an – es sind die Webseiten, die ScoreIn auf Port 5174 anbietet. Beim Wechsel zwischen den Tabs und beim Drehen bleibt die Verbindung bestehen. Nach einem Spielstart (ScoreIn wird dabei neu gestartet) laden sich beide Seiten automatisch neu. Ist ScoreIn nicht erreichbar, steht dort eine Meldung mit **Erneut versuchen**.
+Die App zeigt die Fernsteuerung (Fernbedienung) und das Deck (Spielsteuerung) von ScoreIn Studio direkt an – es sind die Webseiten, die ScoreIn auf Port 5174 anbietet. Beim Wechsel zwischen den Tabs und beim Drehen bleibt die Verbindung bestehen. Nach einem Spielstart (ScoreIn wird dabei neu gestartet) laden sich beide Seiten automatisch neu. Ist ScoreIn nicht erreichbar, steht dort eine Meldung mit **Erneut versuchen**.
 
 **Einmal einrichten:** Die Adresse des ScoreIn-PCs ist dieselbe wie die des PC-Helpers (wird automatisch übernommen), Port 5174. Nur die beiden **Tokens** müssen einmal eingetragen werden – sie ändern sich in ScoreIn nicht:
 
@@ -489,7 +491,7 @@ Die App zeigt die Fernsteuerung und das Deck von ScoreIn Studio direkt an – es
 
 #### Tab „Einstellungen“
 
-- **ScoreIn-PC / PC-Helper:** PC-IP (leer = automatisch im WLAN suchen), **PC jetzt suchen**, Port, Schlüssel („Neu“ erzeugt einen zufälligen), Bildschirm anlassen, Widget-Bestätigung.
+- **ScoreIn-PC / PC-Helper:** PC-IP (leer = automatisch im WLAN suchen), **PC jetzt suchen**, Port, Schlüssel („Neu“ erzeugt einen zufälligen), Bildschirm anlassen, **Vollbild**, Widget-Bestätigung.
 - **ScoreIn-Webseiten:** Adresse (leer = wie PC-Helper), Port (5174), studioToken, Deck-Token, **Link einfügen**.
 - **Verbindungen prüfen:** zeigt für PC-Helper, ScoreIn-Steuerung im Helper, ScoreIn-Webseiten, Tokens und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“) jeweils ✓ oder ✗ mit Grund, dazu die IP des Tablets.
 - **Helper-Skript für den PC:** Schrittweite, weitere erlaubte Geräte, „Alle Geräte im Netz erlauben“, **Skript speichern …** / **Skript teilen …** (Skript mit Schlüssel und Tablet-IP schon eingetragen).
@@ -509,7 +511,7 @@ Lange auf eine freie Stelle des Startbildschirms drücken → **Widgets** → �
 
 #### App-Update
 
-Die App schaut beim Öffnen (höchstens alle 6 Stunden) im GitHub-Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) nach einer neueren Version (`downloads/android-app.json`). Gibt es eine, erscheint im Tab „Lautstärke“ ein **orangefarbener Balken** → antippen: Die App lädt die APK, prüft die Prüfsumme und öffnet die Android-Installation (beim ersten Mal „Apps aus dieser Quelle installieren“ erlauben, dann **Aktualisieren**). Die Einstellungen bleiben erhalten.
+Die App schaut beim Öffnen (höchstens alle 6 Stunden) im GitHub-Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) nach einer neueren Version (`downloads/android-app.json`). Gibt es eine, erscheint unter der Navigation ein **orangefarbener Balken** → antippen: Die App lädt die APK, prüft die Prüfsumme und öffnet die Android-Installation (beim ersten Mal „Apps aus dieser Quelle installieren“ erlauben, dann **Aktualisieren**). Die Einstellungen bleiben erhalten.
 
 **Privates GitHub-Repository:** Die automatische Suche funktioniert nur bei einem öffentlichen Repository. Ist es privat, sucht man von Hand mit einem **GitHub-Zugriffstoken** – ein Passwort nimmt GitHub dafür nicht an:
 
@@ -520,7 +522,7 @@ Das Token wird **nicht gespeichert**: kein Speichern im Formular, keine Übernah
 
 > **Signatur:** Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist wie die installierte App. Alle APKs werden auf dem ScoreIn-PC mit Android Studio gebaut (Schlüssel: `C:\Users\akram\.android\debug.keystore` – **diese Datei sichern**). Baut man die App auf einem anderen PC, muss sie einmal deinstalliert und neu installiert werden.
 
-**Installation von Hand:** Die APK (Kapitel 14 oder GitHub) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll. Die 4.0 ersetzt eine installierte ältere Version, die Einstellungen bleiben erhalten.
+**Installation von Hand:** Die APK (Kapitel 14 oder GitHub) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll. Die 4.1 ersetzt eine installierte ältere Version, die Einstellungen bleiben erhalten.
 
 **App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Java, ohne Zusatzbibliotheken (minSdk 26 = Android 8). **Neue Version veröffentlichen:** in `app/build.gradle` `versionCode` und `versionName` erhöhen, APK bauen, auf GitHub als `downloads/StreamDeck-Lautstaerke-X.Y.apk` ablegen und `downloads/android-app.json` (Version, Dateiname, Größe, SHA-256) anpassen.
 
@@ -624,8 +626,8 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-dock-firmware-2.10.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.10.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten. Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `StreamDeck-Lautstaerke-4.1.apk` | fertige **Android-App** „Stream-Deck Lautstärke“ 4.0 (Tabs Lautstärke · Spiel · Deck · Einstellungen, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
-| `streamdeck-lautstaerke-app-4.0-source.zip` | Quellcode der Android-App 4.0 (Android-Studio-Projekt, Java, MIT-Lizenz) |
+| `StreamDeck-Lautstaerke-4.1.apk` | fertige **Android-App** „Stream-Deck Lautstärke“ 4.1 (Navigation oben: Lautstärke · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `streamdeck-lautstaerke-app-4.1-source.zip` | Quellcode der Android-App 4.1 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 
 [⬇ streamdeck-dock-firmware-2.10.0.bin](../downloads/streamdeck-dock-firmware-2.10.0.bin)
 
@@ -639,20 +641,20 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 
-**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.0) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.1) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 
 - Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · **2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert.**
 - Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · **2.0: ScoreIn beenden / mit Spiel „Heim gegen Gast“ und Spielzeit starten.**
-- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · **4.0: Tabs „Spiel“ (ScoreIn-Fernsteuerung) und „Deck“ (ScoreIn-Tasten), Einstellungen als Tab mit „Verbindungen prüfen“, Update auch aus privatem GitHub (Token wird nicht gespeichert), MIT-Lizenz.**
+- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · **4.1: Navigation oben, Lautstärke und Spiel einstellen getrennt, Tablet-Größen, Vollbild, „Schließen“.**
 
 **Hinweise:**
 
 - Das Helper-Skript für den PC (PowerShell-Alternative) lädt man am besten direkt aus dem Webinterface des ESP (Kapitel 8b) oder aus der Tablet-App (Kapitel 9) – dann sind Schlüssel und IP schon eingetragen.
 - Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.10.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
 - **GitHub:** Alle Quellen und die fertigen Dateien liegen auch im Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) (Ordner `downloads/`). Von dort holt sich die App ihre Updates.
-- Ältere Dateien (Firmware 2.7/2.9, Helper 1.0, App 1.0/2.0/3.0) liegen noch in den Anhängen dieser Seite, werden aber nicht mehr verlinkt.
+- Ältere Dateien (Firmware 2.7/2.9, Helper 1.0, App 1.0/2.0/3.0/4.0) liegen noch in den Anhängen dieser Seite, werden aber nicht mehr verlinkt.
 
 ---
 
@@ -669,4 +671,4 @@ Fremdbestandteile (Einzelheiten in `THIRD-PARTY-NOTICES.md`):
 | ESP-IDF von Espressif | Firmware | Apache License 2.0 |
 | Go-Standardbibliothek | Windows-Helper | BSD-3-Clause |
 
-Die Tabs „Spiel“ und „Deck“ zeigen Webseiten, die ScoreIn Studio selbst bereitstellt; das Projekt enthält keinen Code von ScoreIn. „ScoreIn“ ist eine Marke des jeweiligen Inhabers, „Elgato“ und „Stream Deck“ sind Marken der Corsair Memory, Inc. Dies ist ein privates Vereinsprojekt ohne Verbindung zu diesen Firmen.
+Die Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“ zeigen Webseiten, die ScoreIn Studio selbst bereitstellt; das Projekt enthält keinen Code von ScoreIn. „ScoreIn“ ist eine Marke des jeweiligen Inhabers, „Elgato“ und „Stream Deck“ sind Marken der Corsair Memory, Inc. Dies ist ein privates Vereinsprojekt ohne Verbindung zu diesen Firmen.
