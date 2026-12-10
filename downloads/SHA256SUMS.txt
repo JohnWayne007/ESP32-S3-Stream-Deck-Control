@@ -1,3 +1,3 @@
-e3af86b0273d0506bb5dccfac1cacd900166d0239682f77ea43cc40865571391  ScoreIn-Helper-4.4.apk
+3d413eca0dc3930dfa4c90dc7058d09db7288d35e77bd7a7a756cf93d57215e2  ScoreIn-Helper-4.5.apk
 e138a1000629606632ba4bb667a95dae8853543acd81af06aaa20ec17349a527  streamdeck-dock-firmware-2.10.0.bin
 fae4a793b8e5ae04fb718eb0ee4cdced290b7ee01a962233654915c6bf0a3574  streamdeck-helper-2.0.zip

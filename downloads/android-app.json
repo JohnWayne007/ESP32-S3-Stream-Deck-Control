@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "4.4",
-  "apk": "ScoreIn-Helper-4.4.apk",
-  "size": 82109,
-  "sha256": "e3af86b0273d0506bb5dccfac1cacd900166d0239682f77ea43cc40865571391",
-  "notes": "NuLiga Import über Port 8777, volle Adressen in den Einstellungen, nur Querformat, dezentere Navigation"
+  "versionCode": 9,
+  "versionName": "4.5",
+  "apk": "ScoreIn-Helper-4.5.apk",
+  "size": 82078,
+  "sha256": "3d413eca0dc3930dfa4c90dc7058d09db7288d35e77bd7a7a756cf93d57215e2",
+  "notes": "Handball-Symbol, Start auf Spielsteuerung, Schlüssel verdeckt"
 }

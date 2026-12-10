@@ -1,8 +1,6 @@
 package de.streamdeck.lautstaerke;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -46,6 +44,9 @@ final class SettingsPage {
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
+    private static final int KEY_HIDDEN = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+    private static final int KEY_SHOWN = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     private CheckBox cAllowAll, cKeepOn, cWidgetConfirm, cAutoUpdate, cFull;
     private TextView tvUpd;
     private LinearLayout column;
@@ -112,9 +113,20 @@ final class SettingsPage {
         keyRow.setGravity(Gravity.BOTTOM);
         LinearLayout keyCol = new LinearLayout(a);
         keyCol.setOrientation(LinearLayout.VERTICAL);
-        eKey = field(keyCol, "Schlüssel (muss im Helper-Skript am PC gleich sein)", prefs.key(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "");
+        // Schlüssel verdeckt; „Anzeigen“ blendet ihn ein
+        eKey = field(keyCol, "Schlüssel (muss im Helper-Skript am PC gleich sein)", prefs.key(), KEY_HIDDEN, "");
+        eKey.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         keyRow.addView(keyCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        Button bShowKey = Ui.button(a, "Anzeigen", 16, Ui.GREY, Ui.TEXT);
+        bShowKey.setOnClickListener(v -> {
+            boolean hidden = eKey.getInputType() == KEY_HIDDEN;
+            eKey.setInputType(hidden ? KEY_SHOWN : KEY_HIDDEN);
+            eKey.setSelection(eKey.getText().length());
+            bShowKey.setText(hidden ? "Ausblenden" : "Anzeigen");
+        });
+        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(Ui.dp(a, 130), Ui.dp(a, 48));
+        shp.setMargins(Ui.dp(a, 8), 0, 0, Ui.dp(a, 2));
+        keyRow.addView(bShowKey, shp);
         Button bNewKey = Ui.button(a, "Neu", 16, Ui.GREY, Ui.TEXT);
         bNewKey.setOnClickListener(v -> eKey.setText(ScriptBuilder.randomKey()));
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(Ui.dp(a, 90), Ui.dp(a, 48));
@@ -130,8 +142,8 @@ final class SettingsPage {
         section(col, "ScoreIn-Webseiten (vollständige Adressen)");
         col.addView(hint("Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
                 + "Bei Fernbedienung und Spielsteuerung fehlt dann nur noch der Token am Ende. Am einfachsten: den "
-                + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder kopieren "
-                + "und „Link einfügen“ tippen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
+                + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder den Token "
+                + "hier am Ende der Adresse einfügen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
         eRemote = field(col, "ScoreIn Fernbedienung", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
         eDeckUrl = field(col, "Spielsteuerung (Deck)", "",
@@ -139,9 +151,6 @@ final class SettingsPage {
         eNuliga = field(col, "NuLiga Import", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:" + ScoreInLinks.NULIGA_PORT + "/");
         showUrls();
-        Button bPaste = Ui.button(a, "Link einfügen (aus der Zwischenablage)", 17, Ui.GREY, Ui.TEXT);
-        bPaste.setOnClickListener(v -> pasteLink());
-        col.addView(bPaste, rowParams());
 
         // --- Verbindungen ---
         section(col, "Verbindungen");
@@ -336,17 +345,6 @@ final class SettingsPage {
             updateAvail = null;
             if (bInstall != null) bInstall.setVisibility(View.GONE);
         }
-    }
-
-    private void pasteLink() {
-        ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = cm == null ? null : cm.getPrimaryClip();
-        CharSequence t = clip != null && clip.getItemCount() > 0 ? clip.getItemAt(0).coerceToText(a) : null;
-        ScoreInLinks.Parsed p = ScoreInLinks.parse(t == null ? "" : t.toString());
-        if (!p.any()) { msg("In der Zwischenablage ist kein ScoreIn-Link (…:5174/…studioToken=… oder …#/deck?token=…).", Ui.BAD); return; }
-        applyParsed(p);
-        fillAuto();
-        msg("Link übernommen – „Speichern“ tippen.", Ui.OK);
     }
 
     /** Werte aus einem Link in die Felder übernehmen. */

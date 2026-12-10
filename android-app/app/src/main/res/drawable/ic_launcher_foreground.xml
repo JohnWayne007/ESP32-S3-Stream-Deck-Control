@@ -1,12 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- App-Symbol „ScoreIn Helper“: Handball (selbst gezeichnet). Sichtbarer Bereich des adaptiven Symbols: Kreis Ø 66 um (54,54). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateX="30" android:translateY="30" android:scaleX="2" android:scaleY="2">
-        <path
-            android:fillColor="#FFFF8C42"
-            android:pathData="M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z" />
-    </group>
+    <!-- Ball -->
+    <path
+        android:fillColor="#FFF2F2F2"
+        android:pathData="M54,25a29,29 0,1 1,0 58a29,29 0,1 1,0 -58z" />
+    <!-- farbige Felder -->
+    <path
+        android:fillColor="#FFFF8C42"
+        android:strokeColor="#FF0D1117"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M30,40C38,28 54,24 66,28C58,34 50,44 46,56C40,50 34,45 30,40Z" />
+    <path
+        android:fillColor="#FFFF8C42"
+        android:strokeColor="#FF0D1117"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M78,68C70,80 54,84 42,80C50,74 58,64 62,52C68,58 74,63 78,68Z" />
+    <path
+        android:fillColor="#FF1F4E8C"
+        android:strokeColor="#FF0D1117"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M72,32C80,40 83,50 82,58C76,54 70,50 66,44C68,40 70,36 72,32Z" />
+    <path
+        android:fillColor="#FF1F4E8C"
+        android:strokeColor="#FF0D1117"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M36,76C28,68 25,58 26,50C32,54 38,58 42,64C40,68 38,72 36,76Z" />
+    <!-- Rand -->
+    <path
+        android:strokeColor="#FF0D1117"
+        android:strokeWidth="2.4"
+        android:fillColor="#00000000"
+        android:pathData="M54,25a29,29 0,1 1,0 58a29,29 0,1 1,0 -58z" />
 </vector>

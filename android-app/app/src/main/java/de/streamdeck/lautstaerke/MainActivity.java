@@ -42,7 +42,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private final View[] pages = new View[TAB_CLOSE];
     private LinearLayout statusBox;
     private final Button[] tabButtons = new Button[TAB_NAMES.length];
-    private int tab = TAB_VOLUME;                    // beim Start immer „Lautstärke & Spielstart“
+    private int tab = TAB_DECK;                      // beim Öffnen der App immer „Spielsteuerung“
     private FrameLayout content;
     private WebPage remotePage, deckPage, nuligaPage;
     private SettingsPage settingsPage;

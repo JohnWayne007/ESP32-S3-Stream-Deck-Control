@@ -63,6 +63,13 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.5
+
+- Neues App-Symbol: **Handball** (selbst gezeichnet, ersetzt das Lautsprecher-Symbol).
+- Beim Öffnen startet die App auf **Spielsteuerung**.
+- Einstellungen: Der **Schlüssel** des Helper-Skripts ist verdeckt und wird nur über „Anzeigen“ eingeblendet.
+  Der Knopf „Link einfügen“ ist entfernt (Token direkt am Ende der Adresse eintragen oder Link per „Teilen“ übernehmen).
+
 ## Neu in 4.4
 
 - **NuLiga Import** zeigt die NuLiga-Import-Seite von ScoreIn: `http://PC-IP:8777/` – automatisch aus der IP des PCs gebaut.
