@@ -96,7 +96,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         nuligaPage = new WebPage(this, "NuLiga Import", () -> {
             Prefs p = new Prefs(this);
             String u = p.nuligaUrl();
-            return u.isEmpty() ? ScoreInLinks.studioUrl(p.siHost(), p.siPort(), p.siStudioToken()) : u;
+            return u.isEmpty() ? ScoreInLinks.nuligaUrl(p.siHost()) : u;
         }, () -> requestTab(TAB_SETTINGS));
         settingsPage = new SettingsPage(this, this);
         setContentView(buildUi());
@@ -129,14 +129,14 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         // Navigation oben
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Ui.CARD);
-        int g = Ui.dp(this, tablet ? 5 : 3);
+        bar.setBackgroundColor(Ui.BG);
+        int g = Ui.dp(this, tablet ? 4 : 2);
         bar.setPadding(g, g, g, g);
         for (int i = 0; i < TAB_NAMES.length; i++) {
             final int idx = i;
             boolean close = i == TAB_CLOSE;
-            tabButtons[i] = Ui.autosize(Ui.button(this, TAB_NAMES[i], tablet ? 19 : 14,
-                    close ? Ui.RED : Ui.CARD, close ? Ui.TEXT : Ui.MUTED), 10, tablet ? 21 : 15);
+            tabButtons[i] = Ui.autosize(Ui.button(this, TAB_NAMES[i], tablet ? 15 : 12,
+                    close ? Ui.RED : Ui.GREY, Ui.TEXT), 9, tablet ? 15 : 12);
             tabButtons[i].setMaxLines(2);
             tabButtons[i].setPadding(g, 0, g, 0);
             tabButtons[i].setOnClickListener(v -> { if (idx == TAB_CLOSE) closeApp(); else requestTab(idx); });
@@ -146,7 +146,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             bar.addView(tabButtons[i], lp);
         }
         shell.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, tablet ? 68 : 56)));
+                Ui.dp(this, tablet ? 54 : 46)));
 
         // Statuszeile (PC-Verbindung) und Update-Hinweis – für „Lautstärke“ und „Spiel einstellen“
         int pad = Ui.dp(this, tablet ? 24 : 12);
@@ -244,9 +244,9 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         tab = i;
         for (int k = 0; k < TAB_CLOSE; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
         statusBox.setVisibility(i == TAB_VOLUME || i == TAB_GAME ? View.VISIBLE : View.GONE);
-        for (int k = 0; k < TAB_CLOSE; k++) {
-            Ui.recolor(tabButtons[k], k == i ? Ui.ACCENT : Ui.CARD);
-            tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.MUTED);
+        for (int k = 0; k < TAB_CLOSE; k++) {     // gewählt: orange; sonst dunkle Taste mit Rand
+            tabButtons[k].setBackground(k == i ? Ui.box(this, Ui.ACCENT, 0) : Ui.box(this, Ui.GREY, Ui.MUTED));
+            tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.TEXT);
         }
         if (i == TAB_REMOTE) remotePage.show();
         if (i == TAB_DECK) deckPage.show();

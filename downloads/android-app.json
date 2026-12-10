@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "4.3",
-  "apk": "ScoreIn-Helper-4.3.apk",
-  "size": 81558,
-  "sha256": "bc950eea8295700b718347a1203a8998f06340d86aa03946ba2240b293585be4",
-  "notes": "Tab NuLiga Import, Rückfrage vor sensiblen Einstellungen, Adressen automatisch"
+  "versionCode": 8,
+  "versionName": "4.4",
+  "apk": "ScoreIn-Helper-4.4.apk",
+  "size": 82109,
+  "sha256": "e3af86b0273d0506bb5dccfac1cacd900166d0239682f77ea43cc40865571391",
+  "notes": "NuLiga Import über Port 8777, volle Adressen in den Einstellungen, nur Querformat, dezentere Navigation"
 }

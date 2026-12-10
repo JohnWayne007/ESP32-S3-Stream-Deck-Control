@@ -11,6 +11,8 @@ import java.util.regex.Pattern;
  */
 final class ScoreInLinks {
     static final int DEFAULT_PORT = 5174;
+    /** Port der NuLiga-Import-Seite von ScoreIn am PC */
+    static final int NULIGA_PORT = 8777;
 
     /** Aus einem geteilten oder eingefügten Text gelesene Werte (leer/0 = nicht enthalten). */
     static final class Parsed {
@@ -66,6 +68,38 @@ final class ScoreInLinks {
     static String deckUrl(String host, int port, String token) {
         if (!validHost(host) || !validToken(token)) return null;
         return "http://" + host + ":" + port + "/#/deck?token=" + token;
+    }
+
+    /** Nur Adresse und Port aus einer URL (auch ohne Token), leer/0 wenn keine http(s)-Adresse. */
+    static Parsed hostPort(String text) {
+        Parsed p = new Parsed();
+        if (text == null) return p;
+        Matcher u = URL.matcher(text.trim());
+        if (u.lookingAt()) {
+            p.host = u.group(1);
+            if (u.group(2) != null) {
+                int port = Integer.parseInt(u.group(2));
+                if (port > 0 && port < 65536) p.port = port;
+            }
+        }
+        return p;
+    }
+
+    /** Anzeige: Fernbedienungs-Adresse, bei fehlendem Token endet sie auf „studioToken=“ zum Ergänzen. */
+    static String studioShown(String host, int port, String token) {
+        if (!validHost(host)) return "";
+        String u = studioUrl(host, port, token);
+        return u != null ? u : base(host, port) + "?studioToken=";
+    }
+
+    static String deckShown(String host, int port, String token) {
+        if (!validHost(host)) return "";
+        String u = deckUrl(host, port, token);
+        return u != null ? u : base(host, port) + "#/deck?token=";
+    }
+
+    static String nuligaUrl(String host) {
+        return validHost(host) ? "http://" + host + ":" + NULIGA_PORT + "/" : null;
     }
 
     static String base(String host, int port) {

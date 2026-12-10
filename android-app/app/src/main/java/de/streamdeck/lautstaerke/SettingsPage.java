@@ -42,7 +42,7 @@ final class SettingsPage {
     private final Host host;
     private Prefs prefs;
     private ScrollView scrollRoot;
-    private EditText eSiHost, eSiPort, eStudio, eDeck, eGhToken, eNuliga;
+    private EditText eRemote, eDeckUrl, eGhToken, eNuliga;
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
@@ -73,13 +73,11 @@ final class SettingsPage {
     void reloadValues() {
         if (scrollRoot == null) return;
         prefs = new Prefs(a);
-        eSiHost.setText(prefs.siHostManual());
-        eSiPort.setText(Integer.toString(prefs.siPort()));
-        eStudio.setText(prefs.siStudioToken());
-        eDeck.setText(prefs.siDeckToken());
-        eNuliga.setText(prefs.nuligaUrl());
+        eRemote.setText("");
+        eDeckUrl.setText("");
+        eNuliga.setText("");
+        showUrls();
         updateFound();
-        fillAuto();
     }
 
     private View buildUi() {
@@ -128,22 +126,19 @@ final class SettingsPage {
         cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
                 prefs.widgetConfirm());
 
-        // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“) ---
-        section(col, "ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“)");
-        col.addView(hint("ScoreIn Studio stellt am PC zwei Webseiten bereit: die Fernsteuerung (studioToken) und das Deck "
-                + "mit den Tasten (token). Am einfachsten: den Link aus ScoreIn im Browser des Tablets öffnen und über "
-                + "„Teilen“ an diese App schicken – oder den Link kopieren und hier „Link einfügen“ tippen."));
-        eSiHost = field(col, "Adresse des ScoreIn-PCs (leer = derselbe PC wie der Helper)", prefs.siHostManual(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "wie PC-Helper");
-        eSiPort = field(col, "Port der ScoreIn-Webseiten", Integer.toString(prefs.siPort()), InputType.TYPE_CLASS_NUMBER,
-                Integer.toString(ScoreInLinks.DEFAULT_PORT));
-        eStudio = field(col, "studioToken (Tab „ScoreIn Fernbedienung“)", prefs.siStudioToken(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "aus dem ScoreIn-Link …?studioToken=…");
-        eDeck = field(col, "Deck-Token (Tab „Spielsteuerung“)", prefs.siDeckToken(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, "aus dem ScoreIn-Link …#/deck?token=…");
-        eNuliga = field(col, "Seite für „NuLiga Import“ (wird aus PC und studioToken automatisch eingetragen: ScoreIn-Startseite "
-                + "mit der Spieleliste, dort „Importieren“ – oder eine andere Adresse eintragen)",
-                prefs.nuligaUrl(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
+        // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“, „Spielsteuerung“, „NuLiga Import“) ---
+        section(col, "ScoreIn-Webseiten (vollständige Adressen)");
+        col.addView(hint("Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
+                + "Bei Fernbedienung und Spielsteuerung fehlt dann nur noch der Token am Ende. Am einfachsten: den "
+                + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder kopieren "
+                + "und „Link einfügen“ tippen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
+        eRemote = field(col, "ScoreIn Fernbedienung", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
+        eDeckUrl = field(col, "Spielsteuerung (Deck)", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/#/deck?token=…");
+        eNuliga = field(col, "NuLiga Import", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:" + ScoreInLinks.NULIGA_PORT + "/");
+        showUrls();
         Button bPaste = Ui.button(a, "Link einfügen (aus der Zwischenablage)", 17, Ui.GREY, Ui.TEXT);
         bPaste.setOnClickListener(v -> pasteLink());
         col.addView(bPaste, rowParams());
@@ -294,22 +289,24 @@ final class SettingsPage {
         if (avail != null) bInstall.setText("Version " + avail.versionName + " installieren");
     }
 
-    /**
-     * Ist der PC bekannt, die Adressen sichtbar eintragen: ScoreIn-PC = PC des Helpers, NuLiga Import =
-     * ScoreIn-Startseite. Beim Speichern bleiben diese automatischen Werte „automatisch“ (folgen also einer
-     * neuen PC-Adresse), nur abweichende Eingaben werden fest gespeichert.
-     */
-    void fillAuto() {
-        if (eSiHost == null) return;
-        String helper = new Prefs(a).host();
-        if (eSiHost.getText().toString().trim().isEmpty() && !helper.isEmpty()) eSiHost.setText(helper);
+    /** Gespeicherte bzw. automatisch gebaute Adressen in leere Felder schreiben. */
+    private void showUrls() {
+        Prefs p = new Prefs(a);
+        String host = p.siHost();
+        if (eRemote.getText().toString().trim().isEmpty())
+            eRemote.setText(ScoreInLinks.studioShown(host, p.siPort(), p.siStudioToken()));
+        if (eDeckUrl.getText().toString().trim().isEmpty())
+            eDeckUrl.setText(ScoreInLinks.deckShown(host, p.siPort(), p.siDeckToken()));
         if (eNuliga.getText().toString().trim().isEmpty()) {
-            String host = eSiHost.getText().toString().trim();
-            int port;
-            try { port = Integer.parseInt(eSiPort.getText().toString().trim()); } catch (NumberFormatException e) { port = ScoreInLinks.DEFAULT_PORT; }
-            String u = ScoreInLinks.studioUrl(host, port, eStudio.getText().toString().trim());
-            if (u != null) eNuliga.setText(u);
+            String u = p.nuligaUrl().isEmpty() ? ScoreInLinks.nuligaUrl(host) : p.nuligaUrl();
+            eNuliga.setText(u == null ? "" : u);
         }
+    }
+
+    /** Ist der PC (inzwischen) bekannt: leere Adressfelder automatisch füllen. */
+    void fillAuto() {
+        if (eRemote == null) return;
+        showUrls();
     }
 
     void onResume() {
@@ -354,10 +351,10 @@ final class SettingsPage {
 
     /** Werte aus einem Link in die Felder übernehmen. */
     void applyParsed(ScoreInLinks.Parsed p) {
-        if (!p.studioToken.isEmpty()) eStudio.setText(p.studioToken);
-        if (!p.deckToken.isEmpty()) eDeck.setText(p.deckToken);
-        if (p.port > 0) eSiPort.setText(Integer.toString(p.port));
-        if (!p.host.isEmpty()) eSiHost.setText(p.host.equals(prefs.host()) ? "" : p.host);
+        int port = p.port > 0 ? p.port : ScoreInLinks.DEFAULT_PORT;
+        String host = p.host.isEmpty() ? new Prefs(a).siHost() : p.host;
+        if (!p.studioToken.isEmpty()) eRemote.setText(ScoreInLinks.studioUrl(host, port, p.studioToken));
+        if (!p.deckToken.isEmpty()) eDeckUrl.setText(ScoreInLinks.deckUrl(host, port, p.deckToken));
     }
 
     private void checkConnections() {
@@ -371,8 +368,8 @@ final class SettingsPage {
             if (h.isEmpty()) b.append("✗ PC-Helper: noch kein PC gefunden (PC jetzt suchen)\n");
             else {
                 HelperClient.Result r = HelperClient.send(h, p.port(), p.key(), "status", 1500, 2000);
-                b.append(r.ok ? "✓ PC-Helper " + h + ":" + p.port() + " – Lautstärke " + r.volume + " %"
-                        : "✗ PC-Helper " + h + ":" + p.port() + " – " + (r.isHelper ? HelperClient.explain(r) : r.error)).append('\n');
+                b.append(r.ok ? "✓ PC-Helper http://" + h + ":" + p.port() + "/ – Lautstärke " + r.volume + " %"
+                        : "✗ PC-Helper http://" + h + ":" + p.port() + "/ – " + (r.isHelper ? HelperClient.explain(r) : r.error)).append('\n');
                 HelperClient.ScoreInStatus st = HelperClient.scoreInStatus(h, p.port(), p.key());
                 if (st.ok) b.append("✓ ScoreIn-Steuerung im Helper").append(st.game.isEmpty() ? "" : " – Spiel „" + st.game + "“").append('\n');
             }
@@ -381,14 +378,20 @@ final class SettingsPage {
             else {
                 String base = ScoreInLinks.base(sh, p.siPort());
                 int code = httpStatus(base);
-                b.append(code == 200 ? "✓ ScoreIn-Webseiten " + sh + ":" + p.siPort() + " erreichbar"
-                        : "✗ ScoreIn-Webseiten " + sh + ":" + p.siPort() + " – " + (code < 0 ? "nicht erreichbar (läuft ScoreIn?)" : "HTTP " + code)).append('\n');
-                b.append(p.siStudioToken().isEmpty() ? "– Tab „ScoreIn Fernbedienung“: studioToken fehlt\n" : "✓ Tab „ScoreIn Fernbedienung“: studioToken eingetragen\n");
-                b.append(p.siDeckToken().isEmpty() ? "– Tab „Spielsteuerung“: Deck-Token fehlt\n" : "✓ Tab „Spielsteuerung“: Deck-Token eingetragen\n");
+                String ok = code == 200 ? "✓ " : "✗ ";
+                String why = code == 200 ? "" : " – " + (code < 0 ? "nicht erreichbar (läuft ScoreIn?)" : "HTTP " + code);
+                b.append(ok).append("ScoreIn Fernbedienung: ").append(ScoreInLinks.studioShown(sh, p.siPort(), p.siStudioToken()))
+                        .append(p.siStudioToken().isEmpty() ? " – Token fehlt" : "").append(why).append('\n');
+                b.append(ok).append("Spielsteuerung: ").append(ScoreInLinks.deckShown(sh, p.siPort(), p.siDeckToken()))
+                        .append(p.siDeckToken().isEmpty() ? " – Token fehlt" : "").append(why).append('\n');
+                String nu = p.nuligaUrl().isEmpty() ? ScoreInLinks.nuligaUrl(sh) : p.nuligaUrl();
+                int nc = httpStatus(nu);
+                b.append(nc >= 200 && nc < 400 ? "✓ " : "✗ ").append("NuLiga Import: ").append(nu)
+                        .append(nc >= 200 && nc < 400 ? "" : " – " + (nc < 0 ? "nicht erreichbar" : "HTTP " + nc)).append('\n');
             }
             for (String ip : Discovery.splitList(p.extraAllowed())) {
                 int code = httpStatus("http://" + ip + "/");
-                b.append(code == 200 ? "✓ Stream-Deck-Dock (ESP) " + ip + " erreichbar" : "✗ Gerät " + ip + " nicht erreichbar").append('\n');
+                b.append(code == 200 ? "✓ Stream-Deck-Dock (ESP) http://" + ip + "/" : "✗ Gerät http://" + ip + "/ nicht erreichbar").append('\n');
             }
             String me = Discovery.localIPv4();
             b.append("Dieses Tablet: ").append(me == null ? "kein WLAN" : me);
@@ -436,21 +439,23 @@ final class SettingsPage {
         for (String ip : Discovery.splitList(extra)) {
             if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) { msg("Keine gültige IP-Adresse: " + ip, Ui.BAD); return false; }
         }
-        String siHost = eSiHost.getText().toString().trim();
-        if (siHost.equals(prefs.host())) siHost = "";          // gleicher PC wie der Helper: automatisch mitziehen
-        String studio = eStudio.getText().toString().trim();
-        String deck = eDeck.getText().toString().trim();
-        int siPort;
-        try { siPort = Integer.parseInt(eSiPort.getText().toString().trim()); } catch (NumberFormatException e) { siPort = -1; }
-        if (!siHost.isEmpty() && !ScoreInLinks.validHost(siHost)) { msg("Adresse des ScoreIn-PCs ungültig", Ui.BAD); return false; }
-        if (siPort < 1 || siPort > 65535) { msg("Port der ScoreIn-Webseiten: 1 bis 65535", Ui.BAD); return false; }
-        if (!studio.isEmpty() && !ScoreInLinks.validToken(studio)) { msg("studioToken ungültig (Buchstaben/Ziffern)", Ui.BAD); return false; }
-        if (!deck.isEmpty() && !ScoreInLinks.validToken(deck)) { msg("Deck-Token ungültig (Buchstaben/Ziffern)", Ui.BAD); return false; }
+        String rUrl = eRemote.getText().toString().trim();
+        String dUrl = eDeckUrl.getText().toString().trim();
         String nuliga = eNuliga.getText().toString().trim();
-        if (!nuliga.isEmpty() && !nuliga.matches("https?://[^\\s]+")) { msg("Seite für NuLiga Import: muss mit http:// oder https:// beginnen", Ui.BAD); return false; }
-        String helperHost = prefs.host();
-        String autoNuliga = ScoreInLinks.studioUrl(siHost.isEmpty() ? helperHost : siHost, siPort, studio);
-        if (nuliga.equals(autoNuliga)) nuliga = "";             // automatische Adresse nicht fest speichern
+        ScoreInLinks.Parsed rh = ScoreInLinks.hostPort(rUrl), dh = ScoreInLinks.hostPort(dUrl);
+        if (!rUrl.isEmpty() && rh.host.isEmpty()) { msg("ScoreIn Fernbedienung: Adresse muss mit http:// beginnen", Ui.BAD); return false; }
+        if (!dUrl.isEmpty() && dh.host.isEmpty()) { msg("Spielsteuerung: Adresse muss mit http:// beginnen", Ui.BAD); return false; }
+        if (!nuliga.isEmpty() && !nuliga.matches("https?://[^\\s]+")) { msg("NuLiga Import: Adresse muss mit http:// oder https:// beginnen", Ui.BAD); return false; }
+        String studio = ScoreInLinks.parse(rUrl).studioToken;
+        String deck = ScoreInLinks.parse(dUrl).deckToken;
+        if (rUrl.matches(".*studioToken=[^#&]+.*") && studio.isEmpty()) { msg("ScoreIn Fernbedienung: Token ungültig", Ui.BAD); return false; }
+        if (dUrl.matches(".*token=[^#&]+.*") && deck.isEmpty()) { msg("Spielsteuerung: Token ungültig", Ui.BAD); return false; }
+        String siHost = !rh.host.isEmpty() ? rh.host : dh.host;
+        int siPort = rh.port > 0 ? rh.port : dh.port > 0 ? dh.port : ScoreInLinks.DEFAULT_PORT;
+        String pcHost = host.isEmpty() ? prefs.foundHost() : host;   // PC des Helpers (fest oder gefunden)
+        String effective = siHost.isEmpty() ? pcHost : siHost;
+        if (siHost.equals(pcHost)) siHost = "";                  // gleicher PC wie der Helper: automatisch mitziehen
+        if (nuliga.equals(ScoreInLinks.nuligaUrl(effective)) || nuliga.equals(ScoreInLinks.nuligaUrl(pcHost))) nuliga = "";
         prefs.saveScoreIn(siHost, siPort, studio, deck);
         prefs.setNuligaUrl(nuliga);
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),

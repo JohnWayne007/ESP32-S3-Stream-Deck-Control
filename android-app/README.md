@@ -63,6 +63,17 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.4
+
+- **NuLiga Import** zeigt die NuLiga-Import-Seite von ScoreIn: `http://PC-IP:8777/` – automatisch aus der IP des PCs gebaut.
+- Einstellungen zeigen die **vollständigen Adressen** statt einzelner Felder für Adresse, Port und Token:
+  ScoreIn Fernbedienung (`http://PC-IP:5174/?studioToken=…#/`), Spielsteuerung (`http://PC-IP:5174/#/deck?token=…`),
+  NuLiga Import (`http://PC-IP:8777/`). Ist der PC bekannt, werden sie automatisch eingetragen; bei fehlendem Token
+  endet die Adresse auf `studioToken=` bzw. `token=` zum Ergänzen. „Verbindungen prüfen“ zeigt ebenfalls volle Adressen.
+- Navigation oben: kleinere Schrift, nicht gewählte Tabs als dunkle Tasten mit Rand erkennbar, gewählter Tab orange.
+- Die App läuft **nur im Querformat** (dreht zwischen beiden Querlagen, nicht hochkant).
+- Seite „Verbinde mit ScoreIn …“: Knöpfe „Erneut versuchen“ und „Einstellungen“ werden nicht mehr abgeschnitten.
+
 ## Neu in 4.3
 
 - Neuer Tab **NuLiga Import** (vor „Einstellungen“). Zeigt standardmäßig die ScoreIn-Startseite mit der Spieleliste,

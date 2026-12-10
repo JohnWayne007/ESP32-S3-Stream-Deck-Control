@@ -33,6 +33,7 @@ final class WebPage {
     private FrameLayout root;
     private WebView web;
     private LinearLayout panel;
+    private View panelBox;
     private TextView panelText;
     private String loadedUrl;
     private boolean failed;
@@ -70,14 +71,25 @@ final class WebPage {
             retry.setOnClickListener(v -> reload());
             Button settings = Ui.button(a, "Einstellungen", 17, Ui.GREY, Ui.TEXT);
             settings.setOnClickListener(v -> openSettings.run());
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(Ui.dp(a, 210), Ui.dp(a, 54));
-            bl.setMargins(Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 8), 0);
-            row.addView(retry, bl);
-            LinearLayout.LayoutParams bl2 = new LinearLayout.LayoutParams(Ui.dp(a, 210), Ui.dp(a, 54));
-            bl2.setMargins(Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 8), 0);
-            row.addView(settings, bl2);
-            panel.addView(row);
-            root.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+            // Höhe nach Inhalt (mind. 56 dp), damit die Schrift bei großer Systemschrift nicht abgeschnitten wird
+            for (Button b : new Button[] { retry, settings }) {
+                b.setMinHeight(Ui.dp(a, 56));
+                b.setMinimumHeight(Ui.dp(a, 56));
+                b.setPadding(Ui.dp(a, 24), Ui.dp(a, 12), Ui.dp(a, 24), Ui.dp(a, 12));
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                bl.setMargins(Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 8));
+                row.addView(b, bl);
+            }
+            panel.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            // in einer ScrollView, damit auf niedrigen Fenstern nichts abgeschnitten wird
+            android.widget.ScrollView sv = new android.widget.ScrollView(a);
+            sv.setFillViewport(true);
+            sv.addView(panel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT));
+            panelBox = sv;
+            root.addView(sv, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT));
         }
     }
@@ -125,7 +137,7 @@ final class WebPage {
     private void showPanel(String text) {
         ensureRoot();
         panelText.setText(text);
-        panel.setVisibility(View.VISIBLE);
+        panelBox.setVisibility(View.VISIBLE);
         if (web != null) web.setVisibility(View.INVISIBLE);
     }
 
@@ -157,7 +169,7 @@ final class WebPage {
             @Override
             public void onPageFinished(WebView v, String url) {
                 if (!failed) {
-                    panel.setVisibility(View.GONE);
+                    panelBox.setVisibility(View.GONE);
                     v.setVisibility(View.VISIBLE);
                 }
             }
@@ -190,7 +202,7 @@ final class WebPage {
         failed = false;
         loadedUrl = url;
         panelText.setText("Verbinde mit ScoreIn …");
-        panel.setVisibility(View.VISIBLE);
+        panelBox.setVisibility(View.VISIBLE);
         web.setVisibility(View.INVISIBLE);
         web.loadUrl(url);
     }

@@ -19,7 +19,7 @@ angeschlossen – auch wenn der PC weit weg steht (z. B. Videowand-PC und Kampfg
 |---|---|---|
 | [`firmware/`](firmware/) | **ESP32-S3-Firmware** „Stream Deck Network Dock“ (Version 2.10.0) | ESP-IDF 6.1, C |
 | [`windows-helper/`](windows-helper/) | **Stream-Deck-Helper für Windows** (`streamdeck-helper.exe`, Version 2.0) – regelt die PC-Lautstärke, hält das bevorzugte Ausgabegerät, startet ScoreIn mit Spiel | Go, nur Standardbibliothek |
-| [`android-app/`](android-app/) | **Tablet-App „ScoreIn Helper“** (Version 4.3) – Tabs: Lautstärke, Spiel einstellen, ScoreIn Fernbedienung, Spielsteuerung, NuLiga Import, Einstellungen; Widget; Update von GitHub | Java, Android 8+ |
+| [`android-app/`](android-app/) | **Tablet-App „ScoreIn Helper“** (Version 4.4) – Tabs: Lautstärke, Spiel einstellen, ScoreIn Fernbedienung, Spielsteuerung, NuLiga Import, Einstellungen; Widget; Update von GitHub | Java, Android 8+ |
 | [`docs/Handbuch.md`](docs/Handbuch.md) | **Handbuch** mit Screenshots: Einrichtung, Bedienung, Webinterface, Fehlersuche | |
 
 Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
@@ -28,7 +28,7 @@ Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
 |---|---|
 | [`streamdeck-dock-firmware-2.10.0.bin`](downloads/streamdeck-dock-firmware-2.10.0.bin) | Firmware 2.10.0 für das Update über WLAN (Webinterface → Firmware-Update) |
 | [`streamdeck-helper-2.0.zip`](downloads/streamdeck-helper-2.0.zip) | Windows-Programm `streamdeck-helper.exe` 2.0 – entpacken und starten |
-| [`ScoreIn-Helper-4.3.apk`](downloads/ScoreIn-Helper-4.3.apk) | Android-App „ScoreIn Helper“ 4.3 (Android 8+) |
+| [`ScoreIn-Helper-4.4.apk`](downloads/ScoreIn-Helper-4.4.apk) | Android-App „ScoreIn Helper“ 4.4 (Android 8+) |
 | [`android-app.json`](downloads/android-app.json) | Versionsangabe, nach der die App selbst nach Updates sucht |
 | [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt) | Prüfsummen |
 
