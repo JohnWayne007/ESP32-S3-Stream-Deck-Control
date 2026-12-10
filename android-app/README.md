@@ -187,7 +187,7 @@ gebaut (`%USERPROFILE%\.android\debug.keystore`). Diese Datei sichern! Wird die 
 PC gebaut, muss sie einmal deinstalliert und neu installiert werden.
 
 **Neue Version veröffentlichen:** `versionCode`/`versionName` in `app/build.gradle` erhöhen, APK bauen,
-als `downloads/StreamDeck-Lautstaerke-X.Y.apk` ins Repository legen und `downloads/android-app.json` anpassen:
+als `downloads/ScoreIn-Helper-X.Y.apk` ins Repository legen und `downloads/android-app.json` anpassen:
 
 ```json
 { "versionCode": 3, "versionName": "3.0", "apk": "StreamDeck-Lautstaerke-3.0.apk",

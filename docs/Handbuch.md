@@ -536,7 +536,7 @@ Das Token wird **nicht gespeichert**: kein Speichern im Formular, keine Übernah
 
 **Installation von Hand:** Die APK (Kapitel 14 oder GitHub) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll. Die 4.6 ersetzt eine installierte ältere Version, die Einstellungen bleiben erhalten.
 
-**App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Java, ohne Zusatzbibliotheken (minSdk 26 = Android 8). **Neue Version veröffentlichen:** in `app/build.gradle` `versionCode` und `versionName` erhöhen, APK bauen, auf GitHub als `downloads/StreamDeck-Lautstaerke-X.Y.apk` ablegen und `downloads/android-app.json` (Version, Dateiname, Größe, SHA-256) anpassen.
+**App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Java, ohne Zusatzbibliotheken (minSdk 26 = Android 8). **Neue Version veröffentlichen:** in `app/build.gradle` `versionCode` und `versionName` erhöhen, APK bauen, auf GitHub als `downloads/ScoreIn-Helper-X.Y.apk` ablegen und `downloads/android-app.json` (Version, Dateiname, Größe, SHA-256) anpassen.
 
 ---
 
