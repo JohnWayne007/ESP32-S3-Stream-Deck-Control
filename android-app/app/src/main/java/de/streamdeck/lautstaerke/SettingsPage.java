@@ -8,6 +8,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.method.HideReturnsTransformationMethod;
+import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -44,9 +46,8 @@ final class SettingsPage {
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
+    private Button bShowKey;
     private static final int KEY_HIDDEN = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
-    private static final int KEY_SHOWN = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     private CheckBox cAllowAll, cKeepOn, cWidgetConfirm, cAutoUpdate, cFull;
     private TextView tvUpd;
     private LinearLayout column;
@@ -117,10 +118,11 @@ final class SettingsPage {
         eKey = field(keyCol, "Schlüssel (muss im Helper-Skript am PC gleich sein)", prefs.key(), KEY_HIDDEN, "");
         eKey.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         keyRow.addView(keyCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        Button bShowKey = Ui.button(a, "Anzeigen", 16, Ui.GREY, Ui.TEXT);
+        bShowKey = Ui.button(a, "Anzeigen", 16, Ui.GREY, Ui.TEXT);
         bShowKey.setOnClickListener(v -> {
-            boolean hidden = eKey.getInputType() == KEY_HIDDEN;
-            eKey.setInputType(hidden ? KEY_SHOWN : KEY_HIDDEN);
+            boolean hidden = eKey.getTransformationMethod() instanceof PasswordTransformationMethod;
+            eKey.setTransformationMethod(hidden ? HideReturnsTransformationMethod.getInstance()
+                    : PasswordTransformationMethod.getInstance());
             eKey.setSelection(eKey.getText().length());
             bShowKey.setText(hidden ? "Ausblenden" : "Anzeigen");
         });
@@ -256,8 +258,11 @@ final class SettingsPage {
         EditText e = new EditText(a);
         e.setText(value);
         e.setHint(placeholder);
+        e.setSingleLine(true);       // zuerst: setSingleLine() würde sonst die Passwort-Verdeckung aufheben
         e.setInputType(type);
-        e.setSingleLine(true);
+        if ((type & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_PASSWORD) {
+            e.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        }
         e.setTextColor(Ui.TEXT);
         e.setHintTextColor(Ui.MUTED);
         e.setTextSize(18);
@@ -312,6 +317,13 @@ final class SettingsPage {
         }
     }
 
+    /** Schlüssel wieder verdecken (beim Öffnen des Tabs). */
+    void hideKey() {
+        if (eKey == null || eKey.getTransformationMethod() instanceof PasswordTransformationMethod) return;
+        eKey.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        if (bShowKey != null) bShowKey.setText("Anzeigen");
+    }
+
     /** Ist der PC (inzwischen) bekannt: leere Adressfelder automatisch füllen. */
     void fillAuto() {
         if (eRemote == null) return;
@@ -320,6 +332,7 @@ final class SettingsPage {
 
     void onResume() {
         fillAuto();
+        hideKey();
         String im = prefs.updateMsg();
         if (!im.isEmpty()) { prefs.setUpdateMsg(""); tvUpd.setText(im); tvUpd.setTextColor(Ui.BAD); }
     }

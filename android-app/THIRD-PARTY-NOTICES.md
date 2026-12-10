@@ -9,7 +9,7 @@ Folgende Bestandteile stammen von Dritten und stehen unter deren Lizenzen:
 | **ESP-IDF** (Espressif IoT Development Framework, beim Bauen eingebunden) | Firmware | Apache License 2.0 |
 | **Go**-Standardbibliothek (beim Bauen eingebunden) | Windows-Helper | BSD-3-Clause – https://go.dev/LICENSE |
 
-Die Android-App bindet keine Bibliotheken ein; ihr App-Symbol (Handball) ist selbst gezeichnet (ab Version 4.5). Die Tabs „Spiel“ und „Deck“ zeigen Webseiten an,
+Die Android-App bindet keine Bibliotheken ein; ihr App-Symbol (Handball-Piktogramm) ist selbst gezeichnet. Die Tabs „Spiel“ und „Deck“ zeigen Webseiten an,
 die ScoreIn Studio selbst am PC bereitstellt; das Projekt enthält keinen Code von ScoreIn.
 
 **Marken:** „ScoreIn“ ist eine Marke des jeweiligen Inhabers. „Elgato“ und „Stream Deck“ sind Marken der

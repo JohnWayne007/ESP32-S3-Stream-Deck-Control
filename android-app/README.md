@@ -63,9 +63,17 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.6
+
+- Neues App-Symbol im Stil der olympischen Sport-Piktogramme: weißer **Handballer im Sprungwurf** auf Orange
+  (selbst gezeichnet).
+- Fehler behoben: Der **Schlüssel** in den Einstellungen war trotz Verdeckung sichtbar (ebenso das GitHub-Token-Feld).
+  Jetzt sind beide sofort verdeckt; „Anzeigen“ blendet den Schlüssel ein, beim erneuten Öffnen der Einstellungen
+  ist er wieder verdeckt.
+
 ## Neu in 4.5
 
-- Neues App-Symbol: **Handball** (selbst gezeichnet, ersetzt das Lautsprecher-Symbol).
+- Neues App-Symbol: **Handball** (selbst gezeichnet, ersetzt das Lautsprecher-Symbol; in 4.6 erneuert).
 - Beim Öffnen startet die App auf **Spielsteuerung**.
 - Einstellungen: Der **Schlüssel** des Helper-Skripts ist verdeckt und wird nur über „Anzeigen“ eingeblendet.
   Der Knopf „Link einfügen“ ist entfernt (Token direkt am Ende der Adresse eintragen oder Link per „Teilen“ übernehmen).

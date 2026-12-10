@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "4.5",
-  "apk": "ScoreIn-Helper-4.5.apk",
-  "size": 82078,
-  "sha256": "3d413eca0dc3930dfa4c90dc7058d09db7288d35e77bd7a7a756cf93d57215e2",
-  "notes": "Handball-Symbol, Start auf Spielsteuerung, Schlüssel verdeckt"
+  "versionCode": 10,
+  "versionName": "4.6",
+  "apk": "ScoreIn-Helper-4.6.apk",
+  "size": 82208,
+  "sha256": "c2ee7327e0148312101417f4f61ba8004f1593255fc09df6106770e5010be341",
+  "notes": "Neues Piktogramm-Symbol, Schlüssel sofort verdeckt"
 }
