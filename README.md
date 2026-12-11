@@ -29,7 +29,7 @@ Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
 | [`streamdeck-dock-firmware-2.10.0.bin`](downloads/streamdeck-dock-firmware-2.10.0.bin) | Firmware 2.10.0 für das Update über WLAN (Webinterface → Firmware-Update) |
 | [`streamdeck-helper-2.0.zip`](downloads/streamdeck-helper-2.0.zip) | Windows-Programm `streamdeck-helper.exe` 2.0 – entpacken und starten |
 | [`ScoreIn-Helper-4.7.apk`](downloads/ScoreIn-Helper-4.7.apk) | Android-App „ScoreIn Helper“ 4.7 (Android 8+) |
-| [`ScoreIn-nuLiga-1.8.zip`](downloads/ScoreIn-nuLiga-1.8.zip) | nuLiga-Import 1.8 für den ScoreIn-PC – legt Spiele aus nuLiga direkt in ScoreIn an; Webseite auf Port 8777 (Handbuch Kapitel 15). Eigenes Programm, nicht Teil der MIT-Quellen |
+| [`ScoreIn-nuLiga-1.9.zip`](downloads/ScoreIn-nuLiga-1.9.zip) | nuLiga-Import 1.9 für den ScoreIn-PC – legt Spiele aus nuLiga direkt in ScoreIn an; Webseite auf Port 8777 (Handbuch Kapitel 15). Eigenes Programm, nicht Teil der MIT-Quellen |
 | [`android-app.json`](downloads/android-app.json) | Versionsangabe, nach der die App selbst nach Updates sucht |
 | [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt) | Prüfsummen |
 
