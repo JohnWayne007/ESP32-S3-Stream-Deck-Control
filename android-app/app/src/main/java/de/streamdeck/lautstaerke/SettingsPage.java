@@ -43,6 +43,8 @@ final class SettingsPage {
     private Prefs prefs;
     private ScrollView scrollRoot;
     private EditText eRemote, eDeckUrl, eGhToken, eNuliga;
+    private EditText eNovaUrl, eNovaPort, eNovaCount, eNovaNames;
+    private CheckBox cNova;
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
@@ -154,9 +156,33 @@ final class SettingsPage {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:" + ScoreInLinks.NULIGA_PORT + "/");
         showUrls();
 
+        // --- LED-Wand (Novastar VX400) ---
+        section(col, "LED-Wand (Novastar VX400)");
+        col.addView(hint("Presets der LED-Wand auf der Seite „Lautstärke“ anzeigen und per Taste laden. Die App spricht "
+                + "den Novastar direkt über sein Steuerprotokoll an (TCP-Port 5200). Als Adresse genügt die Adresse der "
+                + "Novastar-Weboberfläche oder nur die IP. Funktioniert nur im selben Netz wie der Novastar (Halle)."));
+        cNova = check(col, "Presets der LED-Wand auf der Seite „Lautstärke“ anzeigen", prefs.novaOn());
+        eNovaUrl = field(col, "Adresse der Novastar (Weboberfläche oder IP)", prefs.novaUrl(),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, Novastar.DEFAULT_URL);
+        eNovaPort = field(col, "Steuer-Port (TCP, Standard " + Novastar.DEFAULT_PORT + ")", String.valueOf(prefs.novaPort()),
+                InputType.TYPE_CLASS_NUMBER, String.valueOf(Novastar.DEFAULT_PORT));
+        eNovaCount = field(col, "Anzahl Preset-Tasten (1–" + Novastar.MAX_PRESETS + ")", String.valueOf(prefs.novaCount()),
+                InputType.TYPE_CLASS_NUMBER, String.valueOf(Novastar.MAX_PRESETS));
+        eNovaNames = field(col, "Namen der Presets, durch Komma getrennt (leer = Preset 1, Preset 2 …)", prefs.novaNames(),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, "z. B. Spiel, Pause, Werbung, Halbzeit");
+        Button bNovaWeb = Ui.button(a, "Novastar-Weboberfläche öffnen", 17, Ui.GREY, Ui.TEXT);
+        bNovaWeb.setOnClickListener(v -> {
+            String u = eNovaUrl.getText().toString().trim();
+            if (u.isEmpty()) u = Novastar.DEFAULT_URL;
+            if (!u.matches("(?i)https?://.*")) u = "http://" + u;
+            try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
+            catch (Exception e) { toast("Kein Browser gefunden"); }
+        });
+        col.addView(bNovaWeb, rowParams());
+
         // --- Verbindungen ---
         section(col, "Verbindungen");
-        col.addView(hint("Prüft PC-Helper, ScoreIn-Webseiten und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“)."));
+        col.addView(hint("Prüft PC-Helper, ScoreIn-Webseiten, die LED-Wand (Novastar) und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“)."));
         Button bConn = Ui.button(a, "Verbindungen prüfen", 17, Ui.BLUE, Ui.TEXT);
         bConn.setOnClickListener(v -> checkConnections());
         col.addView(bConn, rowParams());
@@ -400,6 +426,18 @@ final class SettingsPage {
                 b.append(nc >= 200 && nc < 400 ? "✓ " : "✗ ").append("NuLiga Import: ").append(nu)
                         .append(nc >= 200 && nc < 400 ? "" : " – " + (nc < 0 ? "nicht erreichbar" : "HTTP " + nc)).append('\n');
             }
+            if (p.novaOn()) {
+                String nh = p.novaHost();
+                Novastar.Result nr = Novastar.ping(nh, p.novaPort());
+                if (nr.ok) {
+                    int act = Novastar.readPreset(nh, p.novaPort());
+                    b.append("✓ LED-Wand (Novastar) ").append(nh).append(':').append(p.novaPort())
+                            .append(" – antwortet").append(act > 0 ? ", Gerät meldet " + p.novaName(act) : "").append('\n');
+                } else {
+                    b.append("✗ LED-Wand (Novastar) ").append(nh.isEmpty() ? "– Adresse fehlt" : nh + ":" + p.novaPort() + " – " + nr.error)
+                            .append('\n');
+                }
+            }
             for (String ip : Discovery.splitList(p.extraAllowed())) {
                 int code = httpStatus("http://" + ip + "/");
                 b.append(code == 200 ? "✓ Stream-Deck-Dock (ESP) http://" + ip + "/" : "✗ Gerät http://" + ip + "/ nicht erreichbar").append('\n');
@@ -467,6 +505,14 @@ final class SettingsPage {
         String effective = siHost.isEmpty() ? pcHost : siHost;
         if (siHost.equals(pcHost)) siHost = "";                  // gleicher PC wie der Helper: automatisch mitziehen
         if (nuliga.equals(ScoreInLinks.nuligaUrl(effective)) || nuliga.equals(ScoreInLinks.nuligaUrl(pcHost))) nuliga = "";
+        String novaUrl = eNovaUrl.getText().toString().trim();
+        int novaPort, novaCount;
+        try { novaPort = Integer.parseInt(eNovaPort.getText().toString().trim()); } catch (NumberFormatException e) { novaPort = -1; }
+        try { novaCount = Integer.parseInt(eNovaCount.getText().toString().trim()); } catch (NumberFormatException e) { novaCount = -1; }
+        if (cNova.isChecked() && Novastar.host(novaUrl).isEmpty()) { msg("Novastar: Adresse fehlt (z. B. " + Novastar.DEFAULT_URL + ")", Ui.BAD); return false; }
+        if (novaPort < 1 || novaPort > 65535) { msg("Novastar: Port muss zwischen 1 und 65535 liegen", Ui.BAD); return false; }
+        if (novaCount < 1 || novaCount > Novastar.MAX_PRESETS) { msg("Novastar: 1 bis " + Novastar.MAX_PRESETS + " Preset-Tasten", Ui.BAD); return false; }
+        prefs.saveNova(cNova.isChecked(), novaUrl, novaPort, novaCount, eNovaNames.getText().toString().trim());
         prefs.saveScoreIn(siHost, siPort, studio, deck);
         prefs.setNuligaUrl(nuliga);
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),

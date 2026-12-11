@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.6 · nuLiga-Import 1.8 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.7 · nuLiga-Import 1.8 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -461,16 +461,16 @@ Beenden: Task-Manager → Details → `powershell.exe` beenden.
 
 ### 9. Tablet-App „ScoreIn Helper“
 
-Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **4.6** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
+Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **4.7** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
 
 | Tab | Inhalt |
 |---|---|
-| **Lautstärke** | Lautstärke des ScoreIn-PCs |
+| **Lautstärke** | Lautstärke des ScoreIn-PCs und Presets der LED-Wand (Novastar VX400) |
 | **Spiel einstellen** | ScoreIn mit Spiel „Heim gegen Gast“ und 2 × 15 / 20 / 25 / 30 Min. starten |
 | **ScoreIn Fernbedienung** | ScoreIn-Fernsteuerung – die Webseite, die ScoreIn Studio selbst am PC bereitstellt (`http://PC:5174/?studioToken=…#/`) |
 | **Spielsteuerung** (erscheint beim Öffnen der App) | ScoreIn-Deck mit den Tasten als Webseite (`http://PC:5174/#/deck?token=…`) |
 | **NuLiga Import** 🔒 | Seite des nuLiga-Imports am PC (`http://PC:8777/`, Kapitel 15) |
-| **Einstellungen** 🔒 | PC-Helper, ScoreIn-Webseiten, Verbindungen prüfen, Helper-Skript, App-Update, Info & Lizenzen |
+| **Einstellungen** 🔒 | PC-Helper, ScoreIn-Webseiten, LED-Wand (Novastar), Verbindungen prüfen, Helper-Skript, App-Update, Info & Lizenzen |
 | **Schließen** | beendet die App |
 
 🔒 = öffnet sich erst nach der Rückfrage **„Achtung! Sensible Einstellungen“** → **OK** oder **Abbrechen**.
@@ -478,6 +478,12 @@ Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am
 #### Tabs „Lautstärke“ und „Spiel einstellen“
 
 - **Lautstärke:** große Anzeige in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile unter der Navigation antippen = PC neu suchen.
+- **LED-Wand (Novastar VX400)** – unten auf der Seite „Lautstärke“ (ab App 4.7): eine Taste je Preset (bis zu 10, Namen in den Einstellungen). Tippen lädt das Preset sofort; das aktive Preset ist **orange**. Oben rechts im Bereich steht der Zustand:
+  - **aktiv: Spiel** (grün) – vom Novastar gelesen,
+  - **aktiv: Spiel (zuletzt von der App geladen)** – das Gerät liefert keinen verlässlichen Wert; die App merkt sich, was sie selbst geladen hat (am Gerät selbst geladene Presets sieht sie dann nicht),
+  - **nicht erreichbar** – Tablet nicht im selben Netz wie der Novastar (z. B. zu Hause) oder Adresse falsch.
+  
+  Die App spricht den Novastar direkt über sein Steuerprotokoll an (TCP-Port 5200) und fragt alle 5 Sekunden nach, solange die Seite offen ist; der PC wird dafür nicht gebraucht. Ob das Gerät das aktive Preset richtig meldet, prüft die App beim ersten Umschalten selbst.
 - **Spiel einstellen:** Tasten **2 × 15 / 20 / 25 / 30 Min.** – genau wie die Tasten 25–28 am Stream Deck (Ablauf: Kapitel 8a, „ScoreIn steuern“). Die Taste zeigt gelb „startet …“, dann grün „✓ gestartet“ oder rot „✗ Fehler“. Braucht `streamdeck-helper.exe` ab 2.0 am PC.
 - Tasten und Schrift haben auf dem Tablet (z. B. Galaxy Tab) feste, gut lesbare Größen und stehen mittig; die Spielstart-Tasten als 2 × 2-Feld. Die Schriftgröße in den Android-Einstellungen spielt keine Rolle.
 
@@ -508,7 +514,8 @@ Zeigt die Seite des Programms **ScoreIn nuLiga-Import**, das am PC läuft und Sp
   - NuLiga Import: `http://PC-IP:8777/`
   
   Ist der PC bekannt, werden die Adressen automatisch eingetragen; fehlt ein Token, endet die Adresse auf `studioToken=` bzw. `token=` – dann nur den Token anhängen (oder den Link über **Teilen** übernehmen). Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit, selbst eingetragene andere Adressen bleiben fest. **Verbindungen prüfen** zeigt alle Adressen vollständig.
-- **Verbindungen prüfen:** zeigt für PC-Helper, ScoreIn-Steuerung im Helper, ScoreIn-Webseiten, Tokens und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“) jeweils ✓ oder ✗ mit Grund, dazu die IP des Tablets.
+- **LED-Wand (Novastar VX400):** anzeigen ein/aus, **Adresse** der Novastar-Weboberfläche (z. B. `http://10.20.10.76:19999/web/unico/unicos/index.html`) oder nur die IP, **Steuer-Port** (Standard 5200), **Anzahl der Preset-Tasten** (1–10), **Namen der Presets** durch Komma getrennt (z. B. `Spiel, Pause, Werbung`; leer = „Preset 1“ …), **Novastar-Weboberfläche öffnen**.
+- **Verbindungen prüfen:** zeigt für PC-Helper, ScoreIn-Steuerung im Helper, ScoreIn-Webseiten, Tokens, die LED-Wand (Novastar, mit gemeldetem Preset) und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“) jeweils ✓ oder ✗ mit Grund, dazu die IP des Tablets.
 - **Helper-Skript für den PC:** Schrittweite, weitere erlaubte Geräte, „Alle Geräte im Netz erlauben“, **Skript speichern …** / **Skript teilen …** (Skript mit Schlüssel und Tablet-IP schon eingetragen).
 - **App-Update** (siehe unten) und **Info & Lizenzen** (Kapitel 15).
 - **Speichern** übernimmt alles sofort.
@@ -537,7 +544,7 @@ Das Token wird **nicht gespeichert**: kein Speichern im Formular, keine Übernah
 
 > **Signatur:** Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist wie die installierte App. Alle APKs werden auf dem ScoreIn-PC mit Android Studio gebaut (Schlüssel: `C:\Users\akram\.android\debug.keystore` – **diese Datei sichern**). Baut man die App auf einem anderen PC, muss sie einmal deinstalliert und neu installiert werden.
 
-**Installation von Hand:** Die APK (Kapitel 14 oder GitHub) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll. Die 4.6 ersetzt eine installierte ältere Version, die Einstellungen bleiben erhalten.
+**Installation von Hand:** Die APK (Kapitel 14 oder GitHub) aufs Tablet kopieren und antippen; Android fragt einmalig, ob die Installation erlaubt werden soll. Die 4.7 ersetzt eine installierte ältere Version, die Einstellungen bleiben erhalten.
 
 **App selbst bauen** (nur bei Änderungen nötig): Quellcode aus Kapitel 14 entpacken, in **Android Studio** mit *File → Open* öffnen, dann *Build → Generate App Bundles or APKs → Generate APKs*. Ergebnis: `app/build/outputs/apk/debug/app-debug.apk`. Java, ohne Zusatzbibliotheken (minSdk 26 = Android 8). **Neue Version veröffentlichen:** in `app/build.gradle` `versionCode` und `versionName` erhöhen, APK bauen, auf GitHub als `downloads/ScoreIn-Helper-X.Y.apk` ablegen und `downloads/android-app.json` (Version, Dateiname, Größe, SHA-256) anpassen.
 
@@ -600,6 +607,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | Update: „Keine App-Firmware“                   | falsche Datei – `streamdeck_usbip.bin` verwenden                                                                                                                                          |
 | Hotspot-Seite öffnet sich nicht                | <http://192.168.4.1> manuell aufrufen; mobile Daten am Handy kurz ausschalten                                                                                                             |
 | Tasten bauen langsam auf                       | Webinterface → Messwerte Bildaufbau ansehen (Kapitel 7.1). Ist „Warten auf ScoreIn“ der größte Teil, bremst der PC; ist „davon USB“ groß, prüfen, ob „Bildübertragung“ auf Bulk-OUT steht |
+| LED-Wand: „nicht erreichbar“ | Tablet nicht im Hallen-Netz des Novastar, Adresse/IP in den Einstellungen falsch oder Port 5200 gesperrt → Einstellungen → LED-Wand, dann **Verbindungen prüfen** |
 | Tab „NuLiga Import“: Seite nicht erreichbar     | nuLiga-Import läuft am PC nicht (Symbol bei der Uhr fehlt → `ScoreIn-nuLiga.exe` starten), „Im Netzwerk erreichbar“ ist aus oder die Firewall blockt Port 8777 → Kapitel 15 |
 | nuLiga-Import: „Das Tool antwortet nicht.“ kurz nach dem Start, obwohl es läuft | Fehler der Version 1.7 → auf 1.8 wechseln (Kapitel 15) |
 | Alles zurücksetzen                             | BOOT-Taste 5 Sekunden halten (löscht alle WLANs)                                                                                                                                          |
@@ -642,8 +650,8 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-dock-firmware-2.10.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.10.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten. Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `ScoreIn-Helper-4.6.apk` | fertige **Android-App** „ScoreIn Helper“ 4.6 (Navigation oben: Lautstärke · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
-| `scorein-helper-app-4.6-source.zip` | Quellcode der Android-App 4.6 (Android-Studio-Projekt, Java, MIT-Lizenz) |
+| `ScoreIn-Helper-4.7.apk` | fertige **Android-App** „ScoreIn Helper“ 4.7 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `scorein-helper-app-4.7-source.zip` | Quellcode der Android-App 4.7 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.8.zip` | **nuLiga-Import** 1.8 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
 [⬇ streamdeck-dock-firmware-2.10.0.bin](../downloads/streamdeck-dock-firmware-2.10.0.bin)
@@ -654,19 +662,19 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ ScoreIn-Helper-4.6.apk](../downloads/ScoreIn-Helper-4.6.apk)
+[⬇ ScoreIn-Helper-4.7.apk](../downloads/ScoreIn-Helper-4.7.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 
 [⬇ ScoreIn-nuLiga-1.8.zip](../downloads/ScoreIn-nuLiga-1.8.zip)
 
-**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.6 und nuLiga-Import 1.8) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.7 und nuLiga-Import 1.8) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 
 - Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · **2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert.**
 - Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · **2.0: ScoreIn beenden / mit Spiel „Heim gegen Gast“ und Spielzeit starten.**
-- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · **4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt.**
+- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · 4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt · **4.7: Presets der LED-Wand (Novastar VX400) auf der Seite „Lautstärke“.**
 - nuLiga-Import 1.7: Spieler-Auswahl für ScoreIn 2.11, Karten im Standard abgewählt, automatischer Neustart · **1.8: Schiedsrichter-Vorlage entfernt, falsche Meldung „Das Tool antwortet nicht.“ behoben.**
 
 **Hinweise:**

@@ -46,6 +46,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private FrameLayout content;
     private WebPage remotePage, deckPage, nuligaPage;
     private SettingsPage settingsPage;
+    private NovaPanel novaPanel;
 
     private static final int POLL_MS = 2000;
 
@@ -99,6 +100,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             return u.isEmpty() ? ScoreInLinks.nuligaUrl(p.siHost()) : u;
         }, () -> requestTab(TAB_SETTINGS));
         settingsPage = new SettingsPage(this, this);
+        novaPanel = new NovaPanel(this);
         setContentView(buildUi());
         handleShared(getIntent());
     }
@@ -252,6 +254,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (i == TAB_DECK) deckPage.show();
         if (i == TAB_NULIGA) nuligaPage.show();
         if (i == TAB_SETTINGS) settingsPage.onResume();
+        if (i == TAB_VOLUME) novaPanel.show(); else novaPanel.hide();
     }
 
     private void hideKeyboard() {
@@ -267,6 +270,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         prefs = new Prefs(this);
         failures = 0;
         applyFullscreen();
+        novaPanel.configure();
         if (prefs.host().isEmpty()) startScan();
         refreshGameInfo();
     }
@@ -348,6 +352,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         int big = tablet ? Ui.clamp(ss / 4, 110, 200) : Ui.clamp(ss / 3, 64, 140);   // Prozentanzeige (dp)
         int btn = tablet ? 40 : 28;                                                     // Tastenschrift (dp)
         int btnH = tablet ? Ui.clamp(ss / 5, 110, 160) : Ui.clamp(ss / 5, 64, 110);    // Tastenhöhe (dp)
+        if (prefs.novaOn()) btnH = btnH * 3 / 4;                                       // Platz für die LED-Wand
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -401,6 +406,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH));
         rl.topMargin = gap * 2;
         root.addView(row, rl);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        nl.topMargin = gap * 3;
+        root.addView(novaPanel.build(tablet), nl);
         root.addView(new View(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         return centered(root, 1100);
     }
@@ -503,6 +512,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         deckPage.onResume();
         nuligaPage.onResume();
         if (tab == TAB_SETTINGS) settingsPage.onResume();
+        if (tab == TAB_VOLUME) novaPanel.show();
         if (prefs.host().isEmpty()) startScan();
         ui.post(poller);
         if (gameRunning) ui.post(gamePoller);
@@ -527,6 +537,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         remotePage.onPause();
         deckPage.onPause();
         nuligaPage.onPause();
+        novaPanel.hide();
         visible = false;
         ui.removeCallbacks(poller);
         ui.removeCallbacks(gamePoller);
@@ -538,6 +549,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         remotePage.destroy();
         deckPage.destroy();
         nuligaPage.destroy();
+        novaPanel.destroy();
         net.shutdownNow();
     }
 

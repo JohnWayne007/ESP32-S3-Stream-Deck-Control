@@ -51,6 +51,29 @@ final class Prefs {
     String nuligaUrl()         { return sp.getString("nuliga_url", ""); }
     void setNuligaUrl(String u) { sp.edit().putString("nuliga_url", u).apply(); }
 
+    // Novastar VX400 (LED-Wand): Presets auf der Seite „Lautstärke“
+    boolean novaOn()           { return sp.getBoolean("nova_on", true); }
+    /** Adresse der Weboberfläche (oder nur die IP) */
+    String novaUrl()           { return sp.getString("nova_url", Novastar.DEFAULT_URL); }
+    String novaHost()          { return Novastar.host(novaUrl()); }
+    int novaPort()             { return sp.getInt("nova_port", Novastar.DEFAULT_PORT); }
+    int novaCount()            { return sp.getInt("nova_count", Novastar.MAX_PRESETS); }
+    /** Preset-Namen, durch Komma getrennt (leer = „Preset 1“ …) */
+    String novaNames()         { return sp.getString("nova_names", ""); }
+    /** Zuletzt von der App geladenes Preset (1–10), 0 = keins */
+    int novaLast()             { return sp.getInt("nova_last", 0); }
+    void setNovaLast(int n)    { sp.edit().putInt("nova_last", n).apply(); }
+    void saveNova(boolean on, String url, int port, int count, String names) {
+        sp.edit().putBoolean("nova_on", on).putString("nova_url", url).putInt("nova_port", port)
+                .putInt("nova_count", count).putString("nova_names", names).apply();
+    }
+    /** Anzeigename eines Presets (1–10) */
+    String novaName(int nr) {
+        String[] n = novaNames().split(",");
+        String s = nr - 1 < n.length ? n[nr - 1].trim() : "";
+        return s.isEmpty() ? "Preset " + nr : s;
+    }
+
     /** Vollbild: Android-Leisten ausblenden */
     boolean fullscreen()       { return sp.getBoolean("fullscreen", true); }
     void setFullscreen(boolean on) { sp.edit().putBoolean("fullscreen", on).apply(); }

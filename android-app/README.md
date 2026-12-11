@@ -63,6 +63,21 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.7 – LED-Wand (Novastar VX400)
+
+- Auf der Seite **Lautstärke** gibt es unten den Bereich **LED-Wand (Novastar)**: eine Taste je Preset
+  (bis zu 10). Tippen lädt das Preset sofort; das aktive Preset ist orange.
+- Die App spricht den Novastar direkt über sein Steuerprotokoll an (TCP-Port 5200, kein PC nötig) und
+  fragt alle 5 Sekunden nach, solange die Seite offen ist.
+- Anzeige oben rechts: „aktiv: …“ (grün = vom Gerät gelesen), „zuletzt von der App geladen“ oder
+  „nicht erreichbar“. Novastar beschreibt das Auslesen des aktiven Presets nicht offiziell. Die App prüft
+  deshalb beim ersten Umschalten, ob der gelesene Wert stimmt. Stimmt er nicht, zeigt sie danach das zuletzt
+  von der App geladene Preset (Änderungen am Gerät selbst sieht sie dann nicht).
+- **Einstellungen → LED-Wand (Novastar VX400):** ein/aus, Adresse (Weboberfläche wie
+  `http://10.20.10.76:19999/web/unico/unicos/index.html` oder nur die IP), Steuer-Port (5200), Anzahl der
+  Preset-Tasten, Namen der Presets (durch Komma getrennt) und „Novastar-Weboberfläche öffnen“.
+- **Verbindungen prüfen** zeigt auch, ob der Novastar antwortet und welches Preset er meldet.
+
 ## Neu in 4.6
 
 - Neues App-Symbol im Stil der olympischen Sport-Piktogramme: weißer **Handballer im Sprungwurf** auf Orange
