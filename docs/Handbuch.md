@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.6 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.6 · nuLiga-Import 1.8 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -19,8 +19,9 @@
 11. Sicherung und Wiederherstellung
 12. Fehlersuche
 13. Technische Daten
-14. Downloads: Quellcode, Firmware, Android-App
-15. Lizenz und Hinweise
+14. Downloads: Quellcode, Firmware, Android-App, nuLiga-Import
+15. nuLiga-Import am PC
+16. Lizenz und Hinweise
 
 ---
 
@@ -468,7 +469,7 @@ Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am
 | **Spiel einstellen** | ScoreIn mit Spiel „Heim gegen Gast“ und 2 × 15 / 20 / 25 / 30 Min. starten |
 | **ScoreIn Fernbedienung** | ScoreIn-Fernsteuerung – die Webseite, die ScoreIn Studio selbst am PC bereitstellt (`http://PC:5174/?studioToken=…#/`) |
 | **Spielsteuerung** (erscheint beim Öffnen der App) | ScoreIn-Deck mit den Tasten als Webseite (`http://PC:5174/#/deck?token=…`) |
-| **NuLiga Import** 🔒 | NuLiga-Import-Seite von ScoreIn (`http://PC:8777/`) |
+| **NuLiga Import** 🔒 | Seite des nuLiga-Imports am PC (`http://PC:8777/`, Kapitel 15) |
 | **Einstellungen** 🔒 | PC-Helper, ScoreIn-Webseiten, Verbindungen prüfen, Helper-Skript, App-Update, Info & Lizenzen |
 | **Schließen** | beendet die App |
 
@@ -496,7 +497,7 @@ Die App zeigt die Fernsteuerung (Fernbedienung) und das Deck (Spielsteuerung) vo
 
 #### Tab „NuLiga Import“
 
-Zeigt die NuLiga-Import-Seite, die ScoreIn am PC auf Port 8777 bereitstellt (z. B. `http://192.168.178.75:8777/`). Die Adresse wird automatisch aus der IP des PCs gebaut und steht vollständig in den Einstellungen; dort kann auch eine andere Adresse eingetragen werden.
+Zeigt die Seite des Programms **ScoreIn nuLiga-Import**, das am PC läuft und Spiele aus nuLiga in ScoreIn anlegt (Port 8777, z. B. `http://192.168.178.75:8777/`, Kapitel 15). Am PC muss dafür im Programmfenster „Im Netzwerk erreichbar“ angehakt sein. Die Adresse wird automatisch aus der IP des PCs gebaut und steht vollständig in den Einstellungen; dort kann auch eine andere Adresse eingetragen werden.
 
 #### Tab „Einstellungen“
 
@@ -599,6 +600,8 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | Update: „Keine App-Firmware“                   | falsche Datei – `streamdeck_usbip.bin` verwenden                                                                                                                                          |
 | Hotspot-Seite öffnet sich nicht                | <http://192.168.4.1> manuell aufrufen; mobile Daten am Handy kurz ausschalten                                                                                                             |
 | Tasten bauen langsam auf                       | Webinterface → Messwerte Bildaufbau ansehen (Kapitel 7.1). Ist „Warten auf ScoreIn“ der größte Teil, bremst der PC; ist „davon USB“ groß, prüfen, ob „Bildübertragung“ auf Bulk-OUT steht |
+| Tab „NuLiga Import“: Seite nicht erreichbar     | nuLiga-Import läuft am PC nicht (Symbol bei der Uhr fehlt → `ScoreIn-nuLiga.exe` starten), „Im Netzwerk erreichbar“ ist aus oder die Firewall blockt Port 8777 → Kapitel 15 |
+| nuLiga-Import: „Das Tool antwortet nicht.“ kurz nach dem Start, obwohl es läuft | Fehler der Version 1.7 → auf 1.8 wechseln (Kapitel 15) |
 | Alles zurücksetzen                             | BOOT-Taste 5 Sekunden halten (löscht alle WLANs)                                                                                                                                          |
 
 **Log ansehen:** Board über die Buchse „COM“ am PC anschließen und
@@ -631,8 +634,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 ---
 
-### 14. Downloads: Quellcode, Firmware, Android-App
-15. Lizenz und Hinweise
+### 14. Downloads: Quellcode, Firmware, Android-App, nuLiga-Import
 
 | Datei | Inhalt |
 |---|---|
@@ -642,6 +644,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
 | `ScoreIn-Helper-4.6.apk` | fertige **Android-App** „ScoreIn Helper“ 4.6 (Navigation oben: Lautstärke · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.6-source.zip` | Quellcode der Android-App 4.6 (Android-Studio-Projekt, Java, MIT-Lizenz) |
+| `ScoreIn-nuLiga-1.8.zip` | **nuLiga-Import** 1.8 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
 [⬇ streamdeck-dock-firmware-2.10.0.bin](../downloads/streamdeck-dock-firmware-2.10.0.bin)
 
@@ -655,13 +658,16 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 
-**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.6) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+[⬇ ScoreIn-nuLiga-1.8.zip](../downloads/ScoreIn-nuLiga-1.8.zip)
+
+**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.6 und nuLiga-Import 1.8) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 
 - Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · **2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert.**
 - Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · **2.0: ScoreIn beenden / mit Spiel „Heim gegen Gast“ und Spielzeit starten.**
 - Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · **4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt.**
+- nuLiga-Import 1.7: Spieler-Auswahl für ScoreIn 2.11, Karten im Standard abgewählt, automatischer Neustart · **1.8: Schiedsrichter-Vorlage entfernt, falsche Meldung „Das Tool antwortet nicht.“ behoben.**
 
 **Hinweise:**
 
@@ -672,7 +678,41 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 ---
 
-### 15. Lizenz und Hinweise
+### 15. nuLiga-Import am PC („ScoreIn nuLiga-Import“)
+
+Das Programm **ScoreIn nuLiga-Import** (`ScoreIn-nuLiga.exe`, Version 1.8) läuft auf dem ScoreIn-PC. Es lädt Handballspiele aus nuLiga und legt sie direkt in ScoreIn Studio an – mit Mannschaften, Kader und Trainern, Halle, Schiedsrichtern und Spiel-Einstellungen. Bedient wird es über eine Webseite auf Port 8777 (`http://PC-IP:8777/`); die Tablet-App zeigt diese Seite im Tab „NuLiga Import“ (Kapitel 9).
+
+**Installieren und starten**
+
+1. `ScoreIn-nuLiga-1.8.zip` entpacken, z. B. nach `Downloads\ScoreIn-nuLiga`.
+2. `ScoreIn-nuLiga.exe` doppelklicken. Die .exe ist nicht signiert: Beim ersten Start einer neuen Version „Weitere Informationen“ → „Trotzdem ausführen“.
+3. Es erscheinen ein Symbol bei der Uhr und das Programmfenster. Installiert wird nichts – das Tool nutzt die Laufzeit von ScoreIn Studio.
+4. Im Programmfenster **Mit Windows starten** und **Im Netzwerk erreichbar** anhaken (nötig für Tablet und Handy). Fragt Windows nach der Firewall: „Zugriff zulassen“ für private Netzwerke.
+
+**Auf eine neue Version wechseln:** Rechtsklick auf das Symbol bei der Uhr → **Beenden**, die neue `ScoreIn-nuLiga.exe` über die alte kopieren und starten. Einstellungen (`config.json`), Verlauf, Sicherungen und `protokoll.txt` liegen neben der .exe und bleiben erhalten.
+
+**Programmfenster:** Webseite öffnen · QR-Code und Adresse für Handy/Tablet · Status (Datenbank, Saison, ScoreIn läuft?) · letzte Aktivität · Einstellungen · Datenordner, Neu starten, Minimieren, Beenden. Das X ist abgeschaltet; beendet wird über **Beenden**.
+
+**Spiel-Einstellungen beim Import**
+
+- **Erlaubte Aktionen** (Standard ab 1.7): Tor, Team-Timeout, 2-Minuten-Strafe. Gelbe und Rote Karte sind abgewählt und lassen sich pro Spiel anhaken.
+- **Spieler** (wie in ScoreIn 2.11): „Aus der Aufstellung“, „Nur Rückennummer“ (Nummer wird eingetippt, am Stream Deck über einen Zahlenblock) oder „Ohne Spieler“.
+- **Schiedsrichter:** Stehen sie in nuLiga beim Spiel, werden sie übernommen und beim Spiel in ScoreIn gespeichert (Spiel bearbeiten → Schiedsrichter). Seit 1.8 werden sie nicht mehr in eine Grafik-Vorlage geschrieben.
+
+**Automatischer Neustart (ab 1.7):** Stürzt der Import-Server ab oder antwortet er dreimal hintereinander nicht (Prüfung alle 30 s), startet er sich selbst neu. Jeder Neustart steht mit Uhrzeit in `protokoll.txt`. Das Programm mit dem Symbol bei der Uhr selbst wird nicht überwacht – fehlt das Symbol, `ScoreIn-nuLiga.exe` neu starten.
+
+**Gut zu wissen**
+
+- Neu angelegte Spiele erscheinen in einem laufenden ScoreIn nach **Strg+R**.
+- Das Tool schreibt ohne Rückfrage in ScoreIn-Datenbanken mit Schema 65 bis 68 (ScoreIn 2.9 bis 2.11). Bei einer neueren ScoreIn-Version fragt es vorher nach.
+- Mit „Im Netzwerk erreichbar“ kann jeder im selben WLAN Spiele anlegen und löschen – in fremden Netzen (z. B. Hallen-WLAN) ggf. abschalten.
+- Ausführliche Anleitung: `LIESMICH.txt` in der ZIP-Datei.
+
+**Versionsstand:** 1.5: Programmfenster, QR-Code, Autostart · 1.7: Spieler-Auswahl für ScoreIn 2.11, Karten im Standard abgewählt, automatischer Neustart · **1.8: Option „Schiedsrichter in Grafik-Vorlage eintragen“ entfernt, falsche Meldung „Das Tool antwortet nicht.“ behoben.**
+
+---
+
+### 16. Lizenz und Hinweise
 
 Firmware, Windows-Helper und Android-App stehen unter der **MIT-Lizenz** (© 2026 Andreas Kramer): Nutzung, Änderung und Weitergabe erlaubt, ohne Gewähr. Der Lizenztext liegt jeweils als `LICENSE` im Quellcode und auf GitHub.
 
@@ -685,3 +725,5 @@ Fremdbestandteile (Einzelheiten in `THIRD-PARTY-NOTICES.md`; das App-Symbol ist 
 | Go-Standardbibliothek | Windows-Helper | BSD-3-Clause |
 
 Die Tabs „ScoreIn Fernbedienung“ und „Spielsteuerung“ zeigen Webseiten, die ScoreIn Studio selbst bereitstellt; das Projekt enthält keinen Code von ScoreIn. „ScoreIn“ ist eine Marke des jeweiligen Inhabers, „Elgato“ und „Stream Deck“ sind Marken der Corsair Memory, Inc. Dies ist ein privates Vereinsprojekt ohne Verbindung zu diesen Firmen.
+
+Der nuLiga-Import (Kapitel 15) ist ein eigenes Programm und gehört nicht zu den Quellen unter MIT-Lizenz; es liest die öffentlich abrufbaren Spieldaten der nuLiga-App und enthält keinen Code von ScoreIn. „nuLiga“ ist eine Marke des jeweiligen Inhabers.
