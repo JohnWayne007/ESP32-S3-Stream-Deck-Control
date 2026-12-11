@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.6 · ScoreIn Studio 2.10 · Stream Deck XL
+> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.6 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -491,6 +491,8 @@ Die App zeigt die Fernsteuerung (Fernbedienung) und das Deck (Spielsteuerung) vo
 3. Alternativ: in den Einstellungen den Token am Ende der jeweiligen Adresse einfügen → **Speichern**.
 
 > Der **studioToken** erlaubt die volle Steuerung von ScoreIn. Er wird nur in der App auf dem Tablet gespeichert (keine Android-Sicherung) und gehört nicht ins Wiki, auf GitHub oder in E-Mails.
+
+> **Ab ScoreIn Studio 2.11:** Echte Stream Decks und mobile Decks (Tab „Spielsteuerung“) teilen sich die Zahl an Decks, die das ScoreIn-Paket erlaubt. Das Stream Deck XL am ESP zählt dabei als echtes Gerät. Ist kein Platz mehr frei, lehnt ScoreIn das mobile Deck ab (Meldung auf der Seite, alle Plätze belegt) – dann in ScoreIn unter Einstellungen → Stream Deck ein Gerät trennen oder das Paket prüfen. Jedes mobile Deck hat in ScoreIn seinen eigenen Token; in der App den Token des gewünschten Decks eintragen.
 
 #### Tab „NuLiga Import“
 
