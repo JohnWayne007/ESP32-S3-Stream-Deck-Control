@@ -26,6 +26,7 @@
 #include "esp_timer.h"
 #include "nvs.h"
 #include "helper.h"
+#include "novastar.h"
 #include "deck_ui.h"
 
 static const char *TAG = "deck_ui";
@@ -48,6 +49,11 @@ static const char *TAG = "deck_ui";
 #define KEY_VOL_MAX      12         // Taste 13
 #define KEY_GAME_FIRST   24         // Tasten 25–28: ScoreIn mit Spiel starten (nur XL)
 #define GAME_KEYS        4
+#define KEY_NOVA_FIRST   16         // Tasten 17–23: Presets der LED-Wand (Novastar VX400, nur XL)
+#define NOVA_KEYS        7
+#define KEY_NOVA_BLACK   23         // Taste 24: LED-Wand schwarz / wieder hell (FTB)
+#define NOVA_SHOW_S      20         // Fehler so lange auf der Taste zeigen
+#define C_BLACK   0x000000
 static const int s_game_min[GAME_KEYS] = { 15, 20, 25, 30 };
 #define GAME_SHOW_S      20         // Ergebnis so lange auf der Taste zeigen
 
@@ -142,6 +148,11 @@ void deck_ui_on_input(const uint8_t *d, size_t len)
     if (s_keys >= KEY_GAME_FIRST + GAME_KEYS) {
         for (int g = 0; g < GAME_KEYS; g++)
             if (pressed_now[KEY_GAME_FIRST + g]) helper_scorein_start(s_game_min[g]);
+    }
+    if (s_keys > KEY_NOVA_BLACK) {
+        for (int i = 0; i < NOVA_KEYS; i++)
+            if (pressed_now[KEY_NOVA_FIRST + i]) novastar_apply(i);
+        if (pressed_now[KEY_NOVA_BLACK]) novastar_black_toggle();
     }
 }
 
@@ -274,6 +285,45 @@ static void draw_games(void)
     }
 }
 
+// Tasten 17–23: Presets der LED-Wand (Novastar VX400) – Namen kommen vom Gerät; Taste 24: Schwarz
+static void draw_nova(void)
+{
+    if (s_keys <= KEY_NOVA_BLACK) return;
+    nova_status_t n;
+    novastar_get(&n);
+    // Taste 24: Schwarz (FTB)
+    if (!n.enabled || !n.ever)                     draw_tile(KEY_NOVA_BLACK, C_BLACK, C_DIM, NULL, NULL, NULL);
+    else if (n.black_busy)                         draw_tile(KEY_NOVA_BLACK, C_YELLOW, C_DARK, "Schwarz", "schaltet …", NULL);
+    else if (!n.reachable || n.black < 0)          draw_tile(KEY_NOVA_BLACK, C_GREY, C_DIM, "Schwarz", "LED-Wand", "?");
+    else if (n.black_result == -1 && n.black_age_s < NOVA_SHOW_S)
+                                                   draw_tile(KEY_NOVA_BLACK, C_RED, C_WHITE, "Schwarz", "✗ Fehler", "siehe Web");
+    else if (n.black == 1)                         draw_tile(KEY_NOVA_BLACK, C_RED, C_WHITE, "SCHWARZ", "● Wand aus", "drücken: hell");
+    else                                           draw_tile(KEY_NOVA_BLACK, C_DARK, C_WHITE, "Schwarz", "LED-Wand", "abblenden");
+    for (int i = 0; i < NOVA_KEYS; i++) {
+        int key = KEY_NOVA_FIRST + i;
+        if (!n.enabled) { draw_tile(key, C_BLACK, C_DIM, NULL, NULL, NULL); continue; }
+        if (!n.ever) {                                   // noch nie gelesen: nur ein Hinweis auf Taste 17
+            if (i == 0) draw_tile(key, C_GREY, C_DIM, "LED-Wand", n.reachable ? "verbunden" : "nicht erreichbar",
+                                  n.reachable ? NULL : n.host);
+            else draw_tile(key, C_BLACK, C_DIM, NULL, NULL, NULL);
+            continue;
+        }
+        if (i >= n.count) {
+            if (i == 0 && n.count == 0) draw_tile(key, C_GREY, C_DIM, "LED-Wand", "keine Presets", NULL);
+            else draw_tile(key, C_BLACK, C_DIM, NULL, NULL, NULL);
+            continue;
+        }
+        const nova_preset_t *p = &n.p[i];
+        if (n.loading == i)                      draw_tile(key, C_YELLOW, C_DARK, p->name, "lädt …", NULL);
+        else if (!n.reachable)                   draw_tile(key, C_GREY, C_DIM, p->name, "LED-Wand", "nicht erreichbar");
+        else if (n.result == -1 && n.result_idx == i && n.result_age_s < NOVA_SHOW_S)
+                                                 draw_tile(key, C_RED, C_WHITE, p->name, "✗ Fehler", "siehe Web");
+        else if (p->active)                      draw_tile(key, C_ORANGE, C_WHITE, p->name, "● läuft", "LED-Wand");
+        else if (n.loading >= 0)                 draw_tile(key, C_GREY, C_DIM, p->name, "LED-Wand", "bitte warten");
+        else                                     draw_tile(key, C_BLUE, C_WHITE, p->name, "LED-Wand", "laden ▶");
+    }
+}
+
 static void draw_status(void)
 {
     wifi_status_t w;
@@ -312,6 +362,7 @@ static void draw_status(void)
 
     draw_volume();
     draw_games();
+    draw_nova();
 
     // Taste 8: ScoreIn starten
     if (d.primary_connected) draw_tile(START_KEY, C_GREEN, C_WHITE, "ScoreIn", "starten", "▶ drücken");

@@ -39,6 +39,7 @@
 #include "ota.h"
 #include "backup.h"
 #include "helper.h"
+#include "novastar.h"
 #include "esp_random.h"
 
 static const char *TAG = "web";
@@ -450,6 +451,64 @@ static esp_err_t h_helper_set(httpd_req_t *r)
     return send_json(r, "{\"ok\":true}");
 }
 
+// GET /api/novastar – LED-Wand: Einstellungen, Zustand und Presets (Namen vom VX400)
+static esp_err_t h_nova_get(httpd_req_t *r)
+{
+    nova_status_t n;
+    novastar_get(&n);
+    bool en; char url[128];
+    novastar_get_config(&en, url, sizeof(url));
+    char buf[1800];
+    jb_t b = { buf, sizeof(buf), 0 };
+    jb_raw(&b, "{\"enabled\":%s,\"reachable\":%s,\"ever\":%s,\"total\":%d,\"loading\":%d,\"result\":%d,\"resultIdx\":%d,\"resultAge\":%d,\"port\":%d,",
+           en ? "true" : "false", n.reachable ? "true" : "false", n.ever ? "true" : "false", n.total,
+           n.loading, n.result, n.result_idx, n.result_age_s, n.port);
+    jb_kstr(&b, "url", url);     jb_raw(&b, ",");
+    jb_kstr(&b, "host", n.host); jb_raw(&b, ",");
+    jb_kstr(&b, "state", n.state);
+    jb_raw(&b, ",\"black\":%d,\"blackBusy\":%s,\"blackResult\":%d,\"blackAge\":%d,",
+           n.black, n.black_busy ? "true" : "false", n.black_result, n.black_age_s);
+    jb_kstr(&b, "blackErr", n.black_err);
+    jb_raw(&b, ",\"presets\":[");
+    for (int i = 0; i < n.count; i++) {
+        jb_raw(&b, "%s{\"active\":%s,\"serial\":%d,", i ? "," : "", n.p[i].active ? "true" : "false", n.p[i].serial);
+        jb_kstr(&b, "name", n.p[i].name);
+        jb_raw(&b, "}");
+    }
+    jb_raw(&b, "]}");
+    return send_json(r, buf);
+}
+
+// POST /api/novastar  on=1|0&url=… – Einstellungen speichern
+static esp_err_t h_nova_set(httpd_req_t *r)
+{
+    char body[320], on[4], url[200], err[120];
+    if (read_body(r, body, sizeof(body)) < 0) return send_err(r, "Anfrage zu groß");
+    form_get(body, "on", on, sizeof(on));
+    form_get(body, "url", url, sizeof(url));
+    if (!novastar_set_config(on[0] == '1', url, err, sizeof(err))) return send_err(r, err);
+    return send_json(r, "{\"ok\":true}");
+}
+
+// POST /api/novastar/apply  i=<Index> – Preset laden
+static esp_err_t h_nova_apply(httpd_req_t *r)
+{
+    char body[32] = { 0 }, v[8];
+    if (r->content_len > 0 && read_body(r, body, sizeof(body)) < 0) return send_err(r, "Anfrage ungültig");
+    form_get(body, "i", v, sizeof(v));
+    if (!v[0] || !novastar_apply(atoi(v))) return send_err(r, "LED-Wand nicht bereit (nicht erreichbar oder lädt gerade)");
+    return send_json(r, "{\"ok\":true}");
+}
+
+// POST /api/novastar/black – LED-Wand schwarz bzw. wieder hell (FTB)
+static esp_err_t h_nova_black(httpd_req_t *r)
+{
+    char body[16];
+    if (r->content_len > 0) read_body(r, body, sizeof(body));
+    if (!novastar_black_toggle()) return send_err(r, "LED-Wand nicht bereit (nicht erreichbar oder schaltet gerade)");
+    return send_json(r, "{\"ok\":true}");
+}
+
 static esp_err_t h_usbfast(httpd_req_t *r)
 {
     char body[32] = { 0 }, on[4];
@@ -569,7 +628,7 @@ static esp_err_t h_redirect(httpd_req_t *r)
 void web_ui_start(void)
 {
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 24;
+    cfg.max_uri_handlers = 30;
     cfg.uri_match_fn = httpd_uri_match_wildcard;
     cfg.lru_purge_enable = true;
     cfg.stack_size = 8192;
@@ -598,6 +657,10 @@ void web_ui_start(void)
         { .uri = "/api/usbpipe", .method = HTTP_POST, .handler = h_usbpipe },
         { .uri = "/api/scorein", .method = HTTP_POST, .handler = h_scorein },
         { .uri = "/api/volume",  .method = HTTP_POST, .handler = h_volume },
+        { .uri = "/api/novastar", .method = HTTP_GET,  .handler = h_nova_get },
+        { .uri = "/api/novastar", .method = HTTP_POST, .handler = h_nova_set },
+        { .uri = "/api/novastar/apply", .method = HTTP_POST, .handler = h_nova_apply },
+        { .uri = "/api/novastar/black", .method = HTTP_POST, .handler = h_nova_black },
         { .uri = "/helper.ps1",  .method = HTTP_GET,  .handler = h_helper_ps1 },
         { .uri = "/api/backup",  .method = HTTP_GET,  .handler = h_backup },
         { .uri = "/api/restore", .method = HTTP_POST, .handler = h_restore },

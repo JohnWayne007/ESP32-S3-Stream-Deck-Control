@@ -13,6 +13,7 @@
 #include "deck_backend.h"
 #include "cora_server.h"
 #include "deck_ui.h"
+#include "novastar.h"
 #include "web_ui.h"
 #include "ota.h"
 #include "helper.h"
@@ -57,6 +58,7 @@ void app_main(void)
     deck_usb_start();
     cora_server_start(CONFIG_BRIDGE_DOCK_PORT, s_dock_serial, mac);
     helper_start();
+    novastar_start();
     deck_ui_start();
     web_ui_start();
 

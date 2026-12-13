@@ -171,6 +171,29 @@
   </section>
 
   <section class="card">
+    <h2>LED-Wand – Novastar VX400 (Tasten 17–24)</h2>
+    <div class="head"><span class="dot" id="nvDot"></span><span class="big" id="nvTitle">–</span></div>
+    <p class="hint" id="nvState" style="margin-top:0"></p>
+    <div class="btns" id="nvBtns"></div>
+    <div class="row"><button type="button" id="nvBlack" disabled>Schwarz</button></div>
+    <form id="nvForm" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="nvOn"> <span><b>LED-Wand anzeigen</b> – Presets (Tasten 17–23) und „Schwarz“ (Taste 24) auf dem Stream Deck und hier</span></label>
+      <label for="nvUrl">Adresse des VX400 (Weboberfläche oder nur die IP)</label>
+      <input id="nvUrl" placeholder="http://10.20.10.76:19999/web/unico/unicos/index.html" spellcheck="false">
+      <div class="row">
+        <button class="primary" type="submit">Speichern</button>
+        <a id="nvWeb" href="#" target="_blank" rel="noopener"><button type="button">Novastar-Weboberfläche öffnen</button></a>
+      </div>
+      <div class="msg" id="nvMsg"></div>
+    </form>
+    <p class="hint">Die Tasten 17–23 in der Statusanzeige zeigen die Presets, die auf dem VX400 gespeichert sind, mit ihren
+      Namen vom Gerät (bis zu 7). Taste 24 „Schwarz“ blendet die LED-Wand ab (FTB) und mit einem zweiten Druck wieder auf;
+      solange sie schwarz ist, ist die Taste rot. Drücken lädt das Preset auf die LED-Wand; das laufende ist orange. Neue, umbenannte oder
+      gelöschte Presets erscheinen nach spätestens 5 Sekunden. Der ESP spricht den VX400 über die Schnittstelle seiner
+      Weboberfläche an (Port 19999) – er muss dafür im selben Netz sein. Ein Passwort ist nicht nötig.</p>
+  </section>
+
+  <section class="card">
     <h2>Netzwerk</h2>
     <div class="head"><span class="dot" id="wDot"></span><span class="big" id="wTitle">–</span></div>
     <dl id="wInfo"></dl>
@@ -610,6 +633,74 @@ $('hlForm').onsubmit = async ev => {
   } catch (e) { msg.className = 'msg err'; msg.textContent = e.message || 'Fehler beim Speichern'; }
 };
 pollHl();
+
+// --- LED-Wand (Novastar VX400) ---
+let nvTouched = false;
+['nvUrl', 'nvOn'].forEach(id => $(id).addEventListener('input', () => nvTouched = true));
+function nvWebUrl(u) { u = (u || '').trim(); if (!u) return '#'; return /^https?:\/\//i.test(u) ? u : 'http://' + u; }
+function renderNv(n) {
+  if (!nvTouched && document.activeElement !== $('nvUrl')) { $('nvUrl').value = n.url || ''; $('nvOn').checked = !!n.enabled; }
+  $('nvWeb').href = nvWebUrl($('nvUrl').value);
+  let cls = '', title = 'Ausgeschaltet';
+  const act = (n.presets || []).find(p => p.active);
+  if (n.enabled) {
+    if (n.loading >= 0) { cls = 'warn'; title = 'Lädt …'; }
+    else if (n.reachable) { cls = 'ok'; title = act ? 'Aktiv: ' + act.name : (n.presets.length ? 'Kein Preset aktiv' : 'Keine Presets gespeichert'); }
+    else { cls = 'bad'; title = 'VX400 nicht erreichbar'; }
+  }
+  setDot($('nvDot'), cls); $('nvTitle').textContent = title;
+  $('nvState').textContent = n.enabled ? (n.state || '') + (n.host ? ' · ' + n.host + ':' + n.port : '') +
+    (n.total > 8 ? ' · ' + n.total + ' Presets, die ersten 8 auf den Tasten' : '') : '';
+  const box = $('nvBtns');
+  const key = JSON.stringify((n.presets || []).map(p => p.name));
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.innerHTML = '';
+    (n.presets || []).forEach((p, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = p.name;
+      b.onclick = async () => {
+        b.disabled = true;
+        const r = await post('/api/novastar/apply', 'i=' + i);
+        if (r && r.ok === false) { const m = $('nvMsg'); m.className = 'msg err'; m.textContent = r.error; }
+        setTimeout(pollNv, 300);
+      };
+      box.appendChild(b);
+    });
+  }
+  [...box.children].forEach((b, i) => {
+    const p = n.presets[i];
+    b.className = p && p.active ? 'primary' : '';
+    b.disabled = !n.enabled || !n.reachable || n.loading >= 0;
+    b.textContent = (n.loading === i ? '⏳ ' : p && p.active ? '● ' : '') + (p ? p.name : '');
+  });
+  const bk = $('nvBlack');
+  bk.disabled = !n.enabled || !n.reachable || n.black < 0 || n.blackBusy || n.loading >= 0;
+  bk.className = n.black === 1 ? 'danger' : '';
+  bk.textContent = n.blackBusy ? 'schaltet …' : n.black === 1 ? '● LED-Wand ist SCHWARZ – wieder hell' : 'Schwarz (LED-Wand abblenden)';
+  if (n.enabled && n.reachable && n.black === 1) { setDot($('nvDot'), 'bad'); $('nvTitle').textContent = 'LED-Wand ist SCHWARZ'; }
+  if (n.blackResult === -1 && n.blackAge < 20) { const m = $('nvMsg'); m.className = 'msg err'; m.textContent = 'Schwarz: ' + n.blackErr; }
+  if (n.result === -1 && n.resultAge < 20) { const m = $('nvMsg'); m.className = 'msg err'; m.textContent = n.state; }
+}
+async function pollNv() {
+  try { renderNv(await (await fetch('/api/novastar', { cache: 'no-store' })).json()); } catch (e) {}
+}
+setInterval(() => { if (!uploading) pollNv(); }, 2000);
+$('nvBlack').onclick = async () => {
+  $('nvBlack').disabled = true;
+  const r = await post('/api/novastar/black', '');
+  if (r && r.ok === false) { const m = $('nvMsg'); m.className = 'msg err'; m.textContent = r.error; }
+  setTimeout(pollNv, 300);
+};
+$('nvForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const msg = $('nvMsg');
+  try {
+    const r = await post('/api/novastar', new URLSearchParams({ on: $('nvOn').checked ? '1' : '0', url: $('nvUrl').value.trim() }).toString());
+    if (!r.ok) throw new Error(r.error);
+    nvTouched = false; msg.className = 'msg ok'; msg.textContent = 'Gespeichert.';
+    setTimeout(pollNv, 1500);
+  } catch (e) { msg.className = 'msg err'; msg.textContent = e.message || 'Fehler beim Speichern'; }
+};
+pollNv();
 
 // --- Sicherung ---
 $('bkBtn').onclick = () => {

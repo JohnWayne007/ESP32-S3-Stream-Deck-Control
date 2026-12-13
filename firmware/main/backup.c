@@ -16,7 +16,7 @@
 
 static const char *TAG = "backup";
 
-static const char *const NAMESPACES[] = { "wifi", "cfg", "helper", NULL };
+static const char *const NAMESPACES[] = { "wifi", "cfg", "helper", "nova", NULL };
 
 typedef struct { char *buf; size_t len, cap; bool fail; } sb_t;
 

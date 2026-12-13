@@ -235,6 +235,30 @@ gesetzt und das Spiel geöffnet. Danach wie gewohnt **Taste 8** zum Übergeben d
   wenn ScoreIn seit dem Einschalten des ESP noch nicht verbunden war.
 - Helper-Befehle: `GET /scorein/start?min=20&key=…`, danach Abfrage `GET /scorein/status?key=…`.
 
+## 3g. LED-Wand – Presets und „Schwarz“ am Novastar VX400 (Tasten 17–24, ab 2.11.0, nur Stream Deck XL)
+
+In der dritten Reihe der Statusanzeige stehen die Presets, die auf dem VX400 gespeichert sind – mit ihren
+Namen vom Gerät (Tasten 17–23, bis zu 7, sortiert wie am Gerät). Ein Druck lädt das Preset auf die LED-Wand.
+**Taste 24 „Schwarz“** blendet die LED-Wand ab (FTB, Fade to Black), ein zweiter Druck macht sie wieder hell.
+
+- Preset-Tasten: **orange** „● läuft“ = gerade auf der LED-Wand, **blau** „laden ▶“, **gelb** „lädt …“,
+  **rot** „✗ Fehler“ (Grund im Webinterface), **grau** „nicht erreichbar“.
+- Taste 24: **dunkel** „Schwarz – abblenden“, **rot** „SCHWARZ – drücken: hell“ solange die Wand schwarz ist,
+  **gelb** „schaltet …“. Nach jedem Druck prüft der ESP, ob die Wand wirklich umgeschaltet hat.
+- Neue, umbenannte oder gelöschte Presets erscheinen nach spätestens 5 Sekunden.
+- Webinterface: Bereich **LED-Wand – Novastar VX400** mit denselben Knöpfen, ein/aus und Adresse
+  (Standard `http://10.20.10.76:19999/web/unico/unicos/index.html`, die IP allein genügt). NVS `nova/on`, `nova/url`.
+- Der ESP spricht den VX400 über die Schnittstelle seiner Weboberfläche an (Port 19999), wie die Tablet-App:
+  Kopfzeilen `ip`, `port: 8088`, `protocol: http`; Schlüssel = JWT (HS256) aus Seriennummer und Startzeit
+  (`GET /unico/v1/node/open-detail`), Liste `GET /unico/v1/preset`, Laden `POST /unico/v1/preset/apply`,
+  Zustand „Schwarz“ aus `GET /unico/v1/screen/list-detail` (`ftb.enable`), Schalten mit
+  `{"screenGuidList":[…],"ftb":{"enable":1,"time":…}}` an `POST /unico/v1/ucenter/screen/ftb`
+  (sonst `PUT /unico/v1/screen/ftb`). Geschaltet werden die Bildschirme, die in den Presets vorkommen
+  (die LED-Wand, nicht der Monitorausgang). Kein Passwort nötig; nach einem Neustart des VX400 wird der
+  Schlüssel neu berechnet.
+- API des ESP: `GET /api/novastar`, `POST /api/novastar` (`on=1&url=…`), `POST /api/novastar/apply` (`i=0…7`),
+  `POST /api/novastar/black` (umschalten).
+
 ## 4. Grenzen & Hinweise
 
 - **Full-Speed (12 Mbit/s):** Der ESP32-S3 kann USB nur mit Full-Speed. Geräte wie

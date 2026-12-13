@@ -6,7 +6,7 @@ if(IDF_VERSION_MAJOR LESS 6)
 endif()
 
 idf_component_register(
-    SRCS "main.c" "deck_usb.c" "cora_server.c" "wifi_mgr.c" "web_ui.c" "ota.c" "deck_ui.c" "tile_render.c" "jpeg_enc.c" "font_data.c" "json_lite.c" "backup.c" "helper.c"
+    SRCS "main.c" "deck_usb.c" "cora_server.c" "wifi_mgr.c" "web_ui.c" "ota.c" "deck_ui.c" "tile_render.c" "jpeg_enc.c" "font_data.c" "json_lite.c" "backup.c" "helper.c" "novastar.c"
     INCLUDE_DIRS "."
     EMBED_TXTFILES "index.html" "streamdeck-helper.ps1"
     REQUIRES ${reqs}

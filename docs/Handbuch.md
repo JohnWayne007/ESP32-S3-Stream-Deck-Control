@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.10.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.11.0 · Windows-Helper 2.0 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -44,6 +44,7 @@ Zusätzlich bietet der ESP:
 - eine **Statusanzeige auf dem Stream Deck** (WLAN, ScoreIn, IP, Signal), bevor ScoreIn das Deck übernimmt,
 - **Lautstärke-Tasten** für den ScoreIn-PC (Mute, leiser, Anzeige, lauter, 100 %),
 - **Spielstart-Tasten**: ScoreIn mit dem Spiel „Heim gegen Gast“ und 2 × 15 / 20 / 25 / 30 Minuten (neu) starten,
+- **LED-Wand-Tasten**: Presets des Novastar VX400 mit ihren Namen laden und die Wand schwarz schalten (ab 2.11.0),
 - ein **Webinterface** für alle Einstellungen (WLAN, Firmware-Update, Sicherung …).
 
 Dazu gehören die **Tablet-App „ScoreIn Helper“** (Kapitel 9: Lautstärke, Spielstart, ScoreIn-Fernbedienung, Presets und „Schwarz“ der LED-Wand) und der **nuLiga-Import** am ScoreIn-PC (Kapitel 15: Spiele aus nuLiga in ScoreIn anlegen).
@@ -168,6 +169,8 @@ Nach dem Einstecken (und immer, bevor ScoreIn übernimmt) zeigt das Stream Deck 
 | 11    | **Lautstärke**      | aktuelle Lautstärke des PCs in % (rot = stumm)                                          |
 | 12    | **+**               | lauter (Standard +5 %), hebt Stumm auf                                                  |
 | 13    | **100 %**           | volle Lautstärke, hebt Stumm auf                                                        |
+| 17–23 | **Presets** der LED-Wand | Presets des Novastar VX400 mit ihren Namen vom Gerät (bis zu 7) – **drücken = Preset laden**; orange „● läuft“ = gerade auf der LED-Wand |
+| 24    | **Schwarz**         | LED-Wand abblenden (FTB), nochmal drücken = wieder hell; rot „SCHWARZ“, solange sie schwarz ist |
 | 25    | **2 × 15** Minuten  | ScoreIn mit Spiel „Heim gegen Gast“ und 2 × 15 Min. (neu) starten – siehe unten         |
 | 26    | **2 × 20** Minuten  | wie 25, mit 2 × 20 Min.                                                                 |
 | 27    | **2 × 25** Minuten  | wie 25, mit 2 × 25 Min.                                                                 |
@@ -175,6 +178,8 @@ Nach dem Einstecken (und immer, bevor ScoreIn übernimmt) zeigt das Stream Deck 
 | 32    | –                   | **5 Sekunden halten** = zurück zur Statusanzeige, auch wenn ScoreIn das Deck steuert    |
 
 **Spiel starten (Tasten 25–28, ab Firmware 2.10.0, nur Stream Deck XL):** Ein Druck schickt den Auftrag an das Windows-Programm `streamdeck-helper.exe` (ab Version 2.0, Kapitel 8a) auf dem ScoreIn-PC. Läuft ScoreIn, wird es **ohne Rückfrage beendet** und neu gestartet; dann setzt der Helper die **Spielzeit** des Spiels „Heim gegen Gast“ und öffnet es wie mit „Spiel streamen“. Stand und Uhr des Spiels bleiben, wie sie sind. Die Taste zeigt den Fortschritt: **gelb** „startet … s“, dann **grün** „✓ gestartet – Taste 8“ oder **rot** „✗ Fehler“ mit Kurzgrund (z.B. „Spiel fehlt“, „Helper 2.0 nötig“). Während ein Start läuft, sind die anderen drei Tasten gesperrt. Danach wie gewohnt **Taste 8** drücken, sobald Taste 2 „ScoreIn gefunden“ zeigt. Die Tasten 25–28 sind **grau**, solange der Helper nicht erreichbar ist.
+
+**LED-Wand (Tasten 17–24, ab Firmware 2.11.0, nur Stream Deck XL):** Die Tasten 17–23 zeigen die Presets, die auf dem Novastar VX400 gespeichert sind – mit ihren Namen vom Gerät, sortiert wie am Gerät. Ein Druck lädt das Preset auf die LED-Wand. Farben: **orange** „● läuft“ = gerade auf der LED-Wand, **blau** „laden ▶“, **gelb** „lädt …“, **rot** „✗ Fehler“ (Grund im Webinterface), **grau** „nicht erreichbar“. **Taste 24 „Schwarz“** blendet die LED-Wand ab (FTB, Fade to Black), ein zweiter Druck macht sie wieder hell; solange sie schwarz ist, ist die Taste **rot**. Geschaltet wird nur die LED-Wand, nicht der Monitorausgang. Neue, umbenannte oder gelöschte Presets erscheinen nach spätestens 5 Sekunden. Der ESP muss dafür im selben Netz wie der VX400 sein (Halle); Einstellungen im Webinterface (Kapitel 7.4).
 
 Die Tasten 9–13 sind **grau**, solange das Helper-Skript am PC nicht eingerichtet oder
 nicht erreichbar ist (Kapitel 8).
@@ -281,7 +286,21 @@ So sieht es aus, wenn ScoreIn das Stream Deck übernommen hat:
 
 Einrichtung des Helpers am PC: Kapitel 8. Beim PowerShell-Skript nach einer Änderung von Schlüssel oder Port das Skript neu herunterladen; das Windows-Programm holt die Werte im Menü mit „Einstellungen vom ESP importieren“.
 
-#### 7.4 Netzwerk
+#### 7.4 LED-Wand – Novastar VX400 (Tasten 17–24, ab 2.11.0)
+
+| Element                         | Bedeutung                                                                                                   |
+|---------------------------------|-------------------------------------------------------------------------------------------------------------|
+| Überschrift                     | „Aktiv: <Preset>“, „LED-Wand ist SCHWARZ“, „Lädt …“ oder „VX400 nicht erreichbar“                          |
+| Statuszeile                     | Zustand und Adresse des VX400                                                                               |
+| Preset-Knöpfe                   | ein Knopf je Preset auf dem VX400 (Namen vom Gerät); das laufende ist markiert – dieselbe Funktion wie die Tasten 17–23 |
+| **Schwarz**                     | LED-Wand abblenden bzw. wieder hell – wie Taste 24                                                          |
+| **LED-Wand anzeigen**           | ein/aus: aus = der ESP fragt den VX400 nicht ab, die Tasten 17–24 bleiben schwarz                           |
+| Adresse des VX400               | Adresse der Novastar-Weboberfläche (Standard `http://10.20.10.76:19999/web/unico/unicos/index.html`) oder nur die IP |
+| **Speichern** / **Novastar-Weboberfläche öffnen** | Einstellungen speichern / Weboberfläche des VX400 in neuem Fenster                     |
+
+Der ESP spricht den VX400 über die Schnittstelle seiner Weboberfläche an (Port 19999), genau wie die Tablet-App ab 4.8 – ein Passwort ist nicht nötig, der Schlüssel wird aus Seriennummer und Startzeit des Geräts berechnet. Nach jedem Druck auf „Schwarz“ prüft der ESP, ob die Wand wirklich umgeschaltet hat. Die Einstellung ist in der Sicherung (Kapitel 7.7) enthalten.
+
+#### 7.5 Netzwerk
 
 ![Bereich Netzwerk](images/05-netzwerk.png)
 
@@ -300,7 +319,7 @@ Einrichtung des Helpers am PC: Kapitel 8. Beim PowerShell-Skript nach einer Änd
 Wird das gerade verbundene WLAN gelöscht, wechselt der ESP zu einem anderen gespeicherten
 WLAN oder öffnet den Setup-Hotspot.
 
-#### 7.5 Firmware-Update
+#### 7.6 Firmware-Update
 
 ![Bereich Firmware-Update](images/06-firmware-update.png)
 
@@ -314,7 +333,7 @@ WLAN oder öffnet den Setup-Hotspot.
 
 Details: Kapitel 10.
 
-#### 7.6 Einstellungen sichern
+#### 7.7 Einstellungen sichern
 
 ![Bereich Einstellungen sichern](images/07-sicherung.png)
 
@@ -323,7 +342,7 @@ Details: Kapitel 10.
 
 Details: Kapitel 11.
 
-#### 7.7 System
+#### 7.8 System
 
 ![Bereich System](images/08-system.png)
 
@@ -600,6 +619,8 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | Tasten 25–28 rot „Spiel fehlt“                 | in ScoreIn gibt es kein offenes (nicht beendetes) Handballspiel „Heim gegen Gast“ → Spiel anlegen oder im Helper unter *Einstellungen → ScoreIn-Spiel* die Mannschaftsnamen anpassen; die Meldung im Webinterface listet die offenen Spiele |
 | Tasten 25–28 rot „ScoreIn fehlt“ / „zu langsam“ | ScoreIn nicht unter `C:\Program Files\ScoreIn Studio` installiert (Pfad in `streamdeck-helper.ini` bei `scorein_path`) bzw. ScoreIn kam nicht in 90 s hoch (Anmelde-/Update-Dialog offen?) |
 | Tasten 25–28 grau „PC unbekannt“               | ESP kennt die PC-IP noch nicht → ScoreIn einmal mit dem Dock verbinden (ab 2.10.0 merkt sich der ESP die IP dauerhaft)                                                                    |
+| Tasten 17–24 grau „nicht erreichbar“           | ESP nicht im Netz des VX400, Adresse falsch oder Weboberfläche des VX400 (Port 19999) nicht erreichbar → Webinterface → LED-Wand (Kapitel 7.4) |
+| Taste 24 rot „✗ Fehler“                        | VX400 hat „Schwarz“ nicht angenommen oder nicht umgeschaltet – Meldung im Webinterface (Kapitel 7.4) |
 | Webinterface nicht erreichbar                  | IP im Router nachsehen (Hostname `streamdeck-bridge`); ESP im selben WLAN?                                                                                                                |
 | WLAN verloren / falsches Passwort              | ESP öffnet nach ca. 20 s den Setup-Hotspot → neu einrichten                                                                                                                               |
 | Update: „Keine OTA-Partition vorhanden“        | einmal per USB flashen (vorher `sdkconfig` löschen)                                                                                                                                       |
@@ -622,7 +643,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 |                           |                                                                                                                                                  |
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Firmware                  | 2.10.0 (ESP-IDF 6.1)                                                                                                                             |
+| Firmware                  | 2.11.0 (ESP-IDF 6.1)                                                                                                                             |
 | Netzwerk-Dock             | TCP **5343** (Dock) und **5344** (Stream Deck), Protokoll wie Elgato Network Dock                                                                |
 | Automatische Erkennung    | mDNS-Dienst `_elg._tcp` (Gerätetyp 215), Hostname `streamdeck-bridge.local`                                                                      |
 | Webinterface              | HTTP Port 80                                                                                                                                     |
@@ -647,15 +668,15 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 | Datei | Inhalt |
 |---|---|
-| `streamdeck-dock-firmware-2.10.0.bin` | **fertige Firmware 2.10.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 06.12.2026 mit ESP-IDF 6.1, SHA-256 `e138a100…7349a527`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
-| `streamdeck-dock-firmware-2.10.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.10.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
+| `streamdeck-dock-firmware-2.11.0.bin` | **fertige Firmware 2.11.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 13.12.2026, SHA-256 `47ddff91…f9d870ca`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
+| `streamdeck-dock-firmware-2.11.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.11.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten. Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
 | `ScoreIn-Helper-4.9.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
-[⬇ streamdeck-dock-firmware-2.10.0.bin](../downloads/streamdeck-dock-firmware-2.10.0.bin)
+[⬇ streamdeck-dock-firmware-2.11.0.bin](../downloads/streamdeck-dock-firmware-2.11.0.bin)
 
 [📁 Quellcode Firmware: firmware/](../firmware/)
 
@@ -669,11 +690,11 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen:** Firmware 2.10.0 + Windows-Helper 2.0 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.11.0 + Windows-Helper 2.0 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 
-- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · **2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert.**
+- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · 2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert · **2.11.0: LED-Wand (Novastar VX400): Presets mit Namen auf den Tasten 17–23, „Schwarz“ auf Taste 24, Bereich im Webinterface.**
 - Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · **2.0: ScoreIn beenden / mit Spiel „Heim gegen Gast“ und Spielzeit starten.**
 - Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · 4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt · 4.7: Presets der LED-Wand (Novastar VX400) auf der Seite „Lautstärke“ · 4.8: Presets mit Namen direkt vom VX400 (über dessen Weboberfläche) · **4.9: Taste „Schwarz“ für die LED-Wand.**
 - nuLiga-Import 1.7: Spieler-Auswahl für ScoreIn 2.11, Karten im Standard abgewählt, automatischer Neustart · 1.8: Schiedsrichter-Vorlage entfernt, falsche Meldung „Das Tool antwortet nicht.“ behoben · **1.9: falsche Meldung „Veraltetes Hintergrundprogramm“ behoben, Ereignisprotokoll `ereignisse.txt`.**
@@ -681,7 +702,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 **Hinweise:**
 
 - Das Helper-Skript für den PC (PowerShell-Alternative) lädt man am besten direkt aus dem Webinterface des ESP (Kapitel 8b) oder aus der Tablet-App (Kapitel 9) – dann sind Schlüssel und IP schon eingetragen.
-- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.10.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
+- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.11.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
 - **GitHub:** Alle Quellen und die fertigen Dateien liegen auch im Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) (Ordner `downloads/`). Von dort holt sich die App ihre Updates.
 - Ältere Dateien (Firmware 2.7/2.9, Helper 1.0, App 1.0–4.5) liegen noch in den Anhängen dieser Seite, werden aber nicht mehr verlinkt.
 
