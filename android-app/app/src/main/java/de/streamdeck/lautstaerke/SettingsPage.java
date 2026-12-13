@@ -43,7 +43,7 @@ final class SettingsPage {
     private Prefs prefs;
     private ScrollView scrollRoot;
     private EditText eRemote, eDeckUrl, eGhToken, eNuliga;
-    private EditText eNovaUrl, eNovaPort, eNovaCount, eNovaNames;
+    private EditText eNovaUrl;
     private CheckBox cNova;
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -158,18 +158,13 @@ final class SettingsPage {
 
         // --- LED-Wand (Novastar VX400) ---
         section(col, "LED-Wand (Novastar VX400)");
-        col.addView(hint("Presets der LED-Wand auf der Seite „Lautstärke“ anzeigen und per Taste laden. Die App spricht "
-                + "den Novastar direkt über sein Steuerprotokoll an (TCP-Port 5200). Als Adresse genügt die Adresse der "
-                + "Novastar-Weboberfläche oder nur die IP. Funktioniert nur im selben Netz wie der Novastar (Halle)."));
+        col.addView(hint("Die Presets des VX400 auf der Seite „Lautstärke“ anzeigen und per Taste laden. Die App liest "
+                + "die Presets mit ihren Namen direkt vom Gerät – neue, umbenannte oder gelöschte Presets erscheinen "
+                + "automatisch. Als Adresse genügt die Adresse der Novastar-Weboberfläche oder nur die IP. "
+                + "Funktioniert nur im selben Netz wie der VX400 (Halle)."));
         cNova = check(col, "Presets der LED-Wand auf der Seite „Lautstärke“ anzeigen", prefs.novaOn());
         eNovaUrl = field(col, "Adresse der Novastar (Weboberfläche oder IP)", prefs.novaUrl(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, Novastar.DEFAULT_URL);
-        eNovaPort = field(col, "Steuer-Port (TCP, Standard " + Novastar.DEFAULT_PORT + ")", String.valueOf(prefs.novaPort()),
-                InputType.TYPE_CLASS_NUMBER, String.valueOf(Novastar.DEFAULT_PORT));
-        eNovaCount = field(col, "Anzahl Preset-Tasten (1–" + Novastar.MAX_PRESETS + ")", String.valueOf(prefs.novaCount()),
-                InputType.TYPE_CLASS_NUMBER, String.valueOf(Novastar.MAX_PRESETS));
-        eNovaNames = field(col, "Namen der Presets, durch Komma getrennt (leer = Preset 1, Preset 2 …)", prefs.novaNames(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, "z. B. Spiel, Pause, Werbung, Halbzeit");
         Button bNovaWeb = Ui.button(a, "Novastar-Weboberfläche öffnen", 17, Ui.GREY, Ui.TEXT);
         bNovaWeb.setOnClickListener(v -> {
             String u = eNovaUrl.getText().toString().trim();
@@ -428,14 +423,13 @@ final class SettingsPage {
             }
             if (p.novaOn()) {
                 String nh = p.novaHost();
-                Novastar.Result nr = Novastar.ping(nh, p.novaPort());
+                Novastar.Result nr = Novastar.presets(p.novaUrl());
                 if (nr.ok) {
-                    int act = Novastar.readPreset(nh, p.novaPort());
-                    b.append("✓ LED-Wand (Novastar) ").append(nh).append(':').append(p.novaPort())
-                            .append(" – antwortet").append(act > 0 ? ", Gerät meldet " + p.novaName(act) : "").append('\n');
+                    Novastar.Preset act = nr.active();
+                    b.append("✓ LED-Wand (Novastar) ").append(nh).append(" – ").append(nr.presets.size()).append(" Presets")
+                            .append(act != null ? ", aktiv: " + act.name : "").append('\n');
                 } else {
-                    b.append("✗ LED-Wand (Novastar) ").append(nh.isEmpty() ? "– Adresse fehlt" : nh + ":" + p.novaPort() + " – " + nr.error)
-                            .append('\n');
+                    b.append("✗ LED-Wand (Novastar) ").append(nh.isEmpty() ? "– Adresse fehlt" : nh + " – " + nr.error).append('\n');
                 }
             }
             for (String ip : Discovery.splitList(p.extraAllowed())) {
@@ -506,13 +500,8 @@ final class SettingsPage {
         if (siHost.equals(pcHost)) siHost = "";                  // gleicher PC wie der Helper: automatisch mitziehen
         if (nuliga.equals(ScoreInLinks.nuligaUrl(effective)) || nuliga.equals(ScoreInLinks.nuligaUrl(pcHost))) nuliga = "";
         String novaUrl = eNovaUrl.getText().toString().trim();
-        int novaPort, novaCount;
-        try { novaPort = Integer.parseInt(eNovaPort.getText().toString().trim()); } catch (NumberFormatException e) { novaPort = -1; }
-        try { novaCount = Integer.parseInt(eNovaCount.getText().toString().trim()); } catch (NumberFormatException e) { novaCount = -1; }
         if (cNova.isChecked() && Novastar.host(novaUrl).isEmpty()) { msg("Novastar: Adresse fehlt (z. B. " + Novastar.DEFAULT_URL + ")", Ui.BAD); return false; }
-        if (novaPort < 1 || novaPort > 65535) { msg("Novastar: Port muss zwischen 1 und 65535 liegen", Ui.BAD); return false; }
-        if (novaCount < 1 || novaCount > Novastar.MAX_PRESETS) { msg("Novastar: 1 bis " + Novastar.MAX_PRESETS + " Preset-Tasten", Ui.BAD); return false; }
-        prefs.saveNova(cNova.isChecked(), novaUrl, novaPort, novaCount, eNovaNames.getText().toString().trim());
+        prefs.saveNova(cNova.isChecked(), novaUrl);
         prefs.saveScoreIn(siHost, siPort, studio, deck);
         prefs.setNuligaUrl(nuliga);
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),

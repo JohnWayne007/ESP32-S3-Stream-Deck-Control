@@ -3,114 +3,314 @@ package de.streamdeck.lautstaerke;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
-import java.net.Socket;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 /**
- * Novastar VX400 (LED-Wand-Controller): Presets laden und das aktive Preset lesen.
+ * Novastar VX400 (LED-Wand): Presets über die Schnittstelle der Weboberfläche (Port 19999) lesen und laden.
  *
- * Steuerprotokoll von Novastar über TCP-Port 5200. Jede Anfrage bekommt genau eine Antwort.
- * Anfrage:  55 aa | ack 00 00 | src fe | dst 00 | devtype 00 | port 00 | board 00 00 | rw (0 lesen, 1 schreiben)
- *           | 00 | Adresse (4 Byte, little endian) | Länge (2 Byte) | Daten | Prüfsumme (2 Byte)
- * Antwort:  aa 55 | ack (00 00 = OK) | src 00 | dst fe | … wie oben … | Daten (beim Lesen) | Prüfsumme
- * Prüfsumme = Summe aller Bytes ab dem dritten + 0x5555, unteres Byte zuerst.
- * Preset laden: Register 0x13510100, 1 Byte = Preset-Nummer 0–9 (Preset 1–10).
+ * Am Gerät geprüft (13.12.2026):
+ *  - Jede Anfrage trägt die Kopfzeilen ip (= IP des Geräts), port 8088 und protocol http.
+ *  - GET /unico/v1/node/open-detail liefert Seriennummer (sn) und Startzeit (startTime).
+ *  - Schlüssel (Kopfzeile Authorization) = JWT (HS256) mit {"SN": sn}, signiert mit der Startzeit.
+ *    Er ändert sich, wenn der VX400 neu startet; dann holt die App ihn neu.
+ *  - GET /unico/v1/preset liefert die Presets: guid, serial, name, currentRegion (Bit 2 = läuft).
+ *  - POST /unico/v1/preset/apply lädt ein Preset (wie es auch die Weboberfläche tut).
  */
 final class Novastar {
     static final String DEFAULT_URL = "http://10.20.10.76:19999/web/unico/unicos/index.html";
-    static final int DEFAULT_PORT = 5200;
-    static final int MAX_PRESETS = 10;
-
-    private static final long REG_MODEL = 0x00000002L;
-    private static final long REG_PRESET = 0x13510100L;
-    private static final int HEAD = 18;            // Bytes bis vor die Daten
+    static final int DEFAULT_WEB_PORT = 19999;
+    private static final String NODE_PORT = "8088";
+    private static final int CODE_BAD_TOKEN = 8273;
 
     private Novastar() { }
 
-    /** IP bzw. Hostname aus der Adresse der Weboberfläche oder einer reinen IP. */
-    static String host(String url) {
-        if (url == null) return "";
-        String u = url.trim();
-        Matcher m = Pattern.compile("^(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?([A-Za-z0-9.-]+)").matcher(u);
-        return m.find() ? m.group(1) : "";
+    static final class Preset {
+        String guid = "";
+        int serial;
+        String name = "";
+        boolean active;
+        int effectType, effectTime;
     }
 
     static final class Result {
         boolean ok;
         String error = "";
-        byte[] data = new byte[0];
+        List<Preset> presets = new ArrayList<>();
+
+        Preset active() {
+            for (Preset p : presets) if (p.active) return p;
+            return null;
+        }
     }
 
-    static byte[] frame(boolean write, long addr, int len, byte[] data) {
-        ByteArrayOutputStream b = new ByteArrayOutputStream();
-        int[] head = { 0x55, 0xaa, 0x00, 0x00, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, write ? 1 : 0, 0x00,
-                (int) (addr & 0xff), (int) ((addr >> 8) & 0xff), (int) ((addr >> 16) & 0xff), (int) ((addr >> 24) & 0xff),
-                len & 0xff, (len >> 8) & 0xff };
-        for (int v : head) b.write(v);
-        if (data != null) b.write(data, 0, data.length);
-        byte[] f = b.toByteArray();
-        int sum = 0x5555;
-        for (int i = 2; i < f.length; i++) sum += f[i] & 0xff;
-        b.write(sum & 0xff);
-        b.write((sum >> 8) & 0xff);
-        return b.toByteArray();
+    /** IP bzw. Hostname aus der Adresse der Weboberfläche oder einer reinen IP. */
+    static String host(String url) {
+        if (url == null) return "";
+        Matcher m = Pattern.compile("^(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?([A-Za-z0-9.-]+)").matcher(url.trim());
+        return m.find() ? m.group(1) : "";
     }
 
-    /** Eine Anfrage senden und die Antwort prüfen. expectLen = erwartete Datenlänge der Antwort. */
-    static Result exchange(String host, int port, byte[] req, int expectLen) {
+    /** Port der Weboberfläche aus der Adresse, sonst 19999. */
+    static int webPort(String url) {
+        if (url == null) return DEFAULT_WEB_PORT;
+        Matcher m = Pattern.compile("^(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?[A-Za-z0-9.-]+:(\\d{1,5})").matcher(url.trim());
+        if (m.find()) {
+            int p = Integer.parseInt(m.group(1));
+            if (p > 0 && p < 65536) return p;
+        }
+        return DEFAULT_WEB_PORT;
+    }
+
+    // ------------------------------------------------------------------ öffentliche Aufrufe
+
+    private static String token, tokenHost;
+
+    /** Alle Presets mit Namen und dem gerade laufenden. */
+    static synchronized Result presets(String url) {
         Result r = new Result();
-        if (host == null || host.isEmpty()) { r.error = "keine Adresse eingetragen"; return r; }
-        try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress(host, port), 1500);
-            s.setSoTimeout(2000);
-            OutputStream out = s.getOutputStream();
-            out.write(req);
-            out.flush();
-            InputStream in = s.getInputStream();
-            byte[] buf = new byte[HEAD + expectLen + 2];
-            int got = 0;
-            while (got < buf.length) {
-                int n = in.read(buf, got, buf.length - got);
-                if (n < 0) break;
-                got += n;
+        try {
+            Map<?, ?> resp = authed(url, "GET", "/unico/v1/preset", null);
+            Object list = path(resp, "data", "list");
+            if (list instanceof List) {
+                for (Object o : (List<?>) list) {
+                    if (!(o instanceof Map)) continue;
+                    Map<?, ?> m = (Map<?, ?>) o;
+                    Preset p = new Preset();
+                    p.guid = str(m.get("guid"));
+                    p.serial = num(m.get("serial"));
+                    p.name = str(m.get("name")).trim();
+                    if (p.name.isEmpty()) p.name = "Preset " + p.serial;
+                    p.active = (num(m.get("currentRegion")) & 2) != 0;
+                    p.effectType = num(path(m, "switchEffect", "type"));
+                    p.effectTime = num(path(m, "switchEffect", "time"));
+                    if (!p.guid.isEmpty()) r.presets.add(p);
+                }
             }
-            if (got < HEAD + 2) { r.error = "keine vollständige Antwort"; return r; }
-            if ((buf[0] & 0xff) != 0xaa || (buf[1] & 0xff) != 0x55) { r.error = "unbekannte Antwort"; return r; }
-            int ack = (buf[2] & 0xff) | ((buf[3] & 0xff) << 8);
-            if (ack != 0) { r.error = "Gerät meldet Fehler " + ack; return r; }
-            int len = (buf[16] & 0xff) | ((buf[17] & 0xff) << 8);
-            int n = Math.min(len, Math.max(0, got - HEAD - 2));
-            r.data = new byte[n];
-            System.arraycopy(buf, HEAD, r.data, 0, n);
+            Collections.sort(r.presets, (a, b) -> Integer.compare(a.serial, b.serial));
             r.ok = true;
-        } catch (java.net.SocketTimeoutException e) {
-            r.error = "keine Antwort (Zeitüberschreitung)";
         } catch (Exception e) {
-            r.error = "nicht erreichbar";
+            r.error = message(e);
         }
         return r;
     }
 
-    /** Preset laden; nr = 1–10. */
-    static Result loadPreset(String host, int port, int nr) {
-        return exchange(host, port, frame(true, REG_PRESET, 1, new byte[] { (byte) (nr - 1) }), 0);
+    /** Preset auf die LED-Wand laden. */
+    static synchronized Result apply(String url, Preset p) {
+        Result r = new Result();
+        String body = "{\"auxiliary\":{\"keyFrame\":{\"enable\":1},\"switchEffect\":{\"type\":" + p.effectType
+                + ",\"time\":" + p.effectTime + "},\"swapEnable\":1,\"effect\":{\"enable\":1}},\"serial\":" + p.serial
+                + ",\"targetRegion\":2,\"presetId\":\"" + p.guid.replace("\"", "") + "\"}";
+        try {
+            authed(url, "POST", "/unico/v1/preset/apply", body);
+            r.ok = true;
+        } catch (Exception e) {
+            r.error = message(e);
+        }
+        return r;
     }
 
-    /**
-     * Aktives Preset lesen (1–10), 0 = unbekannt. Das Lesen dieses Registers ist von Novastar nicht
-     * beschrieben; die App prüft deshalb nach jedem Umschalten, ob der gelesene Wert stimmt.
-     */
-    static int readPreset(String host, int port) {
-        Result r = exchange(host, port, frame(false, REG_PRESET, 1, null), 1);
-        if (!r.ok || r.data.length < 1) return 0;
-        int v = r.data[0] & 0xff;
-        return v < MAX_PRESETS ? v + 1 : 0;
+    // ------------------------------------------------------------------ Schlüssel und HTTP
+
+    private static final class ApiError extends Exception {
+        final int code;
+        ApiError(int code, String msg) { super(msg); this.code = code; }
     }
 
-    /** Verbindungstest (Gerätekennung lesen). */
-    static Result ping(String host, int port) {
-        return exchange(host, port, frame(false, REG_MODEL, 2, null), 2);
+    private static String message(Exception e) {
+        if (e instanceof ApiError) return "Gerät meldet: " + e.getMessage();
+        if (e instanceof java.net.SocketTimeoutException) return "keine Antwort (Zeitüberschreitung)";
+        if (e instanceof java.io.FileNotFoundException) return "Schnittstelle nicht gefunden (falsche Adresse?)";
+        String m = e.getMessage();
+        return e instanceof java.io.IOException ? "nicht erreichbar" : (m == null ? e.toString() : m);
+    }
+
+    /** Aufruf mit Schlüssel; ist er ungültig (z. B. nach Neustart des VX400), einmal neu holen. */
+    private static Map<?, ?> authed(String url, String method, String path, String body) throws Exception {
+        String h = host(url);
+        if (h.isEmpty()) throw new Exception("keine Adresse eingetragen");
+        int port = webPort(url);
+        for (int attempt = 0; ; attempt++) {
+            if (token == null || !h.equals(tokenHost)) {
+                Map<?, ?> open = call(h, port, "GET", "/unico/v1/node/open-detail", null, null);
+                String sn = str(path(open, "data", "sn"));
+                String start = str(path(open, "data", "startTime"));
+                if (sn.isEmpty() || start.isEmpty()) throw new Exception("Gerät nennt keine Seriennummer");
+                token = jwt(sn, start);
+                tokenHost = h;
+            }
+            try {
+                return call(h, port, method, path, body, token);
+            } catch (ApiError e) {
+                if (attempt > 0) throw e;
+                token = null;          // Schlüssel neu holen und noch einmal versuchen
+            }
+        }
+    }
+
+    static String jwt(String sn, String secret) throws Exception {
+        Base64.Encoder b = Base64.getUrlEncoder().withoutPadding();
+        String head = b.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
+        String body = b.encodeToString(("{\"SN\":\"" + sn + "\"}").getBytes(StandardCharsets.UTF_8));
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        String sig = b.encodeToString(mac.doFinal((head + "." + body).getBytes(StandardCharsets.UTF_8)));
+        return head + "." + body + "." + sig;
+    }
+
+    private static Map<?, ?> call(String host, int port, String method, String path, String body, String auth) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL("http://" + host + ":" + port + path).openConnection();
+        try {
+            c.setConnectTimeout(2500);
+            c.setReadTimeout(method.equals("POST") ? 15000 : 4000);
+            c.setRequestMethod(method);
+            c.setRequestProperty("ip", host);
+            c.setRequestProperty("port", NODE_PORT);
+            c.setRequestProperty("protocol", "http");
+            c.setRequestProperty("Accept", "application/json");
+            if (auth != null) c.setRequestProperty("Authorization", auth);
+            if (body != null) {
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+            }
+            int status = c.getResponseCode();
+            if (status == 404) throw new java.io.FileNotFoundException(path);
+            InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            if (in != null) {
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                in.close();
+            }
+            Object json = Json.parse(new String(buf.toByteArray(), StandardCharsets.UTF_8));
+            if (!(json instanceof Map)) throw new Exception("unerwartete Antwort (HTTP " + status + ")");
+            Map<?, ?> m = (Map<?, ?>) json;
+            int code = num(m.get("code"));
+            if (code != 0 && code != 200) {
+                String msg = str(m.get("message")).replaceFirst("^:\\s*", "");
+                throw new ApiError(code, (msg.isEmpty() ? "Fehler" : msg) + " (" + code + ")");
+            }
+            return m;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    // ------------------------------------------------------------------ kleine Helfer
+
+    static Object path(Object o, String... keys) {
+        for (String k : keys) {
+            if (!(o instanceof Map)) return null;
+            o = ((Map<?, ?>) o).get(k);
+        }
+        return o;
+    }
+
+    static String str(Object o) { return o == null ? "" : String.valueOf(o instanceof Double && (Double) o == Math.rint((Double) o) ? String.valueOf(((Double) o).longValue()) : o); }
+
+    static int num(Object o) {
+        if (o instanceof Number) return ((Number) o).intValue();
+        try { return Integer.parseInt(String.valueOf(o).trim()); } catch (Exception e) { return 0; }
+    }
+
+    /** Minimaler JSON-Leser (Objekte → Map, Listen → List, Zahlen → Double). */
+    static final class Json {
+        private final String s;
+        private int i;
+
+        private Json(String s) { this.s = s; }
+
+        static Object parse(String s) throws Exception {
+            Json j = new Json(s);
+            j.ws();
+            Object v = j.value();
+            return v;
+        }
+
+        private void ws() { while (i < s.length() && Character.isWhitespace(s.charAt(i))) i++; }
+
+        private Object value() throws Exception {
+            ws();
+            if (i >= s.length()) throw new Exception("JSON zu kurz");
+            char ch = s.charAt(i);
+            if (ch == '{') {
+                i++;
+                Map<String, Object> m = new LinkedHashMap<>();
+                ws();
+                if (s.charAt(i) == '}') { i++; return m; }
+                while (true) {
+                    ws();
+                    String k = string();
+                    ws();
+                    expect(':');
+                    m.put(k, value());
+                    ws();
+                    if (s.charAt(i) == ',') { i++; continue; }
+                    expect('}');
+                    return m;
+                }
+            }
+            if (ch == '[') {
+                i++;
+                List<Object> l = new ArrayList<>();
+                ws();
+                if (s.charAt(i) == ']') { i++; return l; }
+                while (true) {
+                    l.add(value());
+                    ws();
+                    if (s.charAt(i) == ',') { i++; continue; }
+                    expect(']');
+                    return l;
+                }
+            }
+            if (ch == '"') return string();
+            if (s.startsWith("true", i)) { i += 4; return Boolean.TRUE; }
+            if (s.startsWith("false", i)) { i += 5; return Boolean.FALSE; }
+            if (s.startsWith("null", i)) { i += 4; return null; }
+            int st = i;
+            while (i < s.length() && "+-0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
+            if (st == i) throw new Exception("JSON: unerwartetes Zeichen bei " + i);
+            return Double.parseDouble(s.substring(st, i));
+        }
+
+        private void expect(char c) throws Exception {
+            if (i >= s.length() || s.charAt(i) != c) throw new Exception("JSON: '" + c + "' erwartet bei " + i);
+            i++;
+        }
+
+        private String string() throws Exception {
+            expect('"');
+            StringBuilder b = new StringBuilder();
+            while (i < s.length()) {
+                char c = s.charAt(i++);
+                if (c == '"') return b.toString();
+                if (c != '\\') { b.append(c); continue; }
+                char e = s.charAt(i++);
+                switch (e) {
+                    case 'n': b.append('\n'); break;
+                    case 't': b.append('\t'); break;
+                    case 'r': b.append('\r'); break;
+                    case 'b': b.append('\b'); break;
+                    case 'f': b.append('\f'); break;
+                    case 'u': b.append((char) Integer.parseInt(s.substring(i, i + 4), 16)); i += 4; break;
+                    default: b.append(e);
+                }
+            }
+            throw new Exception("JSON: Text nicht beendet");
+        }
     }
 }

@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "4.7",
-  "apk": "ScoreIn-Helper-4.7.apk",
-  "size": 89717,
-  "sha256": "58b232f924075d94e3aefd6b6a0b0182f6b042e0ffae661c51a63899d10831b6",
-  "notes": "LED-Wand (Novastar VX400): Presets anzeigen und per Taste umschalten"
+  "versionCode": 12,
+  "versionName": "4.8",
+  "apk": "ScoreIn-Helper-4.8.apk",
+  "size": 93092,
+  "sha256": "ca054b1d7e78ffda86927a1ed84fd8e5985a65b18619e511435c50745d262238",
+  "notes": "LED-Wand: Presets mit Namen direkt vom VX400"
 }

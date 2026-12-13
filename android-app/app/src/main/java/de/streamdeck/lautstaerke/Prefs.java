@@ -56,23 +56,13 @@ final class Prefs {
     /** Adresse der Weboberfläche (oder nur die IP) */
     String novaUrl()           { return sp.getString("nova_url", Novastar.DEFAULT_URL); }
     String novaHost()          { return Novastar.host(novaUrl()); }
-    int novaPort()             { return sp.getInt("nova_port", Novastar.DEFAULT_PORT); }
-    int novaCount()            { return sp.getInt("nova_count", Novastar.MAX_PRESETS); }
-    /** Preset-Namen, durch Komma getrennt (leer = „Preset 1“ …) */
-    String novaNames()         { return sp.getString("nova_names", ""); }
-    /** Zuletzt von der App geladenes Preset (1–10), 0 = keins */
-    int novaLast()             { return sp.getInt("nova_last", 0); }
-    void setNovaLast(int n)    { sp.edit().putInt("nova_last", n).apply(); }
-    void saveNova(boolean on, String url, int port, int count, String names) {
-        sp.edit().putBoolean("nova_on", on).putString("nova_url", url).putInt("nova_port", port)
-                .putInt("nova_count", count).putString("nova_names", names).apply();
+    void saveNova(boolean on, String url) {
+        sp.edit().putBoolean("nova_on", on).putString("nova_url", url).remove("nova_port").remove("nova_count")
+                .remove("nova_names").remove("nova_last").apply();
     }
-    /** Anzeigename eines Presets (1–10) */
-    String novaName(int nr) {
-        String[] n = novaNames().split(",");
-        String s = nr - 1 < n.length ? n[nr - 1].trim() : "";
-        return s.isEmpty() ? "Preset " + nr : s;
-    }
+    /** Zuletzt vom VX400 gelesene Presets (für die Anzeige, solange er nicht erreichbar ist) */
+    String novaCache()         { return sp.getString("nova_cache", ""); }
+    void setNovaCache(String s) { sp.edit().putString("nova_cache", s).apply(); }
 
     /** Vollbild: Android-Leisten ausblenden */
     boolean fullscreen()       { return sp.getBoolean("fullscreen", true); }

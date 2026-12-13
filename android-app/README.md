@@ -63,6 +63,19 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.8 – Presets direkt vom VX400
+
+- Die Seite **Lautstärke** zeigt jetzt genau die Presets, die auf dem VX400 gespeichert sind, mit ihren
+  Namen vom Gerät (z. B. „HDMI IN“, „ScoreIN“, „Hallen PC“). Neue, umbenannte oder gelöschte Presets
+  erscheinen nach spätestens 5 Sekunden. Das laufende Preset ist orange, oben steht „aktiv: …“.
+- Die App spricht den VX400 jetzt über die Schnittstelle seiner Weboberfläche an (Port 19999), wie die
+  Weboberfläche selbst. Das Steuerprotokoll über Port 5200 aus 4.7 ist entfernt – der VX400 nimmt es nicht an.
+- Der nötige Schlüssel wird aus Seriennummer und Startzeit des Geräts berechnet; nach einem Neustart des
+  VX400 holt die App ihn selbst neu. Ein Passwort ist nicht nötig.
+- Ist der VX400 nicht erreichbar, bleiben die zuletzt gelesenen Presets grau stehen.
+- **Einstellungen → LED-Wand:** nur noch ein/aus und die Adresse. Steuer-Port, Anzahl und Namen der Presets
+  sind entfallen.
+
 ## Neu in 4.7 – LED-Wand (Novastar VX400)
 
 - Auf der Seite **Lautstärke** gibt es unten den Bereich **LED-Wand (Novastar)**: eine Taste je Preset
