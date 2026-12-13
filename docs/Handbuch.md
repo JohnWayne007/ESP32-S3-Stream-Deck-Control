@@ -46,6 +46,8 @@ Zusätzlich bietet der ESP:
 - **Spielstart-Tasten**: ScoreIn mit dem Spiel „Heim gegen Gast“ und 2 × 15 / 20 / 25 / 30 Minuten (neu) starten,
 - ein **Webinterface** für alle Einstellungen (WLAN, Firmware-Update, Sicherung …).
 
+Dazu gehören die **Tablet-App „ScoreIn Helper“** (Kapitel 9: Lautstärke, Spielstart, ScoreIn-Fernbedienung, Presets und „Schwarz“ der LED-Wand) und der **nuLiga-Import** am ScoreIn-PC (Kapitel 15: Spiele aus nuLiga in ScoreIn anlegen).
+
 ---
 
 ### 2. Hardware
