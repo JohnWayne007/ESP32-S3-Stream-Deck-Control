@@ -28,6 +28,9 @@ import javax.crypto.spec.SecretKeySpec;
  *    Er ändert sich, wenn der VX400 neu startet; dann holt die App ihn neu.
  *  - GET /unico/v1/preset liefert die Presets: guid, serial, name, currentRegion (Bit 2 = läuft).
  *  - POST /unico/v1/preset/apply lädt ein Preset (wie es auch die Weboberfläche tut).
+ *  - Schwarz (FTB, Fade to Black): Zustand je Bildschirm in GET /unico/v1/screen/list-detail ("ftb":{"enable":0|1});
+ *    schalten wie die Weboberfläche mit {"screenGuidList":[…],"ftb":{"enable":0|1,"time":…}} an ucenter/screen/ftb.
+ *    Geschaltet werden die Bildschirme, die in den Presets vorkommen (die LED-Wand, nicht der Monitorausgang).
  */
 final class Novastar {
     static final String DEFAULT_URL = "http://10.20.10.76:19999/web/unico/unicos/index.html";
@@ -43,12 +46,17 @@ final class Novastar {
         String name = "";
         boolean active;
         int effectType, effectTime;
+        List<String> screens = new ArrayList<>();
     }
 
     static final class Result {
         boolean ok;
         String error = "";
         List<Preset> presets = new ArrayList<>();
+        /** LED-Wand schwarz (FTB): 1 ja, 0 nein, -1 unbekannt */
+        int black = -1;
+        List<String> wall = new ArrayList<>();
+        int ftbTime;
 
         Preset active() {
             for (Preset p : presets) if (p.active) return p;
@@ -96,11 +104,17 @@ final class Novastar {
                     p.active = (num(m.get("currentRegion")) & 2) != 0;
                     p.effectType = num(path(m, "switchEffect", "type"));
                     p.effectTime = num(path(m, "switchEffect", "time"));
+                    Object scr = m.get("screens");
+                    if (scr instanceof List) for (Object so : (List<?>) scr) {
+                        String g = str(path(so, "guid"));
+                        if (!g.isEmpty()) p.screens.add(g);
+                    }
                     if (!p.guid.isEmpty()) r.presets.add(p);
                 }
             }
             Collections.sort(r.presets, (a, b) -> Integer.compare(a.serial, b.serial));
             r.ok = true;
+            readBlack(url, r);
         } catch (Exception e) {
             r.error = message(e);
         }
@@ -119,6 +133,64 @@ final class Novastar {
         } catch (Exception e) {
             r.error = message(e);
         }
+        return r;
+    }
+
+    /** Bildschirme der LED-Wand und ob sie schwarz sind (Fehler hier lassen die Preset-Liste gelten). */
+    private static void readBlack(String url, Result r) {
+        try {
+            List<String> wall = new ArrayList<>();
+            for (Preset p : r.presets) for (String g : p.screens) if (!wall.contains(g)) wall.add(g);
+            Map<?, ?> resp = authed(url, "GET", "/unico/v1/screen/list-detail", null);
+            Object list = path(resp, "data", "list");
+            if (!(list instanceof List)) return;
+            int on = 0, seen = 0;
+            for (Object o : (List<?>) list) {
+                String g = str(path(o, "guid"));
+                int type = num(path(o, "screenIdObj", "type"));
+                // ohne Presets: alle Bildschirme außer dem Monitorausgang (MVR, Typ 8)
+                boolean isWall = wall.isEmpty() ? type != 8 && type != 0 : wall.contains(g);
+                if (!isWall) continue;
+                if (wall.isEmpty() || !r.wall.contains(g)) r.wall.add(g);
+                seen++;
+                if (num(path(o, "ftb", "enable")) == 1) on++;
+                r.ftbTime = Math.max(r.ftbTime, num(path(o, "ftb", "time")));
+            }
+            if (seen > 0) r.black = on > 0 ? 1 : 0;
+        } catch (Exception ignored) {
+            r.black = -1;
+        }
+    }
+
+    /** LED-Wand schwarz schalten (on = true) oder wieder hell; prüft danach, ob es gewirkt hat. */
+    static synchronized Result setBlack(String url, boolean on) {
+        Result r = presets(url);
+        if (!r.ok) return r;
+        if (r.wall.isEmpty()) { r.ok = false; r.error = "kein Bildschirm der LED-Wand gefunden"; return r; }
+        StringBuilder g = new StringBuilder();
+        for (String s : r.wall) g.append(g.length() > 0 ? "," : "").append('"').append(s.replace("\"", "")).append('"');
+        String ftb = "{\"enable\":" + (on ? 1 : 0) + ",\"time\":" + r.ftbTime + "}";
+        String err = "";
+        // 1) wie die Weboberfläche (ucenter), 2) direkt am Bildschirm
+        String[][] tries = {
+                { "POST", "/unico/v1/ucenter/screen/ftb", "{\"screenGuidList\":[" + g + "],\"ftb\":" + ftb + "}" },
+                { "PUT", "/unico/v1/screen/ftb", "{\"screenGuidList\":[" + g + "],\"ftb\":" + ftb + "}" },
+        };
+        for (String[] t : tries) {
+            try {
+                authed(url, t[0], t[1], t[2]);
+                try { Thread.sleep(400); } catch (InterruptedException ignored) { }
+                Result after = presets(url);
+                if (after.ok && after.black == (on ? 1 : 0)) return after;
+                err = "VX400 hat nicht umgeschaltet";
+            } catch (java.io.FileNotFoundException e) {
+                if (err.isEmpty()) err = "VX400 nimmt den Befehl „Schwarz“ nicht an";
+            } catch (Exception e) {
+                err = message(e);
+            }
+        }
+        r.ok = false;
+        r.error = err;
         return r;
     }
 

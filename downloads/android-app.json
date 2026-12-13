@@ -1,8 +1,8 @@
 {
-  "versionCode": 12,
-  "versionName": "4.8",
-  "apk": "ScoreIn-Helper-4.8.apk",
-  "size": 93092,
-  "sha256": "ca054b1d7e78ffda86927a1ed84fd8e5985a65b18619e511435c50745d262238",
-  "notes": "LED-Wand: Presets mit Namen direkt vom VX400"
+  "versionCode": 13,
+  "versionName": "4.9",
+  "apk": "ScoreIn-Helper-4.9.apk",
+  "size": 95950,
+  "sha256": "a88d7424442d47b409ebd50ba8c209562379c4f0da0523faf7623cd6e1de6406",
+  "notes": "LED-Wand: Taste „Schwarz“ (FTB)"
 }

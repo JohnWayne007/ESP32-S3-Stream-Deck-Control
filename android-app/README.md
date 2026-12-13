@@ -63,6 +63,14 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 4.9 – „Schwarz“ für die LED-Wand
+
+- Neben den Preset-Tasten gibt es die Taste **Schwarz**: Sie blendet die LED-Wand ab (FTB, Fade to Black),
+  ein zweiter Druck macht sie wieder hell. Solange die Wand schwarz ist, ist die Taste rot und oben steht
+  „LED-Wand ist SCHWARZ“ – auch wenn am VX400 selbst oder am Stream Deck geschaltet wurde.
+- Geschaltet werden nur die Bildschirme der LED-Wand, die in den Presets vorkommen (nicht der Monitorausgang).
+  Nach jedem Druck prüft die App, ob der VX400 wirklich umgeschaltet hat.
+
 ## Neu in 4.8 – Presets direkt vom VX400
 
 - Die Seite **Lautstärke** zeigt jetzt genau die Presets, die auf dem VX400 gespeichert sind, mit ihren

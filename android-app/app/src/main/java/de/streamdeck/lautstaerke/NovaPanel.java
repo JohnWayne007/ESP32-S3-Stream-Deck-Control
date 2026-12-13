@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Bereich „LED-Wand (Novastar)“ auf der Seite „Lautstärke“: zeigt genau die Presets, die es auf dem VX400 gibt,
  * mit ihren Namen, markiert das laufende und lädt ein Preset per Taste.
  * Ist der VX400 nicht erreichbar, bleiben die zuletzt gelesenen Presets grau stehen.
+ * Dazu kommt die Taste „Schwarz“ (FTB): LED-Wand abblenden und mit einem zweiten Druck wieder hell.
  */
 final class NovaPanel {
     private static final int POLL_MS = 5000;
@@ -41,6 +42,9 @@ final class NovaPanel {
     private boolean reachable, everRead;
     private String lastError = "";
     private String loadingGuid = null;
+    private int black = -1;               // LED-Wand schwarz: 1 ja, 0 nein, -1 unbekannt
+    private boolean blackBusy;
+    private Button bBlack;
 
     NovaPanel(Activity a) {
         this.a = a;
@@ -104,7 +108,7 @@ final class NovaPanel {
     };
 
     private void refresh() {
-        if (loadingGuid != null || !busy.compareAndSet(false, true)) return;
+        if (loadingGuid != null || blackBusy || !busy.compareAndSet(false, true)) return;
         final String url = prefs.novaUrl();
         ex.execute(() -> {
             Novastar.Result r = Novastar.presets(url);
@@ -119,6 +123,7 @@ final class NovaPanel {
         if (r.ok) {
             everRead = true;
             presets = r.presets;
+            black = r.black;
             prefs.setNovaCache(toCache(presets));
         } else {
             for (Novastar.Preset p : presets) p.active = false;   // unbekannt
@@ -126,8 +131,27 @@ final class NovaPanel {
         render();
     }
 
+    private void toggleBlack() {
+        if (blackBusy || loadingGuid != null || !reachable) return;
+        final boolean on = black != 1;
+        blackBusy = true;
+        render();
+        final String url = prefs.novaUrl();
+        ex.execute(() -> {
+            Novastar.Result r = Novastar.setBlack(url, on);
+            ui.post(() -> {
+                blackBusy = false;
+                if (r.ok) take(r);
+                else {
+                    Toast.makeText(a, (on ? "Schwarz" : "Wieder hell") + " nicht möglich: " + r.error, Toast.LENGTH_LONG).show();
+                    render();
+                }
+            });
+        });
+    }
+
     private void load(Novastar.Preset p) {
-        if (loadingGuid != null || !reachable) return;
+        if (loadingGuid != null || blackBusy || !reachable) return;
         loadingGuid = p.guid;
         render();
         final String url = prefs.novaUrl();
@@ -151,6 +175,10 @@ final class NovaPanel {
             setState("Adresse fehlt – in den Einstellungen eintragen", Ui.BAD);
         } else if (loadingGuid != null) {
             setState("lade " + nameOf(loadingGuid) + " …", Ui.ACCENT);
+        } else if (blackBusy) {
+            setState(black == 1 ? "LED-Wand wird wieder hell …" : "LED-Wand wird schwarz …", Ui.ACCENT);
+        } else if (reachable && black == 1) {
+            setState("LED-Wand ist SCHWARZ" + (act != null ? " · Preset: " + act.name : ""), Ui.BAD);
         } else if (!reachable) {
             if (lastError.isEmpty() && !everRead) setState("verbinde mit " + host + " …", Ui.MUTED);
             else setState("nicht erreichbar (" + host + ") – " + shortErr(), Ui.BAD);
@@ -163,7 +191,7 @@ final class NovaPanel {
         }
 
         // Tasten nur neu aufbauen, wenn sich Presets oder Namen geändert haben
-        StringBuilder key = new StringBuilder();
+        StringBuilder key = new StringBuilder(everRead ? "R" : "-");
         for (Novastar.Preset p : presets) key.append(p.guid).append('|').append(p.name).append('\n');
         if (!key.toString().equals(shownKey)) {
             shownKey = key.toString();
@@ -175,24 +203,43 @@ final class NovaPanel {
             boolean on = loadingGuid != null ? p.guid.equals(loadingGuid) : p.active && reachable;
             b.setBackground(on ? Ui.box(a, Ui.ACCENT, 0) : Ui.box(a, Ui.GREY, Ui.MUTED));
             b.setTextColor(on ? Ui.BG : (reachable ? Ui.TEXT : Ui.MUTED));
-            b.setEnabled(reachable && loadingGuid == null);
+            b.setEnabled(reachable && loadingGuid == null && !blackBusy);
+        }
+        if (bBlack != null) {
+            boolean on = black == 1;
+            bBlack.setText(blackBusy ? "…" : on ? "● Schwarz\nantippen: hell" : "Schwarz");
+            bBlack.setBackground(on ? Ui.box(a, Ui.RED, 0) : Ui.box(a, Ui.DARK, Ui.MUTED));
+            bBlack.setTextColor(reachable ? Ui.TEXT : Ui.MUTED);
+            bBlack.setEnabled(reachable && loadingGuid == null && !blackBusy);
         }
     }
 
     private void buildButtons() {
         grid.removeAllViews();
         btns.clear();
+        bBlack = null;
         int n = presets.size();
-        if (n == 0) return;
+        if (n == 0 && !everRead) return;
         int gap = Ui.dp(a, tablet ? 6 : 4);
         int h = Ui.dp(a, tablet ? 64 : 48);
-        int perRow = n <= 5 ? n : PER_ROW;
+        int total = n + 1;                                  // + Taste „Schwarz“
+        int perRow = total <= 5 ? total : PER_ROW;
         LinearLayout row = null;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < total; i++) {
             if (i % perRow == 0) {
                 row = new LinearLayout(a);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 grid.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, h + 2 * gap));
+            }
+            if (i == n) {
+                bBlack = Ui.autosize(Ui.button(a, "Schwarz", tablet ? 22 : 16, Ui.DARK, Ui.TEXT), 11, tablet ? 22 : 16);
+                bBlack.setMaxLines(2);
+                bBlack.setPadding(gap, 0, gap, 0);
+                bBlack.setOnClickListener(v -> toggleBlack());
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.setMargins(gap, gap, gap, gap);
+                row.addView(bBlack, lp);
+                break;
             }
             final Novastar.Preset p = presets.get(i);
             Button b = Ui.autosize(Ui.button(a, p.name, tablet ? 22 : 16, Ui.GREY, Ui.TEXT), 11, tablet ? 22 : 16);
@@ -204,7 +251,7 @@ final class NovaPanel {
             row.addView(b, lp);
             btns.add(b);
         }
-        int rest = n % perRow;
+        int rest = total % perRow;
         if (rest != 0) for (int i = rest; i < perRow; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             lp.setMargins(gap, gap, gap, gap);
