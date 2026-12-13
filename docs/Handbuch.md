@@ -155,7 +155,16 @@ Danach mit Taste 8 wieder an ScoreIn übergeben.
 Nach dem Einstecken (und immer, bevor ScoreIn übernimmt) zeigt das Stream Deck die
 **Statusanzeige**:
 
-![Statusanzeige auf dem Stream Deck XL](images/11-stream-deck-statusanzeige.png)
+![Statusanzeige auf dem Stream Deck XL (Firmware 2.11.0)](images/11-stream-deck-statusanzeige.png)
+
+Die Tasten sind in vier Reihen zu je acht angeordnet (Taste 1 oben links, Taste 32 unten rechts):
+
+| Reihe | Tasten | Inhalt |
+|---|---|---|
+| 1 | 1–8 | Status: WLAN (1), ScoreIn (2), Dock-IP (3), Signal (4), **ScoreIn starten** (8) |
+| 2 | 9–16 | PC-Lautstärke (9–13) |
+| 3 | 17–24 | LED-Wand: Presets (17–23) und **Schwarz** (24) |
+| 4 | 25–32 | Spiel starten (25–28); Taste 32 **5 s halten** = zurück zur Statusanzeige |
 
 | Taste | Anzeige             | Bedeutung / Funktion                                                                    |
 |-------|---------------------|-----------------------------------------------------------------------------------------|
@@ -184,7 +193,7 @@ Nach dem Einstecken (und immer, bevor ScoreIn übernimmt) zeigt das Stream Deck 
 Die Tasten 9–13 sind **grau**, solange das Helper-Skript am PC nicht eingerichtet oder
 nicht erreichbar ist (Kapitel 8).
 
-Hat ScoreIn das Deck übernommen, gehören **alle Tasten ScoreIn** – die Lautstärke-Tasten
+Hat ScoreIn das Deck übernommen, gehören **alle Tasten ScoreIn** – Lautstärke-, LED-Wand- und Spielstart-Tasten
 gibt es dann nicht. Ausnahme: Taste 32 (5 s halten) wird immer erkannt; ScoreIn bekommt den
 Druck auf Taste 32 dabei aber einmal mit.
 
