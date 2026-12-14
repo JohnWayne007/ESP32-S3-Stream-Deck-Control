@@ -14,7 +14,7 @@ import (
 	"unsafe"
 )
 
-const appVersion = "2.0.0"
+const appVersion = "2.0.1"
 const appTitle = "Stream-Deck-Helper"
 
 const (

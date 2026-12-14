@@ -15,8 +15,6 @@ import (
 	"unsafe"
 )
 
-const scoreInExeName = "ScoreIn Studio.exe"
-
 var (
 	pEnumWindows      = user32.NewProc("EnumWindows")
 	pIsWindowVisible  = user32.NewProc("IsWindowVisible")
@@ -38,20 +36,18 @@ var scorein = &scoreIn{}
 // ---------- Prozesse ----------
 
 func scoreInPIDs() map[uint32]bool {
-	pids := map[uint32]bool{}
+	tab := map[uint32]procInfo{}
 	snap, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		return pids
+		return map[uint32]bool{}
 	}
 	defer syscall.CloseHandle(snap)
 	var pe syscall.ProcessEntry32
 	pe.Size = uint32(unsafe.Sizeof(pe))
 	for err = syscall.Process32First(snap, &pe); err == nil; err = syscall.Process32Next(snap, &pe) {
-		if strings.EqualFold(syscall.UTF16ToString(pe.ExeFile[:]), scoreInExeName) {
-			pids[pe.ProcessID] = true
-		}
+		tab[pe.ProcessID] = procInfo{ppid: pe.ParentProcessID, name: syscall.UTF16ToString(pe.ExeFile[:])}
 	}
-	return pids
+	return scoreInPIDsFrom(tab)
 }
 
 func processPath(pid uint32) string {

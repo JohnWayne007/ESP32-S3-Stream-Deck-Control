@@ -15,11 +15,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "TSV Schwabmünchen Handball"
       VALUE "FileDescription", "Stream-Deck-Helper (PC-Lautstärke)"
-      VALUE "FileVersion", "2.0.0"
+      VALUE "FileVersion", "2.0.1"
       VALUE "InternalName", "streamdeck-helper"
       VALUE "OriginalFilename", "streamdeck-helper.exe"
       VALUE "ProductName", "Stream-Deck-Helper"
-      VALUE "ProductVersion", "2.0.0"
+      VALUE "ProductVersion", "2.0.1"
     END
   END
   BLOCK "VarFileInfo"
