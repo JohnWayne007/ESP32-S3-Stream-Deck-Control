@@ -382,7 +382,8 @@ function render(st) {
   dl($('sysInfo'), [['Firmware', sy.version], ['Laufzeit', uptime(sy.uptime)],
     ['Freier Speicher', Math.round(sy.heap / 1024) + ' KB']]);
   dl($('fwInfo'), [['Installiert', sy.version + (sy.pending_verify ? ' (wird geprüft …)' : '')],
-    ['Erstellt', sy.build + ' ' + sy.build_time], ['ESP-IDF', sy.idf], ['Partition', sy.partition, true]]);
+    ['Erstellt', sy.build + ' ' + sy.build_time], ['ESP-IDF', sy.idf],
+    ['Prozessor', sy.cpu_mhz ? sy.cpu_mhz + ' MHz' : '–'], ['Optimierung', sy.opt || '–'], ['Partition', sy.partition, true]]);
   $('hdrsub').textContent = w.connected ? w.hostname + ' · ' + w.ip : (w.ap_active ? 'Setup-Hotspot ' + w.ap_ssid : 'ESP32-S3');
 }
 

@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.11.0 · Windows-Helper 2.0.1 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.12.0 · Windows-Helper 2.0.1 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -336,6 +336,7 @@ WLAN oder öffnet den Setup-Hotspot.
 |-------------------------|-------------------------------------------------------------------------|
 | Installiert / Erstellt  | laufende Firmware-Version und Erstellungszeitpunkt                      |
 | ESP-IDF                 | Version des Entwicklungs-Frameworks                                     |
+| Prozessor / Optimierung | Taktfrequenz des ESP (ab 2.12.0: 240 MHz) und Compiler-Optimierung (ab 2.12.0: „Leistung (-O2)“) |
 | Partition               | aktive App-Partition (`ota_0` oder `ota_1` – wechselt bei jedem Update) |
 | Neue Firmware (.bin)    | Datei `build\streamdeck_usbip.bin` wählen                               |
 | **Update installieren** | überträgt, prüft und installiert die Firmware, danach Neustart          |
@@ -652,7 +653,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 |                           |                                                                                                                                                  |
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Firmware                  | 2.11.0 (ESP-IDF 6.1)                                                                                                                             |
+| Firmware                  | 2.12.0 (ESP-IDF 6.1, Prozessor 240 MHz, Compiler-Optimierung „Leistung“ -O2)                                                                     |
 | Netzwerk-Dock             | TCP **5343** (Dock) und **5344** (Stream Deck), Protokoll wie Elgato Network Dock                                                                |
 | Automatische Erkennung    | mDNS-Dienst `_elg._tcp` (Gerätetyp 215), Hostname `streamdeck-bridge.local`                                                                      |
 | Webinterface              | HTTP Port 80                                                                                                                                     |
@@ -677,15 +678,15 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 | Datei | Inhalt |
 |---|---|
-| `streamdeck-dock-firmware-2.11.0.bin` | **fertige Firmware 2.11.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 13.12.2026, SHA-256 `47ddff91…f9d870ca`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
-| `streamdeck-dock-firmware-2.11.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.11.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
+| `streamdeck-dock-firmware-2.12.0.bin` | **fertige Firmware 2.12.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 17.12.2026, SHA-256 `b6a9617d…43430463`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
+| `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.0.1.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.0.1 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten. Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
 | `ScoreIn-Helper-4.9.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
-[⬇ streamdeck-dock-firmware-2.11.0.bin](../downloads/streamdeck-dock-firmware-2.11.0.bin)
+[⬇ streamdeck-dock-firmware-2.12.0.bin](../downloads/streamdeck-dock-firmware-2.12.0.bin)
 
 [📁 Quellcode Firmware: firmware/](../firmware/)
 
@@ -699,11 +700,11 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen:** Firmware 2.11.0 + Windows-Helper 2.0.1 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.0.1 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 
-- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · 2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert · **2.11.0: LED-Wand (Novastar VX400): Presets mit Namen auf den Tasten 17–23, „Schwarz“ auf Taste 24, Bereich im Webinterface.**
+- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · 2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert · 2.11.0: LED-Wand (Novastar VX400): Presets mit Namen auf den Tasten 17–23, „Schwarz“ auf Taste 24, Bereich im Webinterface · **2.12.0: mehr Rechenleistung – Prozessor 240 MHz statt 160 MHz, Compiler optimiert auf Geschwindigkeit (-O2); Prozessor und Optimierung im Webinterface unter Firmware.**
 - Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · **2.0: ScoreIn beenden / mit Spiel „Heim gegen Gast“ und Spielzeit starten.**
 - Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · 4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt · 4.7: Presets der LED-Wand (Novastar VX400) auf der Seite „Lautstärke“ · 4.8: Presets mit Namen direkt vom VX400 (über dessen Weboberfläche) · **4.9: Taste „Schwarz“ für die LED-Wand.**
 - nuLiga-Import 1.7: Spieler-Auswahl für ScoreIn 2.11, Karten im Standard abgewählt, automatischer Neustart · 1.8: Schiedsrichter-Vorlage entfernt, falsche Meldung „Das Tool antwortet nicht.“ behoben · **1.9: falsche Meldung „Veraltetes Hintergrundprogramm“ behoben, Ereignisprotokoll `ereignisse.txt`.**
@@ -711,7 +712,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 **Hinweise:**
 
 - Das Helper-Skript für den PC (PowerShell-Alternative) lädt man am besten direkt aus dem Webinterface des ESP (Kapitel 8b) oder aus der Tablet-App (Kapitel 9) – dann sind Schlüssel und IP schon eingetragen.
-- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.11.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
+- Die Firmware-Datei für das Update über WLAN heißt beim selbst Bauen `build\streamdeck_usbip.bin`. Die fertige `streamdeck-dock-firmware-2.12.0.bin` oben ist genau diese Datei, nur umbenannt – der ESP akzeptiert beide Namen.
 - **GitHub:** Alle Quellen und die fertigen Dateien liegen auch im Projekt [JohnWayne007/ESP32-S3-Stream-Deck-Control](https://github.com/JohnWayne007/ESP32-S3-Stream-Deck-Control) (Ordner `downloads/`). Von dort holt sich die App ihre Updates.
 - Ältere Dateien (Firmware 2.7/2.9, Helper 1.0, App 1.0–4.5) liegen noch in den Anhängen dieser Seite, werden aber nicht mehr verlinkt.
 

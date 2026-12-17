@@ -219,7 +219,9 @@ static void make_jwt(const char *sn, const char *start, char *out, size_t cap)
     uint8_t sig[32]; char s64[48];
     hmac256(start, msg, sig);
     b64url(sig, 32, s64);
-    snprintf(out, cap, "%s.%s", msg, s64);
+    size_t lm = strlen(msg), ls = strlen(s64);
+    if (lm + 1 + ls + 1 > cap) { if (cap) out[0] = 0; return; }
+    memcpy(out, msg, lm); out[lm] = '.'; memcpy(out + lm + 1, s64, ls + 1);
 }
 
 // ---------------------------------------------------------------- HTTP

@@ -41,6 +41,7 @@
 #include "helper.h"
 #include "novastar.h"
 #include "esp_random.h"
+#include "esp_clk_tree.h"
 
 static const char *TAG = "web";
 
@@ -250,6 +251,19 @@ static esp_err_t h_status(httpd_req_t *r)
     jb_kstr(&b, "build_time", oi.build_time); jb_raw(&b, ",");
     jb_kstr(&b, "idf", oi.idf_version);       jb_raw(&b, ",");
     jb_kstr(&b, "partition", oi.partition);
+    uint32_t cpu_hz = 0;
+    esp_clk_tree_src_get_freq_hz(SOC_MOD_CLK_CPU, ESP_CLK_TREE_SRC_FREQ_PRECISION_CACHED, &cpu_hz);
+#if defined(CONFIG_COMPILER_OPTIMIZATION_PERF)
+    const char *opt = "Leistung (-O2)";
+#elif defined(CONFIG_COMPILER_OPTIMIZATION_SIZE)
+    const char *opt = "Größe (-Os)";
+#elif defined(CONFIG_COMPILER_OPTIMIZATION_NONE)
+    const char *opt = "keine (-O0)";
+#else
+    const char *opt = "Debug (-Og)";
+#endif
+    jb_raw(&b, ",\"cpu_mhz\":%lu,", (unsigned long)(cpu_hz / 1000000));
+    jb_kstr(&b, "opt", opt);
     jb_raw(&b, "}}");
 
     esp_err_t err = send_json(r, buf);

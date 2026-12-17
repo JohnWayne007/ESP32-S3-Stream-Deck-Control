@@ -259,6 +259,22 @@ Namen vom Gerät (Tasten 17–23, bis zu 7, sortiert wie am Gerät). Ein Druck l
 - API des ESP: `GET /api/novastar`, `POST /api/novastar` (`on=1&url=…`), `POST /api/novastar/apply` (`i=0…7`),
   `POST /api/novastar/black` (umschalten).
 
+## 3h. Mehr Rechenleistung: 240 MHz und Compiler-Optimierung „Leistung“ (ab 2.12.0)
+
+In `sdkconfig.defaults` stehen zwei neue Einstellungen:
+
+```
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y   # Prozessor 240 statt 160 MHz
+CONFIG_COMPILER_OPTIMIZATION_PERF=y     # Compiler optimiert auf Geschwindigkeit (-O2) statt Größe
+```
+
+Der ESP rechnet damit schneller, vor allem beim Zeichnen und Verkleinern der Tastenbilder (JPEG)
+und beim Datenverkehr; er braucht etwas mehr Strom und wird etwas wärmer, die Firmware wird etwas
+größer (passt weiterhin in die OTA-Partition). Beides sind **Einstellungen beim Bauen**: Sie wirken
+nur, wenn vor dem Bauen die Datei `sdkconfig` gelöscht wird (siehe Kapitel 2). Im Webinterface unter
+**Firmware** stehen zur Kontrolle **Prozessor** (MHz) und **Optimierung**.
+**Zurückschalten:** die beiden Zeilen aus `sdkconfig.defaults` entfernen, `sdkconfig` löschen, neu bauen.
+
 ## 4. Grenzen & Hinweise
 
 - **Full-Speed (12 Mbit/s):** Der ESP32-S3 kann USB nur mit Full-Speed. Geräte wie
