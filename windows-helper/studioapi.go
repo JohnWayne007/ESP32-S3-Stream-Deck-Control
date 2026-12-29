@@ -21,6 +21,22 @@ type StudioAPI struct {
 	Base   string // z. B. http://127.0.0.1:7710 (ohne /api/v1)
 	Key    string
 	Client *http.Client
+	Trace  func(line string) // optional: jede Anfrage und Antwort mitschreiben (Einzelschritte-Fenster)
+}
+
+func clip(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if len([]rune(s)) > n {
+		return string([]rune(s)[:n]) + " …"
+	}
+	return s
+}
+
+func maskKey(k string) string {
+	if len(k) <= 4 {
+		return "****"
+	}
+	return "****" + k[len(k)-4:]
 }
 
 func NewStudioAPI(base, key string) *StudioAPI {
@@ -67,12 +83,26 @@ func (a *StudioAPI) do(method, path string, body any, out any) error {
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if a.Trace != nil {
+		line := fmt.Sprintf("→ %s %s   (Authorization: Bearer %s)", method, req.URL.String(), maskKey(a.Key))
+		if body != nil {
+			b, _ := json.Marshal(body)
+			line += "\n   Inhalt: " + clip(string(b), 400)
+		}
+		a.Trace(line)
+	}
 	resp, err := a.Client.Do(req)
 	if err != nil {
+		if a.Trace != nil {
+			a.Trace("← keine Verbindung: " + err.Error())
+		}
 		return ErrAPIUnreachable
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if a.Trace != nil {
+		a.Trace(fmt.Sprintf("← %s   %s", resp.Status, clip(string(raw), 600)))
+	}
 	if resp.StatusCode >= 300 {
 		var e struct {
 			Error struct {

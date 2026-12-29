@@ -32,11 +32,14 @@ type ScoreInHost interface {
 // LEDUnblack: „Schwarz“ der LED-Wand aus (nil = nicht verfügbar)
 type LEDUnblack func(addr string) (changed bool, err error)
 
-func novaUnblack(addr string) (bool, error) {
+func novaUnblack(addr string) (bool, error) { return novaUnblackTrace(addr, nil) }
+
+func novaUnblackTrace(addr string, trace func(string)) (bool, error) {
 	n, err := NewNovastar(addr)
 	if err != nil {
 		return false, err
 	}
+	n.Trace = trace
 	return n.Unblack()
 }
 

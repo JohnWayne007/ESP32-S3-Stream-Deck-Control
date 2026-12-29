@@ -18,6 +18,7 @@ const (
 	idFromFile = 104
 	idOutput   = 105
 	idScoreIn  = 106
+	idSteps    = 107
 )
 
 var (
@@ -75,7 +76,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 520, 580
+	const cw, ch = 520, 600
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -134,8 +135,9 @@ func showSettings(hint string) {
 	stScoreIn = label(scoreInSummary(c), ex, yy+4, 200, 40)
 	button("Einstellen …", 384, yy-2, 120, idScoreIn, 0)
 	yy += 28
-	label("Art (Fernsteuer-Port / Studio-API), API-Schlüssel, Spiel, Hotkey und Black-Out – öffnet sich im Browser.", ex, yy+14, 344, 36)
-	yy += 56
+	label("Art (Fernsteuer-Port / Studio-API), API-Schlüssel, Spiel, Hotkey und Black-Out – öffnet sich im Browser.", ex, yy+14, 216, 52)
+	button("Einzelschritte …", 384, yy+4, 120, idSteps, 0)
+	yy += 70
 	status := hint
 	if status == "" {
 		status = fmt.Sprintf("Einstellungsdatei: %s", cfgPath)
@@ -309,6 +311,8 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			importFromFile(settingsHwnd)
 		case idScoreIn:
 			openScoreInSettings()
+		case idSteps:
+			showSteps()
 		}
 		return 0
 	case wmEspResult:

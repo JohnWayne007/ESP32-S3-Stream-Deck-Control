@@ -54,6 +54,14 @@ einstellen …“) öffnet eine Seite im Browser (nur auf diesem PC erreichbar, 
   und „Schwarz“ (FTB) der LED-Wand am Novastar VX400 ausschalten, falls an. Ist der VX400 nicht
   erreichbar, startet das Spiel ohne Meldung.
 
+**Spielstart Schritt für Schritt (ab 2.1.2):** Menü *ScoreIn* → „Spielstart Schritt für Schritt …“ (oder
+im Einstellungsfenster „Einzelschritte …“) öffnet ein Fenster mit allen Schritten des API-Spielstarts als
+einzelne Knöpfe: Studio-API prüfen, Fernsteuer-Port prüfen, ScoreIn mit Port starten, Spiel lesen, aktuelle
+ScoreIn-Seite anzeigen, Spielsteuerung verlassen, Spielzeit setzen, Spiel öffnen, prüfen ob offen, Black-Out
+aus, LED-Wand Schwarz aus, Hotkey auslösen – oder „Alles nacheinander“. Zu jedem Schritt zeigt die Mitschrift
+die Aktion (Adresse bzw. Befehl), jede Anfrage (→, Schlüssel maskiert) und Antwort (←) und das Ergebnis;
+alles steht auch im Protokoll.
+
 Dieselben Funktionen gibt es per HTTP (Schlüssel und erlaubte Geräte wie bei der Lautstärke):
 `/scorein/start?min=20`, `/scorein/quit`, `/scorein/status`.
 

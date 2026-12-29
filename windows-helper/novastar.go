@@ -36,6 +36,7 @@ type Novastar struct {
 	Client  *http.Client
 	mu      sync.Mutex
 	token   string
+	Trace   func(line string)
 }
 
 // NewNovastar nimmt die Adresse der Weboberfläche (z. B. http://10.20.10.76:19999/web/…) oder nur die IP
@@ -100,12 +101,27 @@ func (n *Novastar) raw(method, path, auth string, body any) (novaResp, error) {
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if n.Trace != nil {
+		line := fmt.Sprintf("→ %s %s   (Kopfzeilen ip: %s, port: %s, protocol: http%s)", method, req.URL.String(), n.Host, novaNodePort,
+			map[bool]string{true: ", Authorization: JWT", false: ""}[auth != ""])
+		if body != nil {
+			bb, _ := json.Marshal(body)
+			line += "\n   Inhalt: " + clip(string(bb), 300)
+		}
+		n.Trace(line)
+	}
 	resp, err := n.Client.Do(req)
 	if err != nil {
+		if n.Trace != nil {
+			n.Trace("← keine Verbindung: " + err.Error())
+		}
 		return novaResp{}, fmt.Errorf("VX400 (%s) nicht erreichbar", n.Host)
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if n.Trace != nil {
+		n.Trace(fmt.Sprintf("← %s   %s", resp.Status, clip(string(b), 400)))
+	}
 	if resp.StatusCode == 404 {
 		return novaResp{}, errors.New("Schnittstelle nicht gefunden")
 	}
