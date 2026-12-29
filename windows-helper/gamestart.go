@@ -26,6 +26,7 @@ type ScoreInHost interface {
 	Eval(js string, d time.Duration) (json.RawMessage, error)
 	Sleep(d time.Duration)
 	Note(msg string) // Zwischenstand (Sprechblase/Protokoll)
+	Log(format string, a ...any)
 }
 
 // LEDUnblack: „Schwarz“ der LED-Wand aus (nil = nicht verfügbar)
@@ -133,8 +134,10 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 		return fmt.Sprintf("„%s“ ist schon beendet – in den Einstellungen ein anderes Spiel wählen.", c.GameText()), false
 	}
 	want := fmt.Sprint(half)
+	h.Log("API-Start: Spiel %s (%s), Status %s, Spielzeit %s, geöffnet %v, gewünscht %d", c.GameID, c.GameText(), g.Status, g.HalfMinutes(), g.IsOpen, half)
 	if g.HalfMinutes() != want {
 		if g.IsOpen {
+			h.Log("API-Start: Spielsteuerung wird verlassen, damit die Spielzeit geändert werden kann")
 			h.Eval(LeaveGameScript, 5*time.Second)
 			for i := 0; i < 20 && g.IsOpen; i++ {
 				h.Sleep(500 * time.Millisecond)
@@ -146,20 +149,25 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 				return "Das Spiel ist in der Spielsteuerung offen und lässt sich nicht ändern – in ScoreIn die Spielsteuerung verlassen und erneut versuchen.", false
 			}
 		}
-		ng, err := api.SetHalfMinutes(g, half)
-		if err != nil {
+		if _, err := api.SetHalfMinutes(g, half); err != nil {
+			h.Log("API-Start: Spielzeit setzen fehlgeschlagen: %v", err)
+			h.Eval(OpenGameScript(c.GameID), 10*time.Second) // Spiel trotzdem wieder öffnen
 			return "Spielzeit setzen: " + err.Error(), false
 		}
-		g = ng
+		// Stand nach dem Ändern neu lesen (nicht auf die Antwort des PATCH verlassen)
+		if x, e := api.Game(c.GameID); e == nil && x.ID != "" {
+			g = x
+		}
 	}
 
-	// 3. Spielsteuerung öffnen
-	if _, err := h.Eval(OpenGameScript(g.ID), 10*time.Second); err != nil {
+	// 3. Spielsteuerung öffnen – immer mit der gespeicherten Spiel-ID
+	h.Log("API-Start: Spielzeit jetzt %s, öffne #/spiele/%s", g.HalfMinutes(), c.GameID)
+	if _, err := h.Eval(OpenGameScript(c.GameID), 10*time.Second); err != nil {
 		return "Spiel öffnen: " + err.Error(), false
 	}
 	opened := false
 	for i := 0; i < 20; i++ {
-		if s, e := api.Status(); e == nil && s.Active() == g.ID {
+		if s, e := api.Status(); e == nil && s.Active() == c.GameID {
 			opened = true
 			break
 		}

@@ -359,10 +359,13 @@ type GameResult struct {
 
 // LeaveGameScript verlässt die Spielsteuerung (ScoreIn meldet das Spiel dann als nicht mehr geöffnet,
 // erst dann lässt die Studio-API Änderungen am Spiel zu)
-const LeaveGameScript = `(() => { if (String(location.hash).startsWith('#/spiele/')) { location.hash = '#/spielstreamen'; return true; } return false; })()`
+const LeaveGameScript = `(() => { if (String(location.hash).startsWith('#/spiele/')) { location.hash = '#/'; return true; } return false; })()`
 
 // OpenGameScript öffnet die Spielsteuerung eines Spiels wie der Knopf „Spiel streamen“
 func OpenGameScript(id string) string {
+	if strings.TrimSpace(id) == "" {
+		return `(() => { throw new Error('keine Spiel-ID'); })()`
+	}
 	j, _ := json.Marshal("#/spiele/" + id)
 	return `(() => { location.hash = ` + string(j) + `; return true; })()`
 }

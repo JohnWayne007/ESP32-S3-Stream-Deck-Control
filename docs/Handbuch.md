@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.12.0 · Windows-Helper 2.1.0 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.12.0 · Windows-Helper 2.1.1 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -384,7 +384,7 @@ Für die Lautstärke-Tasten (und ab Version 2.0 für die Spielstart-Tasten) läu
 
 #### 8a. Windows-Programm (streamdeck-helper.exe)
 
-1. `streamdeck-helper-2.1.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
+1. `streamdeck-helper-2.1.1.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
 2. Doppelklick. Beim allerersten Start warnt Windows evtl. „Der Computer wurde durch Windows geschützt“ (das Programm ist nicht signiert) → **Weitere Informationen** → **Trotzdem ausführen**.
 3. Das Programm fragt einmalig:
    - **Mit Windows starten?** → *Ja* (startet dann bei jeder Anmeldung automatisch).
@@ -692,7 +692,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 |---|---|
 | `streamdeck-dock-firmware-2.12.0.bin` | **fertige Firmware 2.12.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 17.12.2026, SHA-256 `b6a9617d…43430463`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
 | `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
-| `streamdeck-helper-2.1.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.1.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
+| `streamdeck-helper-2.1.1.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.1.1 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
 | `ScoreIn-Helper-4.9.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
@@ -702,7 +702,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Firmware: firmware/](../firmware/)
 
-[⬇ streamdeck-helper-2.1.0.zip](../downloads/streamdeck-helper-2.1.0.zip)
+[⬇ streamdeck-helper-2.1.1.zip](../downloads/streamdeck-helper-2.1.1.zip)
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
@@ -712,7 +712,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.1.0 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.1.1 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 

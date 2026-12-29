@@ -268,6 +268,9 @@ func (a *StudioAPI) SetHalfMinutes(g APIGame, half int) (APIGame, error) {
 		rules[k] = v
 	}
 	rules["halfMinutes"] = fmt.Sprint(half)
+	if g.ID == "" {
+		return APIGame{}, errors.New("Spiel ohne Kennung")
+	}
 	var out APIGame
 	err := a.do("PATCH", "/games/"+url.PathEscape(g.ID), map[string]any{"rules": rules}, &out)
 	return out, err

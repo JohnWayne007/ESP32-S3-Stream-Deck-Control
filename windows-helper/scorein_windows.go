@@ -298,8 +298,9 @@ func (h winHost) WaitReady(d time.Duration) error {
 func (h winHost) Eval(js string, d time.Duration) (json.RawMessage, error) {
 	return CDPEvaluate(h.c.CDPPort, js, d)
 }
-func (h winHost) Sleep(d time.Duration) { time.Sleep(d) }
-func (h winHost) Note(msg string)       { balloonKind("ScoreIn", msg, NIIF_INFO); logf("ScoreIn: %s", msg) }
+func (h winHost) Sleep(d time.Duration)  { time.Sleep(d) }
+func (h winHost) Note(msg string)        { balloonKind("ScoreIn", msg, NIIF_INFO); logf("ScoreIn: %s", msg) }
+func (h winHost) Log(f string, a ...any) { logf(f, a...) }
 
 // ledStatus: Zustand der LED-Wand für „Prüfen“ in den Einstellungen
 func ledStatus(addr string) (string, error) {

@@ -65,7 +65,7 @@ func (f *fakeStudio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			eff[k] = v
 		}
 		f.game["effectiveRules"] = eff
-		json.NewEncoder(w).Encode(f.game)
+		io.WriteString(w, `{"game":"geändert"}`) // Antwort ohne id – darf den Ablauf nicht stören
 	case r.URL.Path == "/api/v1/games/nix":
 		w.WriteHeader(404)
 		io.WriteString(w, `{"error":{"code":"not_found","message":"nicht gefunden"}}`)
@@ -100,6 +100,7 @@ func (h *fakeHost) StartFresh() error             { h.starts++; h.cdp, h.running
 func (h *fakeHost) WaitReady(time.Duration) error { return nil }
 func (h *fakeHost) Sleep(time.Duration)           {}
 func (h *fakeHost) Note(string)                   {}
+func (h *fakeHost) Log(string, ...any)            {}
 func (h *fakeHost) Eval(js string, _ time.Duration) (json.RawMessage, error) {
 	h.evals = append(h.evals, js)
 	h.studio.mu.Lock()
@@ -158,8 +159,8 @@ func TestAPIStartLeavesOpenGameFirst(t *testing.T) {
 	if !ok {
 		t.Fatalf("nicht ok: %s", msg)
 	}
-	if len(h.evals) < 2 || h.evals[0] != LeaveGameScript {
-		t.Errorf("Spielsteuerung wurde nicht zuerst verlassen: %v", h.evals)
+	if len(h.evals) < 2 || h.evals[0] != LeaveGameScript || !strings.Contains(h.evals[1], "#/spiele/g1") {
+		t.Errorf("Spielsteuerung nicht verlassen bzw. falsch geöffnet: %v", h.evals)
 	}
 }
 
