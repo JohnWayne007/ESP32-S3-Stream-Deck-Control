@@ -1,0 +1,200 @@
+// Spielstart über die Studio-API („API-Modus“) – plattformunabhängig, damit testbar.
+//
+// Ablauf:
+//  1. ScoreIn muss mit Fernsteuer-Port laufen (nur der kann ein Spiel öffnen). Läuft ScoreIn ohne
+//     Port, wird es einmal neu gestartet; läuft es schon mit Port, gibt es keinen Neustart.
+//  2. Studio-API: Spiel lesen; stimmt die Halbzeitdauer nicht, wird sie gesetzt. Ist das Spiel gerade
+//     in der Spielsteuerung offen, wird diese vorher verlassen (sonst lehnt die API Änderungen ab).
+//  3. Spielsteuerung öffnen (Fernsteuer-Port), prüfen über die API (activeGameId).
+//  4. Black-Out der ScoreIn-Ausgaben und „Schwarz“ der LED-Wand ausschalten, Hotkey auslösen.
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// ScoreInHost: was der Spielstart vom PC braucht (Windows: Prozesse + CDP, Tests: Attrappe)
+type ScoreInHost interface {
+	CDPAvailable() bool
+	Running() bool
+	StartFresh() error               // ScoreIn (neu) mit Fernsteuer-Port starten
+	WaitReady(d time.Duration) error // bis ScoreIn bereit ist
+	Eval(js string, d time.Duration) (json.RawMessage, error)
+	Sleep(d time.Duration)
+	Note(msg string) // Zwischenstand (Sprechblase/Protokoll)
+}
+
+// LEDUnblack: „Schwarz“ der LED-Wand aus (nil = nicht verfügbar)
+type LEDUnblack func(addr string) (changed bool, err error)
+
+func novaUnblack(addr string) (bool, error) {
+	n, err := NewNovastar(addr)
+	if err != nil {
+		return false, err
+	}
+	return n.Unblack()
+}
+
+// afterOpen: Black-Out (ScoreIn, LED-Wand) aus; liefert Zusatztexte für die Meldung
+func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
+	var extra []string
+	if c.ClearBlackout {
+		raw, err := h.Eval(BlackoutOffScript, 10*time.Second)
+		var r BlackoutResult
+		if err == nil {
+			json.Unmarshal(raw, &r)
+		}
+		switch {
+		case err != nil:
+			extra = append(extra, "Black-Out der Ausgaben nicht prüfbar ("+err.Error()+")")
+		case !r.OK:
+			extra = append(extra, "Black-Out der Ausgaben nicht prüfbar (ScoreIn-Version?)")
+		case r.Cleared == 1:
+			extra = append(extra, "Black-Out einer Ausgabe ausgeschaltet")
+		case r.Cleared > 1:
+			extra = append(extra, fmt.Sprintf("Black-Out von %d Ausgaben ausgeschaltet", r.Cleared))
+		}
+	}
+	if c.LedUnblack && strings.TrimSpace(c.NovaURL) != "" && led != nil {
+		changed, err := led(c.NovaURL)
+		switch {
+		case err != nil && strings.Contains(err.Error(), "nicht erreichbar"):
+			// z. B. zu Hause: VX400 nicht im Netz – kein Fehler für den Spielstart
+		case err != nil:
+			extra = append(extra, "LED-Wand: "+err.Error())
+		case changed:
+			extra = append(extra, "LED-Wand wieder hell (Schwarz aus)")
+		}
+	}
+	return extra
+}
+
+func waitAPI(api *StudioAPI, h ScoreInHost, d time.Duration) (APIStatus, error) {
+	end := time.Now().Add(d)
+	for {
+		st, err := api.Status()
+		if err == nil || !errors.Is(err, ErrAPIUnreachable) || time.Now().After(end) {
+			return st, err
+		}
+		h.Sleep(time.Second)
+	}
+}
+
+// RunAPIStart führt den Spielstart im API-Modus aus. ok = Spiel offen und Spielzeit stimmt.
+func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string, ok bool) {
+	if c.GameID == "" {
+		return "Kein ScoreIn-Spiel ausgewählt – in den Helper-Einstellungen unter „ScoreIn-Steuerung“ ein Spiel wählen.", false
+	}
+	if strings.TrimSpace(c.APIKey) == "" {
+		return "Kein API-Schlüssel eingetragen – Helper-Einstellungen → „ScoreIn-Steuerung“.", false
+	}
+	api := NewStudioAPI(c.APIURL, c.APIKey)
+
+	// 1. Fernsteuer-Port (zum Öffnen des Spiels)
+	started := false
+	if !h.CDPAvailable() {
+		if h.Running() {
+			h.Note("ScoreIn läuft ohne Fernsteuer-Port – wird einmal neu gestartet …")
+		}
+		if err := h.StartFresh(); err != nil {
+			return err.Error(), false
+		}
+		started = true
+		if err := h.WaitReady(90 * time.Second); err != nil {
+			return err.Error(), false
+		}
+	}
+	wait := 3 * time.Second
+	if started {
+		wait = 60 * time.Second
+	}
+	st, err := waitAPI(api, h, wait)
+	if err != nil {
+		return err.Error(), false
+	}
+	if !st.Has("write") {
+		return "Der API-Schlüssel darf keine Daten ändern (Recht „write“ fehlt) – in ScoreIn einen Schlüssel mit „write“ und „control“ anlegen.", false
+	}
+
+	// 2. Spiel und Spielzeit
+	g, err := api.Game(c.GameID)
+	var ae *APIError
+	if errors.As(err, &ae) && ae.Status == 404 {
+		return fmt.Sprintf("Das Spiel „%s“ gibt es in ScoreIn nicht mehr – in den Einstellungen ein anderes wählen.", c.GameText()), false
+	}
+	if err != nil {
+		return "Spiel lesen: " + err.Error(), false
+	}
+	if g.Status == "finished" {
+		return fmt.Sprintf("„%s“ ist schon beendet – in den Einstellungen ein anderes Spiel wählen.", c.GameText()), false
+	}
+	want := fmt.Sprint(half)
+	if g.HalfMinutes() != want {
+		if g.IsOpen {
+			h.Eval(LeaveGameScript, 5*time.Second)
+			for i := 0; i < 20 && g.IsOpen; i++ {
+				h.Sleep(500 * time.Millisecond)
+				if x, e := api.Game(c.GameID); e == nil {
+					g = x
+				}
+			}
+			if g.IsOpen {
+				return "Das Spiel ist in der Spielsteuerung offen und lässt sich nicht ändern – in ScoreIn die Spielsteuerung verlassen und erneut versuchen.", false
+			}
+		}
+		ng, err := api.SetHalfMinutes(g, half)
+		if err != nil {
+			return "Spielzeit setzen: " + err.Error(), false
+		}
+		g = ng
+	}
+
+	// 3. Spielsteuerung öffnen
+	if _, err := h.Eval(OpenGameScript(g.ID), 10*time.Second); err != nil {
+		return "Spiel öffnen: " + err.Error(), false
+	}
+	opened := false
+	for i := 0; i < 20; i++ {
+		if s, e := api.Status(); e == nil && s.Active() == g.ID {
+			opened = true
+			break
+		}
+		h.Sleep(500 * time.Millisecond)
+	}
+
+	// 4. Black-Out aus, Hotkey
+	extra := afterOpen(h, c, led)
+	if c.HotkeyID != "" {
+		if !st.Has("control") {
+			extra = append(extra, "Hotkey nicht ausgelöst: dem API-Schlüssel fehlt das Recht „control“")
+		} else {
+			h.Sleep(1500 * time.Millisecond) // Spielsteuerung fertig aufbauen lassen
+			if err := api.TriggerHotkey(c.HotkeyID); err != nil {
+				extra = append(extra, "Hotkey „"+c.HotkeyName+"“: "+err.Error())
+			} else {
+				extra = append(extra, "Hotkey „"+c.HotkeyName+"“ ausgelöst")
+			}
+		}
+	}
+	label := c.GameText()
+	half2 := g.HalfMinutes()
+	msg = fmt.Sprintf("%s geöffnet, Spielzeit 2 × %s Min.", label, half2)
+	ok = half2 == want && opened
+	if half2 != want {
+		msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", label, half2, half)
+	}
+	if !opened {
+		msg = fmt.Sprintf("%s: Spielzeit 2 × %s Min. gesetzt, aber ScoreIn meldet das Spiel nicht als geöffnet", label, half2)
+	}
+	if !started {
+		msg += " (ohne Neustart)"
+	}
+	if len(extra) > 0 {
+		msg += " · " + strings.Join(extra, " · ")
+	}
+	return msg, ok
+}

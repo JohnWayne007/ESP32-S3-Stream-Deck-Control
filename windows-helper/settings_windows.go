@@ -17,13 +17,14 @@ const (
 	idAllowAll = 103
 	idFromFile = 104
 	idOutput   = 105
+	idScoreIn  = 106
 )
 
 var (
 	settingsHwnd                                                             uintptr
 	setClassDone                                                             bool
 	edKey, edPort, edStep, edAllowed, edEsp, chkAll, stStatus, btnEsp, cbOut uintptr
-	edHome, edAway                                                           uintptr
+	stScoreIn                                                                uintptr
 	outChoices                                                               []AudioDevice // Einträge der Auswahlliste (Index 0 = keine Vorgabe)
 	uiFont                                                                   uintptr
 	espRes                                                                   struct {
@@ -74,7 +75,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 520, 560
+	const cw, ch = 520, 580
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -129,13 +130,12 @@ func showSettings(hint string) {
 	yy += 42
 	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
 	yy += 12
-	label("ScoreIn-Spiel", lx, yy+4, 140, 20)
-	edHome = edit(c.GameHome, ex, yy, 150, 0)
-	label("gegen", ex+158, yy+4, 40, 20)
-	edAway = edit(c.GameAway, ex+200, yy, 144, 0)
+	label("ScoreIn-Steuerung", lx, yy+4, 140, 20)
+	stScoreIn = label(scoreInSummary(c), ex, yy+4, 200, 40)
+	button("Einstellen …", 384, yy-2, 120, idScoreIn, 0)
 	yy += 28
-	label("Dieses Spiel öffnet „ScoreIn → ScoreIn mit Spiel starten“ (Mannschaftsnamen wie in ScoreIn).", ex, yy, 344, 36)
-	yy += 42
+	label("Art (Fernsteuer-Port / Studio-API), API-Schlüssel, Spiel, Hotkey und Black-Out – öffnet sich im Browser.", ex, yy+14, 344, 36)
+	yy += 56
 	status := hint
 	if status == "" {
 		status = fmt.Sprintf("Einstellungsdatei: %s", cfgPath)
@@ -211,8 +211,6 @@ func readForm() (Config, error) {
 	c.Allowed = SplitIPs(windowText(edAllowed))
 	c.AllowAll = sendMsg(chkAll, BM_GETCHECK, 0, 0) == 1
 	c.EspAddr = strings.TrimSpace(windowText(edEsp))
-	c.GameHome = strings.TrimSpace(windowText(edHome))
-	c.GameAway = strings.TrimSpace(windowText(edAway))
 	if i := int(sendMsg(cbOut, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(outChoices) {
 		c.OutID, c.OutName = outChoices[i].ID, outChoices[i].Name
 	}
@@ -233,7 +231,7 @@ func saveSettings() {
 	if out == "" {
 		out = "keine Vorgabe"
 	}
-	logf("Einstellungen gespeichert: Port %d, Schrittweite %d, erlaubt: %s, Ausgabe: %s, Spiel: %s gegen %s", c.Port, c.Step, allowedText(c), out, c.GameHome, c.GameAway)
+	logf("Einstellungen gespeichert: Port %d, Schrittweite %d, erlaubt: %s, Ausgabe: %s, Spiel: %s", c.Port, c.Step, allowedText(c), out, c.GameText())
 	old := srv.Config()
 	if old.Port != c.Port {
 		portBusy = false
@@ -309,6 +307,8 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			fetchEsp()
 		case idFromFile:
 			importFromFile(settingsHwnd)
+		case idScoreIn:
+			openScoreInSettings()
 		}
 		return 0
 	case wmEspResult:
@@ -325,4 +325,12 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 func fontHeight() uintptr {
 	h := int32(-scale(12)) // 9 pt
 	return uintptr(uint32(h))
+}
+
+func scoreInSummary(c Config) string {
+	how := "Fernsteuer-Port"
+	if c.APIMode() {
+		how = "Studio-API"
+	}
+	return how + " · " + c.GameText()
 }

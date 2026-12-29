@@ -14,7 +14,6 @@ import (
 	"unsafe"
 )
 
-const appVersion = "2.0.1"
 const appTitle = "Stream-Deck-Helper"
 
 const (
@@ -419,10 +418,39 @@ func showMenu() {
 }
 
 const (
-	cmdSIQuit  = 300
-	cmdSIStart = 301
-	cmdSIGame  = 310 // + Halbzeitminuten
+	cmdSIQuit     = 300
+	cmdSIStart    = 301
+	cmdSISettings = 302
+	cmdSIGame     = 310 // + Halbzeitminuten
 )
+
+var settingsWeb = &SettingsWeb{
+	Get: func() Config { return srv.Config() },
+	Save: func(c Config) error {
+		if err := SaveConfig(c); err != nil {
+			return err
+		}
+		srv.Apply(c)
+		refreshState()
+		if settingsHwnd != 0 && stScoreIn != 0 {
+			setText(stScoreIn, scoreInSummary(c))
+		}
+		return nil
+	},
+	CDPGames: cdpGames,
+	LED:      ledStatus,
+	Log:      logf,
+}
+
+// openScoreInSettings öffnet die Seite „ScoreIn-Steuerung“ im Browser
+func openScoreInSettings() {
+	u, err := settingsWeb.URL()
+	if err != nil {
+		msgBox(trayHwnd, "Einstellungsseite konnte nicht gestartet werden:\n"+err.Error(), appTitle, MB_ICONERROR)
+		return
+	}
+	shellExecute(trayHwnd, "open", u, "", SW_SHOWNORMAL)
+}
 
 var gameHalves = []int{15, 20, 25, 30}
 
@@ -435,9 +463,15 @@ func addScoreInMenu(m uintptr) {
 	for _, h := range gameHalves {
 		addItem(games, MF_STRING, cmdSIGame+h, fmt.Sprintf("2 × %d Min.", h))
 	}
-	pAppendMenuW.Call(sub, MF_POPUP, games, uintptr(unsafe.Pointer(u16(fmt.Sprintf("ScoreIn mit Spiel „%s gegen %s“ starten", c.GameHome, c.GameAway)))))
+	how := "Fernsteuer-Port"
+	if c.APIMode() {
+		how = "Studio-API"
+	}
+	pAppendMenuW.Call(sub, MF_POPUP, games, uintptr(unsafe.Pointer(u16(fmt.Sprintf("ScoreIn mit Spiel „%s“ starten (%s)", c.GameText(), how)))))
 	addItem(sub, MF_STRING, cmdSIStart, "ScoreIn starten (fernsteuerbar, ohne Spiel)")
 	addItem(sub, MF_STRING, cmdSIQuit, "ScoreIn beenden")
+	addItem(sub, MF_SEPARATOR, 0, "")
+	addItem(sub, MF_STRING, cmdSISettings, "ScoreIn-Steuerung einstellen …")
 	pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16("ScoreIn"))))
 }
 
@@ -447,6 +481,8 @@ func scoreInMenuCommand(cmd int) bool {
 		if err := scorein.quit(true); err != nil {
 			balloonKind("ScoreIn", err.Error(), NIIF_WARNING)
 		}
+	case cmd == cmdSISettings:
+		openScoreInSettings()
 	case cmd == cmdSIStart:
 		go func() {
 			if err := freshStart(srv.Config()); err != nil {

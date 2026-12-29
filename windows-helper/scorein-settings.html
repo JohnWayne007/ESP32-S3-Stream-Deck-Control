@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream-Deck-Helper – ScoreIn-Steuerung</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#1d2330; --muted:#5f6b7a; --line:#dde1e7; --acc:#e8590c; --acc2:#fff1e8; --ok:#1e7d36; --bad:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#1d2330; color:#fff; padding:14px 22px; }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  header p { margin:2px 0 0; color:#b9c1cc; font-size:13px; }
+  main { max-width:860px; margin:18px auto 80px; padding:0 16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .hint { color:var(--muted); font-size:13px; margin:4px 0 0; }
+  label.row { display:flex; gap:12px; align-items:center; margin:8px 0; }
+  label.row > span { width:150px; flex:none; color:var(--muted); }
+  input[type=text], input[type=password], select { flex:1; min-width:0; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .mode { border:2px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; display:block; }
+  .mode input { margin-right:6px; }
+  .mode.sel { border-color:var(--acc); background:var(--acc2); }
+  .mode small { display:block; color:var(--muted); margin-top:3px; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  .msg { margin-top:8px; font-size:13px; }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); white-space:pre-line; }
+  .dnd { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .pool, .drop { border:1px solid var(--line); border-radius:8px; min-height:150px; padding:8px; background:#fafbfc; }
+  .pool { max-height:320px; overflow:auto; }
+  .drop { border:2px dashed #c4cad3; display:flex; flex-direction:column; justify-content:center; align-items:stretch; }
+  .drop.over { border-color:var(--acc); background:var(--acc2); }
+  .drop .empty { color:var(--muted); text-align:center; font-size:13px; }
+  .chip { background:#fff; border:1px solid var(--line); border-radius:7px; padding:7px 10px; margin:5px 0; cursor:grab; user-select:none; }
+  .chip:hover { border-color:#aab3bf; }
+  .chip.dragging { opacity:.4; }
+  .chip b { font-weight:600; }
+  .chip small { display:block; color:var(--muted); font-size:12px; }
+  .chip.chosen { border-color:var(--acc); box-shadow:0 0 0 2px var(--acc2); cursor:default; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .colhead { font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .off { opacity:.45; pointer-events:none; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px; }
+  .bar .in { max-width:860px; margin:0 auto; display:flex; gap:12px; align-items:center; }
+  .bar .msg { margin:0; flex:1; }
+  details summary { cursor:pointer; color:var(--muted); font-size:13px; margin-top:8px; }
+  .check { display:flex; gap:8px; align-items:flex-start; margin:8px 0; }
+  .check input { margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ScoreIn-Steuerung</h1>
+  <p>Stream-Deck-Helper <span id="ver"></span> · gilt für „ScoreIn mit Spiel starten“ (Stream Deck, Tablet-App, Helper-Menü)</p>
+</header>
+<main>
+  <section>
+    <h2>Art der Steuerung</h2>
+    <div class="modes">
+      <label class="mode" id="m-cdp"><input type="radio" name="mode" value="cdp">Fernsteuer-Port (bisher)
+        <small>ScoreIn wird für jeden Spielstart neu gestartet. Geht mit jeder ScoreIn-Version.</small></label>
+      <label class="mode" id="m-api"><input type="radio" name="mode" value="api">Studio-API
+        <small>Ab ScoreIn 3.1 mit Add-on „Studio-API“. Kein Neustart, wenn ScoreIn schon fernsteuerbar läuft; Hotkey nach dem Start.</small></label>
+    </div>
+  </section>
+
+  <section id="s-api">
+    <h2>Studio-API</h2>
+    <label class="row"><span>Adresse</span><input type="text" id="apiUrl" placeholder="http://127.0.0.1:7710"></label>
+    <label class="row"><span>API-Schlüssel</span><input type="password" id="apiKey" autocomplete="off" spellcheck="false"></label>
+    <p class="hint" id="keyHint"></p>
+    <p class="hint">Den Schlüssel legen Sie in ScoreIn unter Einstellungen → Studio-API an, mit den Rechten <b>read</b>, <b>write</b> und <b>control</b>. Er wird verschlüsselt gespeichert (nur unter diesem Windows-Benutzer lesbar) und hier nie wieder angezeigt.</p>
+    <label class="check" id="clearKeyRow"><input type="checkbox" id="clearKey"><span>Gespeicherten Schlüssel löschen</span></label>
+  </section>
+
+  <section>
+    <h2>ScoreIn-Spiel</h2>
+    <div style="display:flex;gap:10px;align-items:center">
+      <select id="game"><option value="">– erst „Verbindung prüfen und laden“ –</option></select>
+      <button id="load">Verbindung prüfen und laden</button>
+    </div>
+    <div class="msg" id="loadMsg"></div>
+    <p class="hint">Dieses Spiel öffnet „ScoreIn mit Spiel starten“; die gewählte Spielzeit (2 × 15/20/25/30) wird dort eingetragen.</p>
+    <details id="manual"><summary>Ohne Liste: Spiel über die Mannschaftsnamen suchen (nur Fernsteuer-Port)</summary>
+      <label class="row"><span>Heim</span><input type="text" id="home"></label>
+      <label class="row"><span>Gast</span><input type="text" id="away"></label>
+      <p class="hint">Gilt nur, wenn oben kein Spiel gewählt ist.</p>
+    </details>
+  </section>
+
+  <section id="s-hotkey">
+    <h2>Nach dem Spielstart anzeigen (Hotkey)</h2>
+    <p class="hint" style="margin:0 0 10px">Einen Hotkey von links nach rechts ziehen. Er wird ausgelöst, sobald das Spiel in ScoreIn geöffnet ist – z. B. das Template für die Begrüßung. Doppelklick geht auch.</p>
+    <div class="dnd">
+      <div><div class="colhead">Hotkeys in ScoreIn</div><div class="pool" id="pool"><div class="hint">Liste erscheint nach „Verbindung prüfen und laden“.</div></div></div>
+      <div><div class="colhead">Wird nach dem Spielstart ausgelöst</div><div class="drop" id="drop"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Black-Out beim Spielstart ausschalten</h2>
+    <label class="check"><input type="checkbox" id="clearBlackout"><span>ScoreIn-Ausgaben: ein eingeschaltetes Black-Out aufheben</span></label>
+    <label class="check"><input type="checkbox" id="ledUnblack"><span>LED-Wand (Novastar VX400): „Schwarz“ ausschalten, falls an</span></label>
+    <label class="row"><span>Adresse VX400</span><input type="text" id="novaUrl" placeholder="http://10.20.10.76:19999"><button id="ledTest">Prüfen</button></label>
+    <div class="msg" id="ledMsg"></div>
+    <p class="hint">Ist der VX400 nicht erreichbar (z. B. außerhalb der Halle), startet das Spiel trotzdem ohne Meldung.</p>
+  </section>
+</main>
+<div class="bar"><div class="in"><div class="msg" id="saveMsg"></div><button class="primary" id="save">Speichern</button></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const base = location.pathname.replace(/\/?$/, '/');
+let state = {}, games = [], hotkeys = [], chosen = null;
+
+async function post(path, body) {
+  const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+function mode() { return (document.querySelector('input[name=mode]:checked') || {}).value || 'cdp'; }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function fmtDate(s) { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+
+function showMode() {
+  const m = mode();
+  $('m-cdp').classList.toggle('sel', m === 'cdp');
+  $('m-api').classList.toggle('sel', m === 'api');
+  $('s-api').classList.toggle('off', m !== 'api');
+  $('s-hotkey').classList.toggle('off', m !== 'api');
+}
+
+function fillGames(list, keepId, keepLabel) {
+  games = list;
+  const sel = $('game');
+  sel.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = ''; none.textContent = list.length ? '– Spiel wählen –' : '– keine offenen Spiele –';
+  sel.appendChild(none);
+  let found = false;
+  for (const g of list) {
+    const o = document.createElement('option');
+    o.value = g.id;
+    o.textContent = `${g.label}  ·  ${fmtDate(g.scheduledAt)}${g.half ? '  ·  2 × ' + g.half + ' Min.' : ''}${g.status === 'live' ? '  ·  läuft' : ''}`;
+    if (g.id === keepId) { o.selected = true; found = true; }
+    sel.appendChild(o);
+  }
+  if (keepId && !found) {
+    const o = document.createElement('option');
+    o.value = keepId; o.textContent = (keepLabel || keepId) + (list.length ? '  (nicht mehr in der Liste)' : ''); o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+function chip(h, inDrop) {
+  const d = document.createElement('div');
+  d.className = 'chip' + (inDrop ? ' chosen' : '');
+  d.dataset.id = h.id;
+  const sub = [h.keys ? 'Taste ' + h.keys : '', (h.processes || []).length ? 'Prozesse: ' + h.processes.join(', ') : ''].filter(Boolean).join(' · ');
+  d.innerHTML = `<div><b>${esc(h.name)}</b>${sub ? '<small>' + esc(sub) + '</small>' : ''}</div>`;
+  if (inDrop) {
+    const x = document.createElement('button');
+    x.textContent = 'Entfernen'; x.onclick = () => { chosen = null; drawHotkeys(); };
+    d.appendChild(x);
+  } else {
+    d.draggable = true;
+    d.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', h.id); e.dataTransfer.effectAllowed = 'copy'; d.classList.add('dragging'); });
+    d.addEventListener('dragend', () => d.classList.remove('dragging'));
+    d.addEventListener('dblclick', () => { chosen = h; drawHotkeys(); });
+  }
+  return d;
+}
+
+function drawHotkeys() {
+  const pool = $('pool'), drop = $('drop');
+  if (hotkeys.length) {
+    pool.innerHTML = '';
+    for (const h of hotkeys) if (!chosen || h.id !== chosen.id) pool.appendChild(chip(h, false));
+    if (!pool.children.length) pool.innerHTML = '<div class="hint">Keine weiteren Hotkeys.</div>';
+  }
+  drop.innerHTML = '';
+  if (chosen) drop.appendChild(chip(chosen, true));
+  else drop.innerHTML = '<div class="empty">Hierher ziehen<br>(leer = kein Hotkey)</div>';
+}
+
+const drop = $('drop');
+drop.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('over');
+  const id = e.dataTransfer.getData('text/plain');
+  const h = hotkeys.find((x) => x.id === id);
+  if (h) { chosen = h; drawHotkeys(); }
+});
+
+async function load() {
+  const msg = $('loadMsg');
+  msg.className = 'msg'; msg.textContent = 'Lade …'; $('load').disabled = true;
+  try {
+    const r = await post('load', { mode: mode(), apiUrl: $('apiUrl').value, apiKey: $('apiKey').value, clearKey: $('clearKey').checked });
+    if (!r.ok) { msg.className = 'msg bad'; msg.textContent = r.error; return; }
+    const cur = $('game').value || state.gameId;
+    fillGames(r.games || [], cur, state.gameLabel);
+    if (r.source === 'api') {
+      hotkeys = r.hotkeys || [];
+      if (chosen) chosen = hotkeys.find((h) => h.id === chosen.id) || chosen;
+      drawHotkeys();
+      const miss = ['read', 'write', 'control'].filter((x) => !(r.rights || []).includes(x));
+      msg.className = miss.length ? 'msg bad' : 'msg ok';
+      msg.textContent = `Verbunden mit ScoreIn ${r.version} · ${r.games.length} offene Spiele · ${hotkeys.length} Hotkeys`
+        + (miss.length ? `\nDem Schlüssel fehlen Rechte: ${miss.join(', ')} (für den Spielstart nötig: write, für den Hotkey: control)` : '')
+        + (r.hotkeyError ? `\nHotkeys: ${r.hotkeyError}` : '');
+    } else {
+      msg.className = 'msg ok'; msg.textContent = `${r.games.length} offene Spiele (über den Fernsteuer-Port)`;
+    }
+  } catch (e) { msg.className = 'msg bad'; msg.textContent = 'Fehler: ' + e; }
+  finally { $('load').disabled = false; }
+}
+
+async function save() {
+  const msg = $('saveMsg');
+  const sel = $('game'); const g = games.find((x) => x.id === sel.value);
+  const body = {
+    mode: mode(), apiUrl: $('apiUrl').value, apiKey: $('apiKey').value, clearKey: $('clearKey').checked,
+    gameId: sel.value, gameLabel: g ? g.label : (sel.value === state.gameId ? state.gameLabel : ''),
+    home: g ? g.home : $('home').value, away: g ? g.away : $('away').value,
+    hotkeyId: chosen ? chosen.id : '', hotkeyName: chosen ? chosen.name : '',
+    clearBlackout: $('clearBlackout').checked, ledUnblack: $('ledUnblack').checked, novaUrl: $('novaUrl').value,
+  };
+  $('save').disabled = true;
+  try {
+    const r = await post('save', body);
+    if (!r.ok) { msg.className = 'msg bad'; msg.textContent = r.error; return; }
+    state = r.state; $('apiKey').value = ''; $('clearKey').checked = false; keyHint();
+    msg.className = 'msg ok'; msg.textContent = 'Gespeichert – gilt ab dem nächsten Spielstart.';
+  } catch (e) { msg.className = 'msg bad'; msg.textContent = 'Fehler: ' + e; }
+  finally { $('save').disabled = false; }
+}
+
+async function ledTest() {
+  const msg = $('ledMsg'); msg.className = 'msg'; msg.textContent = 'Frage den VX400 …';
+  const r = await post('led', { novaUrl: $('novaUrl').value });
+  msg.className = r.ok ? 'msg ok' : 'msg bad'; msg.textContent = r.ok ? r.message : r.error;
+}
+
+function keyHint() {
+  $('keyHint').textContent = state.hasKey ? 'Ein Schlüssel ist gespeichert. Feld leer lassen, um ihn zu behalten.' : 'Noch kein Schlüssel gespeichert.';
+  $('apiKey').placeholder = state.hasKey ? '•••••••• (gespeichert)' : 'Schlüssel aus ScoreIn einfügen';
+  $('clearKeyRow').style.display = state.hasKey ? '' : 'none';
+}
+
+async function init() {
+  state = await (await fetch(base + 'state')).json();
+  $('ver').textContent = state.version;
+  for (const r of document.querySelectorAll('input[name=mode]')) { r.checked = r.value === state.mode; r.onchange = showMode; }
+  $('apiUrl').value = state.apiUrl; $('home').value = state.home; $('away').value = state.away;
+  $('clearBlackout').checked = state.clearBlackout; $('ledUnblack').checked = state.ledUnblack; $('novaUrl').value = state.novaUrl;
+  if (state.gameId) fillGames([], state.gameId, state.gameLabel); else if (state.mode === 'cdp') $('manual').open = true;
+  if (state.hotkeyId) chosen = { id: state.hotkeyId, name: state.hotkeyName, processes: [] };
+  keyHint(); showMode(); drawHotkeys();
+  $('load').onclick = load; $('save').onclick = save; $('ledTest').onclick = ledTest;
+  if (state.mode === 'api' ? state.hasKey : true) load();
+}
+init();
+</script>
+</body>
+</html>

@@ -31,6 +31,29 @@ Speicherfunktion (`studioDb.games.update`) – in der Datenbank ist das `games.g
 Einstellungen heißt (Standard „Heim“ / „Gast“); bei mehreren das zeitlich nächste.
 
 
+## ScoreIn-Steuerung: Fernsteuer-Port oder Studio-API (ab Version 2.1)
+Einstellungen → **ScoreIn-Steuerung „Einstellen …“** (oder Menü → ScoreIn → „ScoreIn-Steuerung
+einstellen …“) öffnet eine Seite im Browser (nur auf diesem PC erreichbar, Adresse mit Kennwort):
+
+- **Art der Steuerung**
+  - *Fernsteuer-Port (bisher)*: wie oben, ScoreIn wird für jeden Spielstart neu gestartet.
+  - *Studio-API* (ScoreIn ab 3.1 mit Add-on „Studio-API“): Spielzeit setzen, Spiel prüfen und Hotkey
+    auslösen über die offizielle Schnittstelle (`http://127.0.0.1:7710/api/v1`). **Kein Neustart**, wenn
+    ScoreIn schon mit Fernsteuer-Port läuft (z. B. vom letzten Spielstart oder „ScoreIn starten“).
+    Öffnen kann die API ein Spiel nicht – das macht weiterhin der Fernsteuer-Port; läuft ScoreIn
+    ohne ihn, wird es einmal neu gestartet. Ist das Spiel gerade in der Spielsteuerung offen und die
+    Spielzeit soll sich ändern, verlässt der Helper die Spielsteuerung kurz (sonst lehnt die API ab).
+- **API-Schlüssel**: in ScoreIn unter Einstellungen → Studio-API anlegen (Rechte read, write, control).
+  Wird mit Windows-DPAPI verschlüsselt in der INI gespeichert (`scorein_api_key=dpapi:…`, nur unter
+  diesem Windows-Benutzer lesbar) und nie wieder angezeigt.
+- **ScoreIn-Spiel**: Auswahlliste aller nicht beendeten Spiele (über die API bzw. über den
+  Fernsteuer-Port). Ohne Auswahl wird wie bisher nach den Mannschaftsnamen gesucht.
+- **Hotkey nach dem Spielstart** (nur Studio-API): Hotkey aus der Liste in das Feld rechts ziehen
+  (oder doppelklicken) – er wird ausgelöst, sobald das Spiel offen ist, z. B. das Begrüßungs-Template.
+- **Black-Out beim Spielstart ausschalten** (beide Arten): Black-Out der ScoreIn-Ausgaben aufheben
+  und „Schwarz“ (FTB) der LED-Wand am Novastar VX400 ausschalten, falls an. Ist der VX400 nicht
+  erreichbar, startet das Spiel ohne Meldung.
+
 Dieselben Funktionen gibt es per HTTP (Schlüssel und erlaubte Geräte wie bei der Lautstärke):
 `/scorein/start?min=20`, `/scorein/quit`, `/scorein/status`.
 
@@ -55,8 +78,18 @@ allow_all=0                   ; 1 = alle im Netz (nur der Schlüssel schützt)
 esp=192.168.178.61            ; für „Vom ESP importieren“
 output=Lautsprecher (Realtek(R) Audio)   ; bevorzugte Ausgabe (leer = keine Vorgabe)
 output_id={0.0.0.00000000}.{…}           ; Windows-Geräte-ID dazu
-game_home=Heim                ; Spiel für „ScoreIn mit Spiel starten“
+game_home=Heim                ; Spiel für „ScoreIn mit Spiel starten“ (wenn kein Spiel gewählt)
 game_away=Gast
+game_id=                      ; gewähltes Spiel (Seite „ScoreIn-Steuerung“)
+game_label=
+scorein_mode=cdp              ; cdp = Fernsteuer-Port, api = Studio-API
+scorein_api_url=http://127.0.0.1:7710
+scorein_api_key=dpapi:…       ; verschlüsselt, nur im Programm eintragen
+start_hotkey_id=              ; Hotkey nach dem Spielstart (Studio-API)
+start_hotkey=
+clear_blackout=1              ; Black-Out der ScoreIn-Ausgaben aufheben
+led_unblack=1                 ; „Schwarz“ der LED-Wand ausschalten
+novastar=http://10.20.10.76:19999
 scorein_path=                 ; leer = automatisch (C:\Program Files\ScoreIn Studio\ScoreIn Studio.exe)
 scorein_port=9222             ; Fernsteuer-Port von ScoreIn (nur 127.0.0.1)
 ```

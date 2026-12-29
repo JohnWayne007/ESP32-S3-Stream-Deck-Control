@@ -27,12 +27,34 @@ type Config struct {
 	// ScoreIn-Steuerung
 	ScoreInPath string // leer = automatisch suchen
 	CDPPort     int    // Fernsteuer-Port von ScoreIn (nur 127.0.0.1)
-	GameHome    string // Spiel, das „ScoreIn mit Spiel starten“ öffnet
+	GameHome    string // Spiel, das „ScoreIn mit Spiel starten“ öffnet (Mannschaftsnamen, falls keine ID gewählt)
 	GameAway    string
+	GameID      string // in den Einstellungen ausgewähltes ScoreIn-Spiel (hat Vorrang vor den Namen)
+	GameLabel   string // dessen Anzeige („Heim gegen Gast“)
+	// Studio-API (ab ScoreIn 3.1, Add-on „Studio-API“)
+	Mode          string // "cdp" = bisher (Fernsteuer-Port), "api" = Studio-API + Fernsteuer-Port zum Öffnen
+	APIURL        string // Adresse der Studio-API, Standard http://127.0.0.1:7710
+	APIKey        string // API-Schlüssel (in der INI mit Windows-DPAPI verschlüsselt)
+	HotkeyID      string // Hotkey, der nach dem Spielstart ausgelöst wird (nur API-Modus)
+	HotkeyName    string
+	ClearBlackout bool   // Black-Out der ScoreIn-Ausgaben beim Spielstart ausschalten
+	LedUnblack    bool   // „Schwarz“ der LED-Wand (Novastar VX400) beim Spielstart ausschalten
+	NovaURL       string // Adresse der Novastar-Weboberfläche
 }
 
+// GameText: Anzeige des eingestellten Spiels
+func (c Config) GameText() string {
+	if c.GameID != "" && c.GameLabel != "" {
+		return c.GameLabel
+	}
+	return c.GameHome + " gegen " + c.GameAway
+}
+
+func (c Config) APIMode() bool { return c.Mode == "api" }
+
 func DefaultConfig() Config {
-	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast"}
+	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast",
+		Mode: "cdp", APIURL: DefaultAPIURL, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999"}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -86,6 +108,32 @@ func ParseINI(r io.Reader, c *Config) error {
 			if v != "" {
 				c.GameAway = v
 			}
+		case "game_id":
+			c.GameID = v
+		case "game_label":
+			c.GameLabel = v
+		case "scorein_mode":
+			if v == "api" || v == "cdp" {
+				c.Mode = v
+			}
+		case "scorein_api_url":
+			if v != "" {
+				c.APIURL = v
+			}
+		case "scorein_api_key":
+			if s, err := unprotectSecret(v); err == nil {
+				c.APIKey = s
+			}
+		case "start_hotkey_id":
+			c.HotkeyID = v
+		case "start_hotkey":
+			c.HotkeyName = v
+		case "clear_blackout":
+			c.ClearBlackout = v == "1"
+		case "led_unblack":
+			c.LedUnblack = v == "1"
+		case "novastar":
+			c.NovaURL = v
 		}
 	}
 	return sc.Err()
@@ -231,6 +279,21 @@ func (c Config) INI() string {
 	fmt.Fprintf(&b, "game_away=%s\r\n", c.GameAway)
 	fmt.Fprintf(&b, "scorein_path=%s\r\n", c.ScoreInPath)
 	fmt.Fprintf(&b, "scorein_port=%d\r\n", c.CDPPort)
+	b.WriteString("; Ausgewähltes ScoreIn-Spiel (Einstellungen → ScoreIn-Steuerung); leer = nach Heim/Gast suchen\r\n")
+	fmt.Fprintf(&b, "game_id=%s\r\n", c.GameID)
+	fmt.Fprintf(&b, "game_label=%s\r\n", c.GameLabel)
+	b.WriteString("; Steuerung: cdp = über den Fernsteuer-Port (bisher), api = Studio-API (ScoreIn ab 3.1, Add-on)\r\n")
+	fmt.Fprintf(&b, "scorein_mode=%s\r\n", c.Mode)
+	fmt.Fprintf(&b, "scorein_api_url=%s\r\n", c.APIURL)
+	b.WriteString("; API-Schlüssel, verschlüsselt (nur unter diesem Windows-Benutzer lesbar) - im Programm eintragen\r\n")
+	fmt.Fprintf(&b, "scorein_api_key=%s\r\n", protectSecret(c.APIKey))
+	b.WriteString("; Hotkey (Template), der nach dem Spielstart ausgelöst wird (nur API-Modus)\r\n")
+	fmt.Fprintf(&b, "start_hotkey_id=%s\r\n", c.HotkeyID)
+	fmt.Fprintf(&b, "start_hotkey=%s\r\n", c.HotkeyName)
+	b.WriteString("; Beim Spielstart Black-Out ausschalten: ScoreIn-Ausgaben / LED-Wand (Novastar VX400)\r\n")
+	fmt.Fprintf(&b, "clear_blackout=%s\r\n", b01(c.ClearBlackout))
+	fmt.Fprintf(&b, "led_unblack=%s\r\n", b01(c.LedUnblack))
+	fmt.Fprintf(&b, "novastar=%s\r\n", c.NovaURL)
 	return b.String()
 }
 
@@ -247,7 +310,7 @@ func (c Config) Validate() error {
 	if c.Port < 1 || c.Port > 65535 {
 		return fmt.Errorf("Der Port muss zwischen 1 und 65535 liegen.")
 	}
-	if strings.TrimSpace(c.GameHome) == "" || strings.TrimSpace(c.GameAway) == "" {
+	if c.GameID == "" && (strings.TrimSpace(c.GameHome) == "" || strings.TrimSpace(c.GameAway) == "") {
 		return fmt.Errorf("Bitte Heim- und Gastmannschaft des ScoreIn-Spiels eintragen.")
 	}
 	if c.Step < 1 || c.Step > 50 {

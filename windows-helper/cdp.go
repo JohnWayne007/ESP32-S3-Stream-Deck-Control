@@ -298,8 +298,14 @@ func (w *wsConn) Read() ([]byte, error) {
 // über ScoreIns eigene Speicherfunktion (games.game_meta.rules.halfMinutes) und
 // öffnet die Spielseite wie der Knopf „Spiel streamen“ (#/spiele/<ID>).
 func GameScript(home, away string, halfMinutes int) string {
+	return GameScriptID("", home, away, halfMinutes)
+}
+
+// GameScriptID: wie GameScript, aber bevorzugt das in den Einstellungen ausgewählte Spiel (ID)
+func GameScriptID(id, home, away string, halfMinutes int) string {
 	h, _ := json.Marshal(home)
 	a, _ := json.Marshal(away)
+	gid, _ := json.Marshal(id)
 	return `(async () => {
   const norm = s => String(s || '').trim().toLowerCase();
   const wantH = norm(` + string(h) + `), wantA = norm(` + string(a) + `), half = ` + strconv.Itoa(halfMinutes) + `;
@@ -312,7 +318,8 @@ func GameScript(home, away string, halfMinutes int) string {
   const awayName = g => g.awayTeamName || team(g.awayTeamId).name || '?';
   const label = g => homeName(g) + ' gegen ' + awayName(g);
   const open = games.filter(g => g.status !== 'finished');
-  const hit = open.filter(g =>
+  const byId = open.filter(g => g.id === ` + string(gid) + `);
+  const hit = byId.length ? byId : open.filter(g =>
     [norm(homeName(g)), norm(team(g.homeTeamId).shortName)].includes(wantH) &&
     [norm(awayName(g)), norm(team(g.awayTeamId).shortName)].includes(wantA));
   if (!hit.length) return { ok: false, error: 'not-found', games: open.map(label).slice(0, 15) };
@@ -349,3 +356,47 @@ type GameResult struct {
 	HadLiveState bool     `json:"hadLiveState"`
 	Games        []string `json:"games"`
 }
+
+// LeaveGameScript verlässt die Spielsteuerung (ScoreIn meldet das Spiel dann als nicht mehr geöffnet,
+// erst dann lässt die Studio-API Änderungen am Spiel zu)
+const LeaveGameScript = `(() => { if (String(location.hash).startsWith('#/spiele/')) { location.hash = '#/spielstreamen'; return true; } return false; })()`
+
+// OpenGameScript öffnet die Spielsteuerung eines Spiels wie der Knopf „Spiel streamen“
+func OpenGameScript(id string) string {
+	j, _ := json.Marshal("#/spiele/" + id)
+	return `(() => { location.hash = ` + string(j) + `; return true; })()`
+}
+
+// BlackoutOffScript schaltet das Black-Out aller ScoreIn-Ausgaben aus (nur die, bei denen es an ist)
+const BlackoutOffScript = `(async () => {
+  const o = window.studioApi && window.studioApi.output;
+  if (!o || !o.visual || !o.visual.listStates) return { ok: false, error: 'unsupported' };
+  const st = await o.visual.listStates();
+  let cleared = 0;
+  for (const s of st || []) if (s && s.blackout) { await o.visual.setBlackout(s.outputId, false); cleared++; }
+  return { ok: true, cleared, total: (st || []).length };
+})()`
+
+type BlackoutResult struct {
+	OK      bool   `json:"ok"`
+	Error   string `json:"error"`
+	Cleared int    `json:"cleared"`
+	Total   int    `json:"total"`
+}
+
+// GamesScript: nicht beendete Spiele für die Auswahl in den Einstellungen (ohne Studio-API)
+const GamesScript = `(async () => {
+  const db = window.studioDb;
+  if (!db || !db.games) return [];
+  const games = await db.games.list('handball');
+  const teams = await db.teams.list('handball').catch(() => []);
+  const team = id => teams.find(t => t.id === id) || {};
+  const tn = t => (t.name || '?') + (t.teamNumber > 1 ? ' ' + t.teamNumber : '');
+  return games.filter(g => g.status !== 'finished').map(g => {
+    const home = team(g.homeTeamId).name || '?';
+    const away = g.awayTeamName || team(g.awayTeamId).name || '?';
+    const eff = g.meta && g.meta.effectiveRules ? g.meta.effectiveRules.halfMinutes : (g.meta && g.meta.rules ? g.meta.rules.halfMinutes : '');
+    return { id: g.id, home, away, label: tn(team(g.homeTeamId)) + ' gegen ' + (g.awayTeamName || (g.awayTeamId ? tn(team(g.awayTeamId)) : '?')),
+      scheduledAt: g.scheduledAt, status: g.status, half: eff ? String(eff) : '' };
+  });
+})()`

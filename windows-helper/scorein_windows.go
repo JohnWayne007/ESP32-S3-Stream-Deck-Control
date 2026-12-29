@@ -286,6 +286,60 @@ func (s *scoreIn) quit(interactive bool) error {
 
 func (s *scoreIn) StartGame(half int) error { return s.startGame(half, false) }
 
+// winHost: ScoreIn auf diesem PC für den Spielstart im API-Modus
+type winHost struct{ c Config }
+
+func (h winHost) CDPAvailable() bool { return len(scoreInPIDs()) > 0 && CDPAvailable(h.c.CDPPort) }
+func (h winHost) Running() bool      { return len(scoreInPIDs()) > 0 }
+func (h winHost) StartFresh() error  { return freshStart(h.c) }
+func (h winHost) WaitReady(d time.Duration) error {
+	return waitReady(h.c.CDPPort, d)
+}
+func (h winHost) Eval(js string, d time.Duration) (json.RawMessage, error) {
+	return CDPEvaluate(h.c.CDPPort, js, d)
+}
+func (h winHost) Sleep(d time.Duration) { time.Sleep(d) }
+func (h winHost) Note(msg string)       { balloonKind("ScoreIn", msg, NIIF_INFO); logf("ScoreIn: %s", msg) }
+
+// ledStatus: Zustand der LED-Wand für „Prüfen“ in den Einstellungen
+func ledStatus(addr string) (string, error) {
+	n, err := NewNovastar(addr)
+	if err != nil {
+		return "", err
+	}
+	ws, err := n.wall()
+	if err != nil {
+		return "", err
+	}
+	black := 0
+	for _, s := range ws {
+		if s.FTB {
+			black++
+		}
+	}
+	if black > 0 {
+		return fmt.Sprintf("VX400 erreichbar – LED-Wand ist gerade SCHWARZ (%d von %d Bildschirmen)", black, len(ws)), nil
+	}
+	return fmt.Sprintf("VX400 erreichbar – LED-Wand ist hell (%d Bildschirm%s)", len(ws), map[bool]string{true: "", false: "e"}[len(ws) == 1]), nil
+}
+
+// cdpGames: Spieleliste über den Fernsteuer-Port (Einstellungen, ohne Studio-API)
+func cdpGames() ([]GameChoice, error) {
+	c := srv.Config()
+	if len(scoreInPIDs()) == 0 || !CDPAvailable(c.CDPPort) {
+		return nil, errors.New("ScoreIn läuft nicht mit Fernsteuer-Port")
+	}
+	raw, err := CDPEvaluate(c.CDPPort, GamesScript, 15*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	var g []GameChoice
+	if err := json.Unmarshal(raw, &g); err != nil {
+		return nil, err
+	}
+	return g, nil
+}
+
 // startGame: ScoreIn (falls nötig) mit Fernsteuer-Zugang neu starten, Spielzeit setzen, Spiel öffnen
 func (s *scoreIn) startGame(half int, interactive bool) error {
 	c := srv.Config()
@@ -293,6 +347,11 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 		return err
 	}
 	go func() {
+		if c.APIMode() {
+			msg, ok := RunAPIStart(winHost{c}, c, half, novaUnblack)
+			s.finish(ok, msg)
+			return
+		}
 		if err := freshStart(c); err != nil {
 			s.finish(false, err.Error())
 			return
@@ -301,7 +360,7 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 			s.finish(false, err.Error())
 			return
 		}
-		raw, err := CDPEvaluate(c.CDPPort, GameScript(c.GameHome, c.GameAway, half), 20*time.Second)
+		raw, err := CDPEvaluate(c.CDPPort, GameScriptID(c.GameID, c.GameHome, c.GameAway, half), 20*time.Second)
 		if err != nil {
 			s.finish(false, "Spiel starten fehlgeschlagen: "+err.Error())
 			return
@@ -315,9 +374,13 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 			if !okHalf {
 				msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", r.Label, r.Half, half)
 			}
+			time.Sleep(2 * time.Second) // Spielsteuerung und Ausgaben fertig laden lassen
+			if extra := afterOpen(winHost{c}, c, novaUnblack); len(extra) > 0 {
+				msg += " · " + strings.Join(extra, " · ")
+			}
 			s.finish(okHalf, msg)
 		case r.Error == "not-found":
-			msg := fmt.Sprintf("Kein offenes Spiel „%s gegen %s“ gefunden.", c.GameHome, c.GameAway)
+			msg := fmt.Sprintf("Kein offenes Spiel „%s“ gefunden.", c.GameText())
 			if len(r.Games) > 0 {
 				msg += " Offene Spiele: " + strings.Join(r.Games, "; ")
 			}
@@ -341,7 +404,7 @@ func (s *scoreIn) Status() string {
 		"running": running, "remote": remote, "busy": s.state,
 		"processes": len(pids), "windows": windows,
 		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
-		"game": c.GameHome + " gegen " + c.GameAway,
+		"game": c.GameText(), "mode": c.Mode,
 	})
 	return string(b)
 }
