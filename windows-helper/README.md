@@ -32,8 +32,8 @@ Einstellungen heißt (Standard „Heim“ / „Gast“); bei mehreren das zeitli
 
 
 ## ScoreIn-Steuerung: Fernsteuer-Port oder Studio-API (ab Version 2.1)
-Einstellungen → **ScoreIn-Steuerung „Einstellen …“** (oder Menü → ScoreIn → „ScoreIn-Steuerung
-einstellen …“) öffnet eine Seite im Browser (nur auf diesem PC erreichbar, Adresse mit Kennwort):
+Im Einstellungsfenster rechts, Bereich **ScoreIn-Steuerung** (ab 2.2; in 2.1 war es eine Seite im
+Browser). „Spiele und Hotkeys laden“ füllt die Auswahllisten aus ScoreIn:
 
 - **Art der Steuerung**
   - *Fernsteuer-Port (bisher)*: wie oben, ScoreIn wird für jeden Spielstart neu gestartet.
@@ -48,8 +48,8 @@ einstellen …“) öffnet eine Seite im Browser (nur auf diesem PC erreichbar, 
   diesem Windows-Benutzer lesbar) und nie wieder angezeigt.
 - **ScoreIn-Spiel**: Auswahlliste aller nicht beendeten Spiele (über die API bzw. über den
   Fernsteuer-Port). Ohne Auswahl wird wie bisher nach den Mannschaftsnamen gesucht.
-- **Hotkey nach dem Spielstart** (nur Studio-API): Hotkey aus der Liste in das Feld rechts ziehen
-  (oder doppelklicken) – er wird ausgelöst, sobald das Spiel offen ist, z. B. das Begrüßungs-Template.
+- **Hotkey nach dem Spielstart** (nur Studio-API): Auswahlliste („– kein Hotkey –“ = keiner) – er wird
+  ausgelöst, sobald das Spiel offen ist, z. B. das Begrüßungs-Template.
 - **Black-Out beim Spielstart ausschalten** (beide Arten): Black-Out der ScoreIn-Ausgaben aufheben
   und „Schwarz“ (FTB) der LED-Wand am Novastar VX400 ausschalten, falls an. Ist der VX400 nicht
   erreichbar, startet das Spiel ohne Meldung.

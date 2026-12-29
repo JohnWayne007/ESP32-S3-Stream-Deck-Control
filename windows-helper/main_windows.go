@@ -425,33 +425,8 @@ const (
 	cmdSIGame     = 310 // + Halbzeitminuten
 )
 
-var settingsWeb = &SettingsWeb{
-	Get: func() Config { return srv.Config() },
-	Save: func(c Config) error {
-		if err := SaveConfig(c); err != nil {
-			return err
-		}
-		srv.Apply(c)
-		refreshState()
-		if settingsHwnd != 0 && stScoreIn != 0 {
-			setText(stScoreIn, scoreInSummary(c))
-		}
-		return nil
-	},
-	CDPGames: cdpGames,
-	LED:      ledStatus,
-	Log:      logf,
-}
-
-// openScoreInSettings öffnet die Seite „ScoreIn-Steuerung“ im Browser
-func openScoreInSettings() {
-	u, err := settingsWeb.URL()
-	if err != nil {
-		msgBox(trayHwnd, "Einstellungsseite konnte nicht gestartet werden:\n"+err.Error(), appTitle, MB_ICONERROR)
-		return
-	}
-	shellExecute(trayHwnd, "open", u, "", SW_SHOWNORMAL)
-}
+// openScoreInSettings: ScoreIn-Steuerung steht im Einstellungsfenster (rechte Spalte)
+func openScoreInSettings() { showSettings("") }
 
 var gameHalves = []int{15, 20, 25, 30}
 

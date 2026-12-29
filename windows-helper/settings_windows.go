@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -17,15 +18,37 @@ const (
 	idAllowAll = 103
 	idFromFile = 104
 	idOutput   = 105
-	idScoreIn  = 106
 	idSteps    = 107
+	idLoadSI   = 108
+	idModeCDP  = 109
+	idModeAPI  = 110
+	idGame     = 111
+	idHotkey   = 112
 )
+
+const wmScoreInLists = WM_APP + 21
+
+// Bereich „ScoreIn-Steuerung“ (rechte Spalte)
+var (
+	rbCDP, rbAPI, edAPIURL, edAPIKey, cbGame, cbHotkey, chkBlack, chkLED, edNova, stSI, btnLoadSI uintptr
+	gameChoices                                                                                   []GameChoice
+	hotkeyChoices                                                                                 []hotkeyItem
+	siRes                                                                                         struct {
+		games   []GameChoice
+		hotkeys []hotkeyItem
+		msg     string
+		err     error
+	}
+)
+
+type hotkeyItem struct {
+	ID, Name string
+}
 
 var (
 	settingsHwnd                                                             uintptr
 	setClassDone                                                             bool
 	edKey, edPort, edStep, edAllowed, edEsp, chkAll, stStatus, btnEsp, cbOut uintptr
-	stScoreIn                                                                uintptr
 	outChoices                                                               []AudioDevice // Einträge der Auswahlliste (Index 0 = keine Vorgabe)
 	uiFont                                                                   uintptr
 	espRes                                                                   struct {
@@ -76,7 +99,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 520, 600
+	const cw, ch = 960, 560
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -129,23 +152,15 @@ func showSettings(hint string) {
 	yy += 30
 	label("Stellt jemand in Windows ein anderes Ausgabegerät ein, schaltet der Helper nach spätestens 2 Sekunden zurück.", ex, yy, 344, 36)
 	yy += 42
-	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
-	yy += 12
-	label("ScoreIn-Steuerung", lx, yy+4, 140, 20)
-	stScoreIn = label(scoreInSummary(c), ex, yy+4, 200, 40)
-	button("Einstellen …", 384, yy-2, 120, idScoreIn, 0)
-	yy += 28
-	label("Art (Fernsteuer-Port / Studio-API), API-Schlüssel, Spiel, Hotkey und Black-Out – öffnet sich im Browser.", ex, yy+14, 216, 52)
-	button("Einzelschritte …", 384, yy+4, 120, idSteps, 0)
-	yy += 70
 	status := hint
 	if status == "" {
 		status = fmt.Sprintf("Einstellungsdatei: %s", cfgPath)
 	}
 	stStatus = label(status, lx, yy, 488, 40)
+	buildScoreInColumn(c)
 	button("Aus Datei importieren …", 16, ch-44, 180, idFromFile, 0)
-	button("Speichern", 310, ch-44, 94, idSave, BS_DEFPUSHBUTTON)
-	button("Abbrechen", 410, ch-44, 94, idCancel, 0)
+	button("Speichern", cw-210, ch-44, 94, idSave, BS_DEFPUSHBUTTON)
+	button("Abbrechen", cw-110, ch-44, 94, idCancel, 0)
 
 	pShowWindow.Call(settingsHwnd, SW_SHOW)
 	pSetForegroundWindow.Call(settingsHwnd)
@@ -215,6 +230,10 @@ func readForm() (Config, error) {
 	c.EspAddr = strings.TrimSpace(windowText(edEsp))
 	if i := int(sendMsg(cbOut, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(outChoices) {
 		c.OutID, c.OutName = outChoices[i].ID, outChoices[i].Name
+	}
+	c, err := ApplyScoreIn(c, readScoreInForm())
+	if err != nil {
+		return c, err
 	}
 	return c, c.Validate()
 }
@@ -309,14 +328,19 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			fetchEsp()
 		case idFromFile:
 			importFromFile(settingsHwnd)
-		case idScoreIn:
-			openScoreInSettings()
 		case idSteps:
 			showSteps()
+		case idLoadSI:
+			loadScoreInLists()
+		case idModeCDP, idModeAPI:
+			scoreInModeChanged()
 		}
 		return 0
 	case wmEspResult:
 		espDone()
+		return 0
+	case wmScoreInLists:
+		scoreInListsDone()
 		return 0
 	case WM_CLOSE:
 		closeSettings()
@@ -337,4 +361,246 @@ func scoreInSummary(c Config) string {
 		how = "Studio-API"
 	}
 	return how + " · " + c.GameText()
+}
+
+const (
+	CB_RESETCONTENT  = 0x014B
+	BS_AUTORADIO     = 0x0009
+	WS_GROUP         = 0x00020000
+	ES_PASSWORD      = 0x0020
+	EM_SETCUEBANNER  = 0x1501
+	SS_LEFTNOWORDWRP = 0x000C
+)
+
+func comboAdd(cb uintptr, s string) { sendMsg(cb, CB_ADDSTRING, 0, uintptr(unsafe.Pointer(u16(s)))) }
+
+func gameText(g GameChoice) string {
+	s := g.Label
+	if d, err := time.Parse(time.RFC3339, g.ScheduledAt); err == nil {
+		s += "  ·  " + d.Local().Format("02.01. 15:04")
+	}
+	if g.Half != "" {
+		s += "  ·  2×" + g.Half
+	}
+	if g.Status == "live" {
+		s += "  ·  läuft"
+	}
+	return s
+}
+
+// buildScoreInColumn: rechte Spalte des Einstellungsfensters
+func buildScoreInColumn(c Config) {
+	const x0, lw, ex2, w2 = 540, 120, 664, 280
+	yy := 16
+	label("ScoreIn-Steuerung – gilt für „ScoreIn mit Spiel starten“ (Stream Deck, Tablet-App, Menü).", x0, yy, 404, 36)
+	yy += 42
+	rbCDP = ctl("BUTTON", "Fernsteuer-Port (bisher) – ScoreIn startet für jedes Spiel neu", WS_TABSTOP|WS_GROUP|BS_AUTORADIO, 0, x0, yy, 404, 22, idModeCDP)
+	yy += 26
+	rbAPI = ctl("BUTTON", "Studio-API (ScoreIn ab 3.1, Add-on) – ohne Neustart, mit Hotkey", BS_AUTORADIO, 0, x0, yy, 404, 22, idModeAPI)
+	if c.APIMode() {
+		sendMsg(rbAPI, BM_SETCHECK, 1, 0)
+	} else {
+		sendMsg(rbCDP, BM_SETCHECK, 1, 0)
+	}
+	yy += 34
+	label("API-Adresse", x0, yy+4, lw, 20)
+	edAPIURL = edit(c.APIURL, ex2, yy, w2, 0)
+	yy += 32
+	label("API-Schlüssel", x0, yy+4, lw, 20)
+	edAPIKey = edit("", ex2, yy, w2, ES_PASSWORD)
+	cue := "aus ScoreIn: Einstellungen → Studio-API"
+	if c.APIKey != "" {
+		cue = "gespeichert – leer lassen zum Behalten"
+	}
+	sendMsg(edAPIKey, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(cue))))
+	yy += 26
+	label("Rechte read, write, control. Wird verschlüsselt gespeichert.", ex2, yy, w2, 20)
+	yy += 26
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, x0, yy, 404, 2, 0)
+	yy += 12
+	label("Spiel", x0, yy+4, lw, 20)
+	cbGame = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|WS_VSCROLL, 0, ex2, yy, w2, 320, idGame)
+	yy += 32
+	label("Hotkey nach Start", x0, yy+4, lw, 20)
+	cbHotkey = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|WS_VSCROLL, 0, ex2, yy, w2, 320, idHotkey)
+	yy += 34
+	btnLoadSI = button("Spiele und Hotkeys laden", ex2, yy, 170, idLoadSI, 0)
+	button("Einzelschritte …", ex2+176, yy, 104, idSteps, 0)
+	yy += 34
+	stSI = label("", x0, yy, 404, 36)
+	yy += 40
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, x0, yy, 404, 2, 0)
+	yy += 12
+	chkBlack = ctl("BUTTON", "Beim Start Black-Out der ScoreIn-Ausgaben aufheben", WS_TABSTOP|BS_AUTOCHECKBOX, 0, x0, yy, 404, 22, 0)
+	if c.ClearBlackout {
+		sendMsg(chkBlack, BM_SETCHECK, 1, 0)
+	}
+	yy += 26
+	chkLED = ctl("BUTTON", "Beim Start „Schwarz“ der LED-Wand (Novastar VX400) ausschalten", WS_TABSTOP|BS_AUTOCHECKBOX, 0, x0, yy, 404, 22, 0)
+	if c.LedUnblack {
+		sendMsg(chkLED, BM_SETCHECK, 1, 0)
+	}
+	yy += 30
+	label("Adresse VX400", x0, yy+4, lw, 20)
+	edNova = edit(c.NovaURL, ex2, yy, w2, 0)
+
+	// gespeicherte Auswahl anzeigen, bis die Listen geladen sind
+	gameChoices, hotkeyChoices = nil, nil
+	fillScoreInCombos(c, nil, nil)
+	scoreInModeChanged()
+	if (c.APIMode() && c.APIKey != "") || (!c.APIMode() && len(scoreInPIDs()) > 0) {
+		loadScoreInLists()
+	} else {
+		setText(stSI, "„Spiele und Hotkeys laden“ holt die Auswahl aus ScoreIn.")
+	}
+}
+
+func scoreInMode() string {
+	if sendMsg(rbAPI, BM_GETCHECK, 0, 0) == 1 {
+		return "api"
+	}
+	return "cdp"
+}
+
+func scoreInModeChanged() {
+	api := scoreInMode() == "api"
+	en := uintptr(0)
+	if api {
+		en = 1
+	}
+	for _, h := range []uintptr{edAPIURL, edAPIKey, cbHotkey} {
+		pEnableWindow.Call(h, en)
+	}
+}
+
+// fillScoreInCombos füllt Spiel- und Hotkey-Auswahl; die gespeicherte Auswahl bleibt erhalten
+func fillScoreInCombos(c Config, games []GameChoice, hks []hotkeyItem) {
+	selG, selH := c.GameID, c.HotkeyID
+	if i := int(sendMsg(cbGame, CB_GETCURSEL, 0, 0)); i > 0 && i-1 < len(gameChoices) {
+		selG = gameChoices[i-1].ID
+	}
+	if i := int(sendMsg(cbHotkey, CB_GETCURSEL, 0, 0)); i > 0 && i-1 < len(hotkeyChoices) {
+		selH = hotkeyChoices[i-1].ID
+	}
+	if games == nil && c.GameID != "" {
+		games = []GameChoice{{ID: c.GameID, Label: c.GameText(), Home: c.GameHome, Away: c.GameAway}}
+	}
+	if hks == nil && c.HotkeyID != "" {
+		hks = []hotkeyItem{{ID: c.HotkeyID, Name: c.HotkeyName}}
+	}
+	found := false
+	for _, g := range games {
+		found = found || g.ID == selG
+	}
+	if selG != "" && !found && selG == c.GameID {
+		games = append(games, GameChoice{ID: c.GameID, Label: c.GameText() + "  (nicht mehr in der Liste)", Home: c.GameHome, Away: c.GameAway})
+	}
+	gameChoices, hotkeyChoices = games, hks
+	sendMsg(cbGame, CB_RESETCONTENT, 0, 0)
+	comboAdd(cbGame, map[bool]string{true: "– Spiel wählen –", false: "– nach Namen „" + c.GameHome + " gegen " + c.GameAway + "“ suchen –"}[scoreInMode() == "api"])
+	sel := 0
+	for i, g := range games {
+		comboAdd(cbGame, gameText(g))
+		if g.ID == selG {
+			sel = i + 1
+		}
+	}
+	sendMsg(cbGame, CB_SETCURSEL, uintptr(sel), 0)
+	sendMsg(cbHotkey, CB_RESETCONTENT, 0, 0)
+	comboAdd(cbHotkey, "– kein Hotkey –")
+	sel = 0
+	for i, h := range hks {
+		comboAdd(cbHotkey, h.Name)
+		if h.ID == selH {
+			sel = i + 1
+		}
+	}
+	sendMsg(cbHotkey, CB_SETCURSEL, uintptr(sel), 0)
+}
+
+// loadScoreInLists holt Spiele (und im API-Modus Hotkeys) im Hintergrund
+func loadScoreInLists() {
+	mode, url, key := scoreInMode(), strings.TrimSpace(windowText(edAPIURL)), strings.TrimSpace(windowText(edAPIKey))
+	if key == "" {
+		key = srv.Config().APIKey
+	}
+	setText(stSI, "Lade aus ScoreIn …")
+	pEnableWindow.Call(btnLoadSI, 0)
+	go func() {
+		var games []GameChoice
+		var hks []hotkeyItem
+		var msg string
+		var err error
+		if mode == "api" {
+			if key == "" {
+				err = fmt.Errorf("Bitte zuerst den API-Schlüssel eintragen.")
+			} else {
+				api := NewStudioAPI(url, key)
+				var st APIStatus
+				if st, err = api.Status(); err == nil {
+					if games, err = api.Games(); err == nil {
+						list, e := api.Hotkeys()
+						for _, h := range list {
+							hks = append(hks, hotkeyItem{ID: h.ID, Name: h.Title()})
+						}
+						msg = fmt.Sprintf("ScoreIn %s · %d offene Spiele · %d Hotkeys · Rechte: %s", st.StudioVersion, len(games), len(hks), strings.Join(st.Rights, ", "))
+						if e != nil {
+							msg += " · Hotkeys: " + e.Error()
+						}
+						var miss []string
+						for _, r := range []string{"write", "control"} {
+							if !st.Has(r) {
+								miss = append(miss, r)
+							}
+						}
+						if len(miss) > 0 {
+							msg += " – es fehlt: " + strings.Join(miss, ", ")
+						}
+					}
+				}
+			}
+		} else {
+			if games, err = cdpGames(); err == nil {
+				sortGames(games, time.Now())
+				msg = fmt.Sprintf("%d offene Spiele (über den Fernsteuer-Port)", len(games))
+			} else {
+				err = fmt.Errorf("Spieleliste nur bei laufendem ScoreIn mit Fernsteuer-Port (Menü → ScoreIn → „ScoreIn starten“).")
+			}
+		}
+		siRes.games, siRes.hotkeys, siRes.msg, siRes.err = games, hks, msg, err
+		if settingsHwnd != 0 {
+			postMsg(settingsHwnd, wmScoreInLists, 0, 0)
+		}
+	}()
+}
+
+func scoreInListsDone() {
+	pEnableWindow.Call(btnLoadSI, 1)
+	if siRes.err != nil {
+		setText(stSI, "Fehler: "+siRes.err.Error())
+		return
+	}
+	g, h := siRes.games, siRes.hotkeys
+	if g == nil {
+		g = []GameChoice{}
+	}
+	if h == nil {
+		h = []hotkeyItem{}
+	}
+	fillScoreInCombos(srv.Config(), g, h)
+	setText(stSI, siRes.msg)
+}
+
+func readScoreInForm() ScoreInForm {
+	f := ScoreInForm{Mode: scoreInMode(), APIURL: windowText(edAPIURL), APIKey: windowText(edAPIKey),
+		ClearBlackout: sendMsg(chkBlack, BM_GETCHECK, 0, 0) == 1, LedUnblack: sendMsg(chkLED, BM_GETCHECK, 0, 0) == 1,
+		NovaURL: windowText(edNova)}
+	if i := int(sendMsg(cbGame, CB_GETCURSEL, 0, 0)); i > 0 && i-1 < len(gameChoices) {
+		g := gameChoices[i-1]
+		f.GameID, f.GameLabel, f.Home, f.Away = g.ID, strings.TrimSuffix(g.Label, "  (nicht mehr in der Liste)"), g.Home, g.Away
+	}
+	if i := int(sendMsg(cbHotkey, CB_GETCURSEL, 0, 0)); i > 0 && i-1 < len(hotkeyChoices) {
+		f.HotkeyID, f.HotkeyName = hotkeyChoices[i-1].ID, hotkeyChoices[i-1].Name
+	}
+	return f
 }

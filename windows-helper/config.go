@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -392,4 +393,58 @@ func SaveConfig(c Config) error {
 		return err
 	}
 	return os.Rename(tmp, cfgPath)
+}
+
+// ScoreInForm: Angaben des Bereichs „ScoreIn-Steuerung“ im Einstellungsfenster
+type ScoreInForm struct {
+	Mode          string
+	APIURL        string
+	APIKey        string // leer = gespeicherten behalten
+	GameID        string
+	GameLabel     string
+	Home, Away    string
+	HotkeyID      string
+	HotkeyName    string
+	ClearBlackout bool
+	LedUnblack    bool
+	NovaURL       string
+}
+
+// ApplyScoreIn übernimmt die Angaben in die Einstellungen und prüft sie
+func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
+	if w.Mode != "api" && w.Mode != "cdp" {
+		return c, errors.New("Bitte die Art der ScoreIn-Steuerung wählen.")
+	}
+	c.Mode = w.Mode
+	c.APIURL = strings.TrimSpace(w.APIURL)
+	if c.APIURL == "" {
+		c.APIURL = DefaultAPIURL
+	}
+	if k := strings.TrimSpace(w.APIKey); k != "" {
+		c.APIKey = k
+	}
+	c.GameID, c.GameLabel = strings.TrimSpace(w.GameID), strings.TrimSpace(w.GameLabel)
+	if h := strings.TrimSpace(w.Home); h != "" {
+		c.GameHome = h
+	}
+	if a := strings.TrimSpace(w.Away); a != "" {
+		c.GameAway = a
+	}
+	c.HotkeyID, c.HotkeyName = strings.TrimSpace(w.HotkeyID), strings.TrimSpace(w.HotkeyName)
+	if c.HotkeyID == "" {
+		c.HotkeyName = ""
+	}
+	c.ClearBlackout, c.LedUnblack, c.NovaURL = w.ClearBlackout, w.LedUnblack, strings.TrimSpace(w.NovaURL)
+	if c.Mode == "api" {
+		if c.APIKey == "" {
+			return c, errors.New("Für die Studio-API bitte den API-Schlüssel aus ScoreIn eintragen.")
+		}
+		if c.GameID == "" {
+			return c, errors.New("Bitte das ScoreIn-Spiel wählen („Spiele und Hotkeys laden“).")
+		}
+	}
+	if c.LedUnblack && c.NovaURL == "" {
+		return c, errors.New("Für die LED-Wand bitte die Adresse des VX400 eintragen.")
+	}
+	return c, nil
 }

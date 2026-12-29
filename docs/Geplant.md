@@ -26,7 +26,7 @@ Stand: 29.12.2026 – vorgemerkt, noch nicht umgesetzt.
 
 Betrifft: Windows-Helper 2.1, ESP-Firmware (nächste Version), Tablet-App (nächste Version), Handbuch/Wiki.
 
-## Windows-Helper (nach 2.1.0): ScoreIn-Steuerung im Einstellungsfenster
+## ✓ Erledigt in Helper 2.2.0: ScoreIn-Steuerung im Einstellungsfenster
 
 Vorgemerkt am 29.12.2026:
 
