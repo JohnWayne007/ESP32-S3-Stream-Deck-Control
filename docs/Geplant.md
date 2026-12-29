@@ -1,6 +1,6 @@
 # Geplante Änderungen (für das nächste Release)
 
-Stand: 20.12.2026 – vorgemerkt, noch nicht umgesetzt.
+Stand: 29.12.2026 – vorgemerkt, noch nicht umgesetzt.
 
 ## Spielstart ohne ScoreIn-Neustart (Windows-Helper 2.1)
 
@@ -25,3 +25,13 @@ Stand: 20.12.2026 – vorgemerkt, noch nicht umgesetzt.
   ScoreIn ansehen).
 
 Betrifft: Windows-Helper 2.1, ESP-Firmware (nächste Version), Tablet-App (nächste Version), Handbuch/Wiki.
+
+## Windows-Helper (nach 2.1.0): ScoreIn-Steuerung im Einstellungsfenster
+
+Vorgemerkt am 29.12.2026:
+
+- Die ScoreIn-Steuerung **nicht mehr als Webseite**, sondern direkt im normalen Einstellungsfenster des
+  Helpers – genauso wie alle anderen Werte (Steuerungsart, API-Adresse, API-Schlüssel, Spiel, Hotkey,
+  Black-Out-Optionen, Adresse VX400).
+- **Hotkey ohne Ziehen & Ablegen**: einfache Auswahlliste (Drop-down) genügt, mit „kein Hotkey“ als erstem Eintrag.
+- Spiel ebenfalls als Auswahlliste (Drop-down) im Einstellungsfenster, mit Knopf „Liste laden“.
