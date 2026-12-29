@@ -48,19 +48,15 @@ Browser). „Spiele und Hotkeys laden“ füllt die Auswahllisten aus ScoreIn:
   diesem Windows-Benutzer lesbar) und nie wieder angezeigt.
 - **ScoreIn-Spiel**: Auswahlliste aller nicht beendeten Spiele (über die API bzw. über den
   Fernsteuer-Port). Ohne Auswahl wird wie bisher nach den Mannschaftsnamen gesucht.
-- **Hotkey nach dem Spielstart** (nur Studio-API): Auswahlliste („– kein Hotkey –“ = keiner) – er wird
-  ausgelöst, sobald das Spiel offen ist, z. B. das Begrüßungs-Template.
-- **Black-Out beim Spielstart ausschalten** (beide Arten): Black-Out der ScoreIn-Ausgaben aufheben
-  und „Schwarz“ (FTB) der LED-Wand am Novastar VX400 ausschalten, falls an. Ist der VX400 nicht
-  erreichbar, startet das Spiel ohne Meldung.
-
-**Spielstart Schritt für Schritt (ab 2.1.2):** Menü *ScoreIn* → „Spielstart Schritt für Schritt …“ (oder
-im Einstellungsfenster „Einzelschritte …“) öffnet ein Fenster mit allen Schritten des API-Spielstarts als
-einzelne Knöpfe: Studio-API prüfen, Fernsteuer-Port prüfen, ScoreIn mit Port starten, Spiel lesen, aktuelle
-ScoreIn-Seite anzeigen, Spielsteuerung verlassen, Spielzeit setzen, Spiel öffnen, prüfen ob offen, Black-Out
-aus, LED-Wand Schwarz aus, Hotkey auslösen – oder „Alles nacheinander“. Zu jedem Schritt zeigt die Mitschrift
-die Aktion (Adresse bzw. Befehl), jede Anfrage (→, Schlüssel maskiert) und Antwort (←) und das Ergebnis;
-alles steht auch im Protokoll.
+- **Ablauf beim Spielstart** (ab 2.3, Haken = wird gemacht, in dieser Reihenfolge):
+  1. Spielzeit vom Stream Deck ins Spiel übernehmen
+  2. Spiel in der Spielsteuerung öffnen (immer)
+  3. Spiel zurücksetzen – Stand, Uhr, Abschnitt, Ereignisse und Zähler auf Anfang, wie der Knopf
+     „Reset“ neben der Uhr samt Bestätigung. Geht nur bei angehaltener Uhr (sonst Meldung, Taste rot).
+  4. Black-Out der ScoreIn-Ausgaben aufheben
+  5. „Schwarz“ (FTB) der LED-Wand am Novastar VX400 ausschalten (Adresse daneben). Ist der VX400 nicht
+     erreichbar, startet das Spiel ohne Meldung.
+  6. Hotkey auslösen (nur Studio-API, Auswahlliste daneben), z. B. das Begrüßungs-Template.
 
 Dieselben Funktionen gibt es per HTTP (Schlüssel und erlaubte Geräte wie bei der Lautstärke):
 `/scorein/start?min=20`, `/scorein/quit`, `/scorein/status`.
@@ -93,6 +89,9 @@ game_label=
 scorein_mode=cdp              ; cdp = Fernsteuer-Port, api = Studio-API
 scorein_api_url=http://127.0.0.1:7710
 scorein_api_key=dpapi:…       ; verschlüsselt, nur im Programm eintragen
+set_half=1                    ; Ablauf 1: Spielzeit übernehmen
+game_reset=1                  ; Ablauf 3: Spiel zurücksetzen
+start_hotkey_on=1             ; Ablauf 6: Hotkey auslösen
 start_hotkey_id=              ; Hotkey nach dem Spielstart (Studio-API)
 start_hotkey=
 clear_blackout=1              ; Black-Out der ScoreIn-Ausgaben aufheben

@@ -33,9 +33,13 @@ type Config struct {
 	GameID      string // in den Einstellungen ausgewähltes ScoreIn-Spiel (hat Vorrang vor den Namen)
 	GameLabel   string // dessen Anzeige („Heim gegen Gast“)
 	// Studio-API (ab ScoreIn 3.1, Add-on „Studio-API“)
-	Mode          string // "cdp" = bisher (Fernsteuer-Port), "api" = Studio-API + Fernsteuer-Port zum Öffnen
-	APIURL        string // Adresse der Studio-API, Standard http://127.0.0.1:7710
-	APIKey        string // API-Schlüssel (in der INI mit Windows-DPAPI verschlüsselt)
+	Mode   string // "cdp" = bisher (Fernsteuer-Port), "api" = Studio-API + Fernsteuer-Port zum Öffnen
+	APIURL string // Adresse der Studio-API, Standard http://127.0.0.1:7710
+	APIKey string // API-Schlüssel (in der INI mit Windows-DPAPI verschlüsselt)
+	// Ablauf beim Spielstart (Reihenfolge: Spielzeit → öffnen → Reset → Black-Out → LED → Hotkey)
+	SetHalf       bool   // Spielzeit vom Stream Deck ins Spiel übernehmen
+	GameReset     bool   // Spiel zurücksetzen (Stand, Uhr, Ereignisse) – wie der Knopf „Reset“ in der Spielsteuerung
+	HotkeyOn      bool   // Hotkey auslösen (nur API-Modus)
 	HotkeyID      string // Hotkey, der nach dem Spielstart ausgelöst wird (nur API-Modus)
 	HotkeyName    string
 	ClearBlackout bool   // Black-Out der ScoreIn-Ausgaben beim Spielstart ausschalten
@@ -55,7 +59,7 @@ func (c Config) APIMode() bool { return c.Mode == "api" }
 
 func DefaultConfig() Config {
 	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast",
-		Mode: "cdp", APIURL: DefaultAPIURL, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999"}
+		Mode: "cdp", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999"}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -125,6 +129,12 @@ func ParseINI(r io.Reader, c *Config) error {
 			if s, err := unprotectSecret(v); err == nil {
 				c.APIKey = s
 			}
+		case "set_half":
+			c.SetHalf = v == "1"
+		case "game_reset":
+			c.GameReset = v == "1"
+		case "start_hotkey_on":
+			c.HotkeyOn = v == "1"
 		case "start_hotkey_id":
 			c.HotkeyID = v
 		case "start_hotkey":
@@ -288,6 +298,10 @@ func (c Config) INI() string {
 	fmt.Fprintf(&b, "scorein_api_url=%s\r\n", c.APIURL)
 	b.WriteString("; API-Schlüssel, verschlüsselt (nur unter diesem Windows-Benutzer lesbar) - im Programm eintragen\r\n")
 	fmt.Fprintf(&b, "scorein_api_key=%s\r\n", protectSecret(c.APIKey))
+	b.WriteString("; Ablauf beim Spielstart (1 = ja): Spielzeit übernehmen, Spiel zurücksetzen, Hotkey auslösen\r\n")
+	fmt.Fprintf(&b, "set_half=%s\r\n", b01(c.SetHalf))
+	fmt.Fprintf(&b, "game_reset=%s\r\n", b01(c.GameReset))
+	fmt.Fprintf(&b, "start_hotkey_on=%s\r\n", b01(c.HotkeyOn))
 	b.WriteString("; Hotkey (Template), der nach dem Spielstart ausgelöst wird (nur API-Modus)\r\n")
 	fmt.Fprintf(&b, "start_hotkey_id=%s\r\n", c.HotkeyID)
 	fmt.Fprintf(&b, "start_hotkey=%s\r\n", c.HotkeyName)
@@ -405,6 +419,9 @@ type ScoreInForm struct {
 	Home, Away    string
 	HotkeyID      string
 	HotkeyName    string
+	SetHalf       bool
+	GameReset     bool
+	HotkeyOn      bool
 	ClearBlackout bool
 	LedUnblack    bool
 	NovaURL       string
@@ -434,6 +451,7 @@ func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
 	if c.HotkeyID == "" {
 		c.HotkeyName = ""
 	}
+	c.SetHalf, c.GameReset, c.HotkeyOn = w.SetHalf, w.GameReset, w.HotkeyOn
 	c.ClearBlackout, c.LedUnblack, c.NovaURL = w.ClearBlackout, w.LedUnblack, strings.TrimSpace(w.NovaURL)
 	if c.Mode == "api" {
 		if c.APIKey == "" {
@@ -441,6 +459,9 @@ func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
 		}
 		if c.GameID == "" {
 			return c, errors.New("Bitte das ScoreIn-Spiel wählen („Spiele und Hotkeys laden“).")
+		}
+		if c.HotkeyOn && c.HotkeyID == "" {
+			return c, errors.New("Bitte den Hotkey wählen – oder den Haken bei „Hotkey auslösen“ entfernen.")
 		}
 	}
 	if c.LedUnblack && c.NovaURL == "" {

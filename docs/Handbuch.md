@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.12.0 · Windows-Helper 2.2.0 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.12.0 · Windows-Helper 2.3.0 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -186,7 +186,7 @@ Die Tasten sind in vier Reihen zu je acht angeordnet (Taste 1 oben links, Taste 
 | 28    | **2 × 30** Minuten  | wie 25, mit 2 × 30 Min.                                                                 |
 | 32    | –                   | **5 Sekunden halten** = zurück zur Statusanzeige, auch wenn ScoreIn das Deck steuert    |
 
-**Spiel starten (Tasten 25–28, ab Firmware 2.10.0, nur Stream Deck XL):** Ein Druck schickt den Auftrag an das Windows-Programm `streamdeck-helper.exe` (ab Version 2.0, Kapitel 8a) auf dem ScoreIn-PC. Läuft ScoreIn, wird es **ohne Rückfrage beendet** und neu gestartet; dann setzt der Helper die **Spielzeit** des Spiels „Heim gegen Gast“ und öffnet es wie mit „Spiel streamen“. Stand und Uhr des Spiels bleiben, wie sie sind. Die Taste zeigt den Fortschritt: **gelb** „startet … s“, dann **grün** „✓ gestartet – Taste 8“ oder **rot** „✗ Fehler“ mit Kurzgrund (z.B. „Spiel fehlt“, „Helper 2.0 nötig“). Während ein Start läuft, sind die anderen drei Tasten gesperrt. Der nuLiga-Import am PC läuft dabei weiter (ab Helper 2.0.1; mit 2.0 wurde er bei jedem Spielstart mitbeendet). Ab Helper 2.1 geht das wahlweise über die Studio-API von ScoreIn – dann ohne Neustart, mit Hotkey nach dem Start und automatischem Aufheben des Black-Outs (Kapitel 8a). Danach wie gewohnt **Taste 8** drücken, sobald Taste 2 „ScoreIn gefunden“ zeigt. Die Tasten 25–28 sind **grau**, solange der Helper nicht erreichbar ist.
+**Spiel starten (Tasten 25–28, ab Firmware 2.10.0, nur Stream Deck XL):** Ein Druck schickt den Auftrag an das Windows-Programm `streamdeck-helper.exe` (ab Version 2.0, Kapitel 8a) auf dem ScoreIn-PC. Läuft ScoreIn, wird es **ohne Rückfrage beendet** und neu gestartet; dann setzt der Helper die **Spielzeit** des Spiels „Heim gegen Gast“ und öffnet es wie mit „Spiel streamen“. Stand und Uhr des Spiels bleiben, wie sie sind (ab Helper 2.3 wahlweise zurücksetzen, Kapitel 8a). Die Taste zeigt den Fortschritt: **gelb** „startet … s“, dann **grün** „✓ gestartet – Taste 8“ oder **rot** „✗ Fehler“ mit Kurzgrund (z.B. „Spiel fehlt“, „Helper 2.0 nötig“). Während ein Start läuft, sind die anderen drei Tasten gesperrt. Der nuLiga-Import am PC läuft dabei weiter (ab Helper 2.0.1; mit 2.0 wurde er bei jedem Spielstart mitbeendet). Ab Helper 2.1 geht das wahlweise über die Studio-API von ScoreIn – dann ohne Neustart, mit Hotkey nach dem Start und automatischem Aufheben des Black-Outs (Kapitel 8a). Danach wie gewohnt **Taste 8** drücken, sobald Taste 2 „ScoreIn gefunden“ zeigt. Die Tasten 25–28 sind **grau**, solange der Helper nicht erreichbar ist.
 
 **LED-Wand (Tasten 17–24, ab Firmware 2.11.0, nur Stream Deck XL):** Die Tasten 17–23 zeigen die Presets, die auf dem Novastar VX400 gespeichert sind – mit ihren Namen vom Gerät, sortiert wie am Gerät. Ein Druck lädt das Preset auf die LED-Wand. Farben: **orange** „● läuft“ = gerade auf der LED-Wand, **blau** „laden ▶“, **gelb** „lädt …“, **rot** „✗ Fehler“ (Grund im Webinterface), **grau** „nicht erreichbar“. **Taste 24 „Schwarz“** blendet die LED-Wand ab (FTB, Fade to Black), ein zweiter Druck macht sie wieder hell; solange sie schwarz ist, ist die Taste **rot**. Geschaltet wird nur die LED-Wand, nicht der Monitorausgang. Neue, umbenannte oder gelöschte Presets erscheinen nach spätestens 5 Sekunden. Der ESP muss dafür im selben Netz wie der VX400 sein (Halle); Einstellungen im Webinterface (Kapitel 7.4).
 
@@ -384,7 +384,7 @@ Für die Lautstärke-Tasten (und ab Version 2.0 für die Spielstart-Tasten) läu
 
 #### 8a. Windows-Programm (streamdeck-helper.exe)
 
-1. `streamdeck-helper-2.2.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
+1. `streamdeck-helper-2.3.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
 2. Doppelklick. Beim allerersten Start warnt Windows evtl. „Der Computer wurde durch Windows geschützt“ (das Programm ist nicht signiert) → **Weitere Informationen** → **Trotzdem ausführen**.
 3. Das Programm fragt einmalig:
    - **Mit Windows starten?** → *Ja* (startet dann bei jeder Anmeldung automatisch).
@@ -431,13 +431,12 @@ Dauer: ca. 5–15 Sekunden, nach einem PC-Neustart bis ca. 40 Sekunden. Ergebnis
 |---|---|
 | **Art der Steuerung** | *Fernsteuer-Port (bisher)* – Ablauf wie oben, ScoreIn wird für jeden Spielstart neu gestartet. *Studio-API* – ScoreIn ab 3.1 mit gebuchtem Add-on „Studio-API“: Spielzeit setzen, Spiel prüfen und Hotkey auslösen über die offizielle Schnittstelle. **Kein Neustart**, wenn ScoreIn schon mit Fernsteuer-Port läuft (z. B. vom letzten Spielstart). Öffnen kann die API ein Spiel nicht, das macht weiterhin der Fernsteuer-Port; läuft ScoreIn ohne ihn, wird es einmal neu gestartet. |
 | **API-Schlüssel** | in ScoreIn unter *Einstellungen → Studio-API* anlegen, Rechte **read, write, control**. Wird verschlüsselt gespeichert (nur unter diesem Windows-Benutzer lesbar) und nie wieder angezeigt. |
-| **ScoreIn-Spiel** | Auswahlliste aller nicht beendeten Spiele (nächstes oben) – ersetzt das Eintippen von „Heim“ und „Gast“. „Verbindung prüfen und laden“ holt die Liste. |
-| **Hotkey nach dem Spielstart** | nur Studio-API: Hotkey aus der Auswahlliste wählen („– kein Hotkey –“ = keiner). Er wird ausgelöst, sobald das Spiel offen ist – z. B. das Begrüßungs-Template. |
-| **Black-Out ausschalten** | beim Spielstart ein eingeschaltetes **Black-Out der ScoreIn-Ausgaben** aufheben und **„Schwarz“ der LED-Wand** (Novastar VX400, Adresse einstellbar) ausschalten. Ist der VX400 nicht erreichbar, startet das Spiel trotzdem ohne Meldung. |
+| **ScoreIn-Spiel** | Auswahlliste aller nicht beendeten Spiele (nächstes oben) – ersetzt das Eintippen von „Heim“ und „Gast“. „Spiele und Hotkeys laden“ holt die Liste. |
+| **Ablauf beim Spielstart** (ab 2.3) | Haken = wird gemacht, in dieser Reihenfolge: **1.** Spielzeit vom Stream Deck übernehmen · **2.** Spiel in der Spielsteuerung öffnen (immer) · **3.** Spiel zurücksetzen – Stand, Uhr, Abschnitt, Ereignisse und Zähler auf Anfang, wie der Knopf „Reset“ neben der Uhr; geht nur bei angehaltener Uhr · **4.** Black-Out der ScoreIn-Ausgaben aufheben · **5.** „Schwarz“ der LED-Wand (Novastar VX400, Adresse daneben) ausschalten – ist der VX400 nicht erreichbar, startet das Spiel trotzdem · **6.** Hotkey auslösen (nur Studio-API, Auswahl daneben), z. B. das Begrüßungs-Template. |
 
 > Ist das gewählte Spiel gerade in der Spielsteuerung offen und die Spielzeit soll sich ändern, verlässt der Helper die Spielsteuerung kurz und öffnet sie danach wieder – sonst nimmt die Studio-API keine Änderung an.
 
-**Spielstart Schritt für Schritt (ab 2.1.2):** Menü *ScoreIn* → *Spielstart Schritt für Schritt …* (oder im Einstellungsfenster *Einzelschritte …* neben „Spiele und Hotkeys laden“) öffnet ein eigenes Fenster. Links steht jeder Schritt des Spielstarts als Knopf (Studio-API prüfen, Fernsteuer-Port prüfen, ScoreIn mit Port starten, Spiel lesen, aktuelle ScoreIn-Seite, Spielsteuerung verlassen, Spielzeit setzen, Spiel öffnen, prüfen ob offen, Black-Out aus, LED-Wand Schwarz aus, Hotkey auslösen) und *Alles nacheinander*. Rechts zeigt die Mitschrift zu jedem Klick die **Aktion** mit Adresse bzw. Befehl, jede **Anfrage (→)** und **Antwort (←)** und das Ergebnis mit Dauer – gut zum Ausprobieren und für die Fehlersuche. Der API-Schlüssel erscheint dort nur maskiert; *Mitschrift kopieren* legt alles in die Zwischenablage.
+> ⚠️ Mit Haken bei „Spiel zurücksetzen“ löscht jeder Spielstart Stand und Ereignisse des gewählten Spiels. Bei laufender Uhr sperrt ScoreIn das Zurücksetzen.
 
 **Hinweise:**
 
@@ -694,7 +693,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 |---|---|
 | `streamdeck-dock-firmware-2.12.0.bin` | **fertige Firmware 2.12.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 17.12.2026, SHA-256 `b6a9617d…43430463`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
 | `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
-| `streamdeck-helper-2.2.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.2.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
+| `streamdeck-helper-2.3.0.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.3.0 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
 | `ScoreIn-Helper-4.9.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
@@ -704,7 +703,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Firmware: firmware/](../firmware/)
 
-[⬇ streamdeck-helper-2.2.0.zip](../downloads/streamdeck-helper-2.2.0.zip)
+[⬇ streamdeck-helper-2.3.0.zip](../downloads/streamdeck-helper-2.3.0.zip)
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
@@ -714,7 +713,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.2.0 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.3.0 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 

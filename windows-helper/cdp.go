@@ -343,10 +343,12 @@ func GameScriptID(id, home, away string, halfMinutes int) string {
   const now = Date.now();
   hit.sort((x, y) => Math.abs(Date.parse(x.scheduledAt) - now) - Math.abs(Date.parse(y.scheduledAt) - now));
   const g = await db.games.get(hit[0].id);
-  const meta = Object.assign({}, g.meta || {});
-  delete meta.effectiveRules;
-  meta.rules = Object.assign({}, meta.rules || {}, { halfMinutes: String(half) });
-  await db.games.update(g.id, { meta });
+  if (half > 0) {
+    const meta = Object.assign({}, g.meta || {});
+    delete meta.effectiveRules;
+    meta.rules = Object.assign({}, meta.rules || {}, { halfMinutes: String(half) });
+    await db.games.update(g.id, { meta });
+  }
   const after = await db.games.get(g.id);
   const eff = after && after.meta && after.meta.effectiveRules ? after.meta.effectiveRules.halfMinutes : null;
   location.hash = '#/spiele/' + g.id;
@@ -385,6 +387,35 @@ func OpenGameScript(id string) string {
 	}
 	j, _ := json.Marshal("#/spiele/" + id)
 	return `(() => { location.hash = ` + string(j) + `; return true; })()`
+}
+
+// ResetGameScript setzt das offene Spiel zurück (Stand, Uhr, Abschnitt, Ereignisse, Zähler) – wie der
+// Knopf „Reset“ neben der Uhr in der Spielsteuerung samt Bestätigung „Zurücksetzen“. Die Studio-API
+// kann das (noch) nicht. Wartet bis zu 10 s, bis die Spielsteuerung aufgebaut ist.
+const ResetGameScript = `(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const find = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Reset' && !b.closest('[role=alertdialog]'));
+  let b = null;
+  for (let i = 0; i < 50 && !b; i++) { if (String(location.hash).startsWith('#/spiele/')) b = find(); if (!b) await sleep(200); }
+  if (!b) return { ok: false, error: 'no-button' };
+  if (b.disabled) return { ok: false, error: 'locked' };
+  b.click();
+  for (let i = 0; i < 25; i++) {
+    await sleep(120);
+    const d = document.querySelector('[role=alertdialog]');
+    const c = d && [...d.querySelectorAll('button')].reverse().find(x => /^(Zurücksetzen|Reset)$/.test(x.textContent.trim()));
+    if (c) {
+      c.click();
+      for (let j = 0; j < 25 && document.querySelector('[role=alertdialog]'); j++) await sleep(100);
+      return { ok: true };
+    }
+  }
+  return { ok: false, error: 'no-confirm' };
+})()`
+
+type ResetResult struct {
+	OK    bool   `json:"ok"`
+	Error string `json:"error"`
 }
 
 // BlackoutOffScript schaltet das Black-Out aller ScoreIn-Ausgaben aus (nur die, bei denen es an ist)

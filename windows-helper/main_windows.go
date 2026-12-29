@@ -421,7 +421,6 @@ const (
 	cmdSIQuit     = 300
 	cmdSIStart    = 301
 	cmdSISettings = 302
-	cmdSISteps    = 303
 	cmdSIGame     = 310 // + Halbzeitminuten
 )
 
@@ -448,7 +447,6 @@ func addScoreInMenu(m uintptr) {
 	addItem(sub, MF_STRING, cmdSIQuit, "ScoreIn beenden")
 	addItem(sub, MF_SEPARATOR, 0, "")
 	addItem(sub, MF_STRING, cmdSISettings, "ScoreIn-Steuerung einstellen …")
-	addItem(sub, MF_STRING, cmdSISteps, "Spielstart Schritt für Schritt …")
 	pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16("ScoreIn"))))
 }
 
@@ -460,8 +458,6 @@ func scoreInMenuCommand(cmd int) bool {
 		}
 	case cmd == cmdSISettings:
 		openScoreInSettings()
-	case cmd == cmdSISteps:
-		showSteps()
 	case cmd == cmdSIStart:
 		go func() {
 			if err := freshStart(srv.Config()); err != nil {

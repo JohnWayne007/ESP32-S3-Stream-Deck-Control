@@ -6,7 +6,8 @@
 //  2. Studio-API: Spiel lesen; stimmt die Halbzeitdauer nicht, wird sie gesetzt. Ist das Spiel gerade
 //     in der Spielsteuerung offen, wird diese vorher verlassen (sonst lehnt die API Änderungen ab).
 //  3. Spielsteuerung öffnen (Fernsteuer-Port), prüfen über die API (activeGameId).
-//  4. Black-Out der ScoreIn-Ausgaben und „Schwarz“ der LED-Wand ausschalten, Hotkey auslösen.
+//  4. Spiel zurücksetzen, Black-Out der ScoreIn-Ausgaben und „Schwarz“ der LED-Wand ausschalten,
+//     Hotkey auslösen – jeweils nur, wenn in den Einstellungen angehakt.
 package main
 
 import (
@@ -41,6 +42,27 @@ func novaUnblackTrace(addr string, trace func(string)) (bool, error) {
 	}
 	n.Trace = trace
 	return n.Unblack()
+}
+
+// resetGame: Spiel zurücksetzen (Knopf „Reset“ in der Spielsteuerung); "" = erledigt
+func resetGame(h ScoreInHost) string {
+	raw, err := h.Eval(ResetGameScript, 20*time.Second)
+	if err != nil {
+		return "Spiel zurücksetzen: " + err.Error()
+	}
+	var r ResetResult
+	json.Unmarshal(raw, &r)
+	h.Log("Spielstart: Zurücksetzen → %s", string(raw))
+	switch {
+	case r.OK:
+		return ""
+	case r.Error == "locked":
+		return "Spiel nicht zurückgesetzt: die Uhr läuft"
+	case r.Error == "no-button":
+		return "Spiel nicht zurückgesetzt: Knopf „Reset“ in der Spielsteuerung nicht gefunden"
+	default:
+		return "Spiel nicht zurückgesetzt: Bestätigung erschien nicht"
+	}
 }
 
 // afterOpen: Black-Out (ScoreIn, LED-Wand) aus; liefert Zusatztexte für die Meldung
@@ -138,7 +160,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	}
 	want := fmt.Sprint(half)
 	h.Log("API-Start: Spiel %s (%s), Status %s, Spielzeit %s, geöffnet %v, gewünscht %d", c.GameID, c.GameText(), g.Status, g.HalfMinutes(), g.IsOpen, half)
-	if g.HalfMinutes() != want {
+	if c.SetHalf && g.HalfMinutes() != want {
 		if g.IsOpen {
 			h.Log("API-Start: Spielsteuerung wird verlassen, damit die Spielzeit geändert werden kann")
 			h.Eval(LeaveGameScript, 5*time.Second)
@@ -177,9 +199,18 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 		h.Sleep(500 * time.Millisecond)
 	}
 
-	// 4. Black-Out aus, Hotkey
-	extra := afterOpen(h, c, led)
-	if c.HotkeyID != "" {
+	// 4. Zurücksetzen, Black-Out aus, Hotkey
+	var extra []string
+	resetFail := ""
+	if c.GameReset && opened {
+		if resetFail = resetGame(h); resetFail != "" {
+			extra = append(extra, resetFail)
+		} else {
+			extra = append(extra, "Spiel zurückgesetzt")
+		}
+	}
+	extra = append(extra, afterOpen(h, c, led)...)
+	if c.HotkeyOn && c.HotkeyID != "" {
 		if !st.Has("control") {
 			extra = append(extra, "Hotkey nicht ausgelöst: dem API-Schlüssel fehlt das Recht „control“")
 		} else {
@@ -194,8 +225,11 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	label := c.GameText()
 	half2 := g.HalfMinutes()
 	msg = fmt.Sprintf("%s geöffnet, Spielzeit 2 × %s Min.", label, half2)
-	ok = half2 == want && opened
-	if half2 != want {
+	if !c.SetHalf {
+		msg += " (Spielzeit nicht geändert)"
+	}
+	ok = (half2 == want || !c.SetHalf) && opened && resetFail == ""
+	if c.SetHalf && half2 != want {
 		msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", label, half2, half)
 	}
 	if !opened {

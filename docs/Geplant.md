@@ -35,3 +35,14 @@ Vorgemerkt am 29.12.2026:
   Black-Out-Optionen, Adresse VX400).
 - **Hotkey ohne Ziehen & Ablegen**: einfache Auswahlliste (Drop-down) genügt, mit „kein Hotkey“ als erstem Eintrag.
 - Spiel ebenfalls als Auswahlliste (Drop-down) im Einstellungsfenster, mit Knopf „Liste laden“.
+
+## ✓ Erledigt in Helper 2.3.0
+- Fenster „Spielstart Schritt für Schritt“ wieder entfernt.
+- Ablauf beim Spielstart als nummerierte Haken in den Einstellungen; neu: Spiel zurücksetzen vor dem Hotkey.
+
+## Wunschliste an ScoreIn (Studio-API), damit der Fernsteuer-Port entfallen kann
+1. Spiel in der Spielsteuerung öffnen/schließen (z. B. `POST /live/open {gameId}`, `POST /live/close`).
+2. Spielzeit auch bei offenem, nicht angepfiffenem Spiel ändern (`PATCH /games/{id}` oder Befehl `rules.set`).
+3. Black-Out der Ausgaben lesen/schalten (`GET /outputs`, `POST /outputs/{id}/blackout`).
+4. Spiel zurücksetzen als Befehl (`game.reset`; intern gibt es die Tablet-Aktion `game-reset` schon).
+5. ScoreIn beenden (`POST /system/quit`).

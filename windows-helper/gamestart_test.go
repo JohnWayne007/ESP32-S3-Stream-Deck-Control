@@ -92,6 +92,9 @@ type fakeHost struct {
 	evals        []string
 	studio       *fakeStudio
 	blackouts    int
+	resets       int    // Anzahl „Zurücksetzen“
+	resetBefore  int    // ausgelöste Hotkeys zum Zeitpunkt des Zurücksetzens (-1 = nie)
+	resetAnswer  string // Antwort des Reset-Skripts (leer = ok)
 }
 
 func (h *fakeHost) CDPAvailable() bool            { return h.cdp }
@@ -112,6 +115,13 @@ func (h *fakeHost) Eval(js string, _ time.Duration) (json.RawMessage, error) {
 	case strings.Contains(js, "#/spiele/g1"):
 		h.studio.active = "g1"
 		return json.RawMessage(`true`), nil
+	case js == ResetGameScript:
+		h.resets++
+		h.resetBefore = len(h.studio.triggers)
+		if h.resetAnswer != "" {
+			return json.RawMessage(h.resetAnswer), nil
+		}
+		return json.RawMessage(`{"ok":true}`), nil
 	case js == BlackoutOffScript:
 		return json.RawMessage(`{"ok":true,"cleared":` + map[bool]string{true: "1", false: "0"}[h.blackouts > 0] + `,"total":2}`), nil
 	}
@@ -266,5 +276,51 @@ func TestConfigKeyRoundtrip(t *testing.T) {
 	}
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAPIStartResetBeforeHotkey(t *testing.T) {
+	fs := newFakeStudio()
+	srv := httptest.NewServer(fs)
+	defer srv.Close()
+	h := &fakeHost{cdp: true, running: true, studio: fs, resetBefore: -1}
+	msg, ok := RunAPIStart(h, apiCfg(srv.URL), 20, nil)
+	if !ok || h.resets != 1 || h.resetBefore != 0 || len(fs.triggers) != 1 {
+		t.Fatalf("ok=%v resets=%d vorher=%d triggers=%v %s", ok, h.resets, h.resetBefore, fs.triggers, msg)
+	}
+	if !strings.Contains(msg, "Spiel zurückgesetzt") {
+		t.Errorf("Meldung: %s", msg)
+	}
+}
+
+func TestAPIStartOptionsOff(t *testing.T) {
+	fs := newFakeStudio()
+	srv := httptest.NewServer(fs)
+	defer srv.Close()
+	h := &fakeHost{cdp: true, running: true, studio: fs}
+	c := apiCfg(srv.URL)
+	c.SetHalf, c.GameReset, c.HotkeyOn, c.ClearBlackout = false, false, false, false
+	msg, ok := RunAPIStart(h, c, 20, nil)
+	if !ok || len(fs.patches) != 0 || len(fs.triggers) != 0 || h.resets != 0 {
+		t.Fatalf("ok=%v patches=%v triggers=%v resets=%d %s", ok, fs.patches, fs.triggers, h.resets, msg)
+	}
+	for _, js := range h.evals {
+		if js == BlackoutOffScript {
+			t.Error("Black-Out sollte nicht angefasst werden")
+		}
+	}
+	if !strings.Contains(msg, "nicht geändert") {
+		t.Errorf("Meldung: %s", msg)
+	}
+}
+
+func TestAPIStartResetLocked(t *testing.T) {
+	fs := newFakeStudio()
+	srv := httptest.NewServer(fs)
+	defer srv.Close()
+	h := &fakeHost{cdp: true, running: true, studio: fs, resetAnswer: `{"ok":false,"error":"locked"}`}
+	msg, ok := RunAPIStart(h, apiCfg(srv.URL), 20, nil)
+	if ok || !strings.Contains(msg, "Uhr läuft") {
+		t.Fatalf("ok=%v %s", ok, msg)
 	}
 }

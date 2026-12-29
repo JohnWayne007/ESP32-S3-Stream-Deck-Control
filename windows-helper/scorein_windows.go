@@ -361,7 +361,11 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 			s.finish(false, err.Error())
 			return
 		}
-		raw, err := CDPEvaluate(c.CDPPort, GameScriptID(c.GameID, c.GameHome, c.GameAway, half), 20*time.Second)
+		setHalf := half
+		if !c.SetHalf {
+			setHalf = 0
+		}
+		raw, err := CDPEvaluate(c.CDPPort, GameScriptID(c.GameID, c.GameHome, c.GameAway, setHalf), 20*time.Second)
 		if err != nil {
 			s.finish(false, "Spiel starten fehlgeschlagen: "+err.Error())
 			return
@@ -370,13 +374,24 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 		json.Unmarshal(raw, &r)
 		switch {
 		case r.OK:
-			okHalf := r.Half == fmt.Sprint(half)
+			okHalf := r.Half == fmt.Sprint(half) || !c.SetHalf
 			msg := fmt.Sprintf("%s geöffnet, Spielzeit 2 × %s Min.", r.Label, r.Half)
-			if !okHalf {
+			if !c.SetHalf {
+				msg += " (Spielzeit nicht geändert)"
+			} else if !okHalf {
 				msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", r.Label, r.Half, half)
 			}
 			time.Sleep(2 * time.Second) // Spielsteuerung und Ausgaben fertig laden lassen
-			if extra := afterOpen(winHost{c}, c, novaUnblack); len(extra) > 0 {
+			var extra []string
+			if c.GameReset {
+				if f := resetGame(winHost{c}); f != "" {
+					extra, okHalf = append(extra, f), false
+				} else {
+					extra = append(extra, "Spiel zurückgesetzt")
+				}
+			}
+			extra = append(extra, afterOpen(winHost{c}, c, novaUnblack)...)
+			if len(extra) > 0 {
 				msg += " · " + strings.Join(extra, " · ")
 			}
 			s.finish(okHalf, msg)
