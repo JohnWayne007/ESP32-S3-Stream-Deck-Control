@@ -11,7 +11,7 @@ import (
 type pageHost struct{ *fakeHost }
 
 func (p pageHost) Eval(js string, d time.Duration) (json.RawMessage, error) {
-	if strings.HasPrefix(js, "location.hash") {
+	if strings.HasPrefix(js, "location.hash") || strings.HasPrefix(js, "document.title") {
 		if p.studio.active == "g1" {
 			return json.RawMessage(`"#/spiele/g1"`), nil
 		}

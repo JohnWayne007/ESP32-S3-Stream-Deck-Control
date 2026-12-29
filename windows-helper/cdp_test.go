@@ -27,7 +27,9 @@ func fakeCDP(t *testing.T, answer func(expr string) string) (int, func()) {
 			io.WriteString(w, `{"Browser":"Chrome/140"}`)
 		case "/json/list":
 			fmt.Fprintf(w, `[{"type":"page","url":"file:///C:/Program%%20Files/ScoreIn%%20Studio/resources/app/dist/output.html","webSocketDebuggerUrl":"ws://%s/devtools/page/OUT"},
-			{"type":"page","url":"file:///C:/Program%%20Files/ScoreIn%%20Studio/resources/app/dist/index.html#/","webSocketDebuggerUrl":"ws://%s/devtools/page/MAIN"}]`, host, host)
+			{"type":"page","url":"file:///C:/Program%%20Files/ScoreIn%%20Studio/resources/app/dist/index.html#/output/abc","webSocketDebuggerUrl":"ws://%s/devtools/page/OUT2"},
+			{"type":"page","url":"file:///C:/Program%%20Files/ScoreIn%%20Studio/resources/app/dist/index.html#/tablet/g1","webSocketDebuggerUrl":"ws://%s/devtools/page/TAB"},
+			{"type":"page","url":"file:///C:/Program%%20Files/ScoreIn%%20Studio/resources/app/dist/index.html#/","webSocketDebuggerUrl":"ws://%s/devtools/page/MAIN"}]`, host, host, host, host)
 		case "/devtools/page/MAIN":
 			key := r.Header.Get("Sec-WebSocket-Key")
 			h := sha1.Sum([]byte(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
@@ -169,5 +171,15 @@ func TestScoreInCommands(t *testing.T) {
 	}
 	if c, b := s.Command("scorein/status", k, "127.0.0.1"); c != "200 OK" || !strings.Contains(b, `"state":"running"`) {
 		t.Error(c, b)
+	}
+}
+
+func TestIsStudioMain(t *testing.T) {
+	base := "file:///C:/Program%20Files/ScoreIn%20Studio/resources/app/dist/index.html"
+	for u, want := range map[string]bool{base: true, base + "#/": true, base + "#/spiele/x": true, base + "#/output/1": false,
+		base + "#/tablet/g": false, base + "#/deck?token=1": false, "file:///x/dist/output.html": false} {
+		if isStudioMain(u) != want {
+			t.Errorf("%s: %v", u, !want)
+		}
 	}
 }

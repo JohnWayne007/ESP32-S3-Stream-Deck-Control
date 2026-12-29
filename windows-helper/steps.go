@@ -65,7 +65,7 @@ func (s *Stepper) Steps() []Step {
 		{"2  Fernsteuer-Port prüfen", fmt.Sprintf("HTTP GET http://127.0.0.1:%d/json/version – läuft ScoreIn mit --remote-debugging-port?", s.C.CDPPort), s.cdp},
 		{"3  ScoreIn mit Fernsteuer-Port (neu) starten", fmt.Sprintf("Läuft ScoreIn ohne Port: beenden (wie X, nach 8 s hart), dann „ScoreIn Studio.exe --remote-debugging-port=%d“ starten und warten, bis studioDb bereit ist (max. 90 s).", s.C.CDPPort), s.startCDP},
 		{"4  Spiel lesen", "Studio-API: GET " + base + "/games/" + id + " – Status, Spielzeit (effectiveRules.halfMinutes), isOpen.", s.readGame},
-		{"5  Aktuelle ScoreIn-Seite anzeigen", cdp + ": location.hash – zeigt, auf welcher Seite ScoreIn gerade steht.", s.page},
+		{"5  Aktuelle ScoreIn-Seite anzeigen", cdp + ": document.title und location.href – zeigt, welches ScoreIn-Fenster ferngesteuert wird und auf welcher Seite es steht (Ausgabe- und Tablet-Fenster werden nie verwendet).", s.page},
 		{"6  Spielsteuerung verlassen", cdp + ": location.hash = '#/' (Startseite), dann GET " + base + "/games/" + id + " bis isOpen = false (max. 10 s).", s.leave},
 		{"7  Spielzeit setzen", "Studio-API: PATCH " + base + "/games/" + id + " mit {\"rules\":{…bisherige…, \"halfMinutes\":\"<Minuten>\"}}, danach GET zur Kontrolle. Geht nur bei geschlossener Spielsteuerung.", s.setHalf},
 		{"8  Spiel öffnen", cdp + ": location.hash = '#/spiele/" + id + "' (wie Knopf „Spiel streamen“), danach location.hash lesen.", s.open},
@@ -155,7 +155,7 @@ func (s *Stepper) evalString(js string) (string, error) {
 }
 
 func (s *Stepper) page(int) (string, error) {
-	v, err := s.evalString(`location.hash || '(keine)'`)
+	v, err := s.evalString(`document.title + ' – ' + location.href`)
 	if err != nil {
 		return "", err
 	}

@@ -87,11 +87,28 @@ func studioTarget(port int) (cdpTarget, error) {
 		return cdpTarget{}, err
 	}
 	for _, t := range list {
-		if t.Type == "page" && t.WS != "" && strings.Contains(strings.ReplaceAll(t.URL, "%20", " "), "/dist/index.html") {
+		if t.Type == "page" && t.WS != "" && isStudioMain(t.URL) {
 			return t, nil
 		}
 	}
 	return cdpTarget{}, errors.New("Hauptfenster von ScoreIn nicht gefunden")
+}
+
+// isStudioMain: Hauptfenster von ScoreIn. Ab ScoreIn 3 laufen auch die Ausgabefenster (Videowand,
+// #/output/…), das Tablet (#/tablet/…) und das mobile Deck (#/deck) über dieselbe index.html –
+// die dürfen nie ferngesteuert werden (sonst zeigt z. B. die LED-Wand „Seite nicht gefunden“).
+func isStudioMain(raw string) bool {
+	u := strings.ReplaceAll(raw, "%20", " ")
+	if !strings.Contains(u, "/dist/index.html") {
+		return false
+	}
+	_, frag, _ := strings.Cut(u, "#")
+	for _, p := range []string{"/output/", "/tablet/", "/deck", "/remote-ended"} {
+		if strings.HasPrefix(frag, p) {
+			return false
+		}
+	}
+	return true
 }
 
 // CDPEvaluate führt JavaScript im Hauptfenster aus und liefert das Ergebnis als JSON
