@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.0 · Tablet-App „ScoreIn Helper“ 4.9 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.0 · Tablet-App „ScoreIn Helper“ 5.1 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -517,7 +517,7 @@ Beenden: Task-Manager → Details → `powershell.exe` beenden.
 
 ### 9. Tablet-App „ScoreIn Helper“
 
-Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **4.9** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
+Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **5.1** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
 
 | Tab | Inhalt |
 |---|---|
