@@ -28,6 +28,18 @@ typedef struct {
     char msg[160];          // Meldung des Helpers bzw. Fehler
 } helper_scorein_t;
 
+// Hallen-TV über den Windows-Helper (ab 2.4): Sprecher an/aus (XL: Taste 15)
+typedef struct {
+    bool setup;             // Helper kennt das Hallen-TV (Adresse + Token eingetragen, Helper ab 2.4)
+    bool ok;                // letzte Abfrage erfolgreich
+    bool busy;              // Schaltbefehl läuft
+    int  speaker;           // 1 an, 0 aus, -1 unbekannt
+    char err[80];           // letzter Fehler
+} helper_hall_t;
+
+void helper_get_hall(helper_hall_t *out);
+void helper_hall_toggle(void);                       // Sprecher umschalten (an <-> aus)
+
 void helper_start(void);
 void helper_scorein_start(int minutes);              // false wenn schon einer läuft -> ignoriert
 void helper_get_scorein(helper_scorein_t *out);

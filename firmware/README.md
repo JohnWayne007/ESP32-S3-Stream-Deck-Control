@@ -161,6 +161,7 @@ In der Statusanzeige steuern die Tasten 9–13 die Lautstärke des PCs, auf dem 
 | 11 | **Lautstärke** in % (Anzeige, alle 2 s aktualisiert) |
 | 12 | **+** lauter (+5 %, hebt Stumm auf) |
 | 13 | **100 %** (hebt Stumm auf) |
+| 15 | **Sprecher** am Hallen-TV: grün AN / rot AUS, drücken = umschalten (ab 2.13.0, nur XL; braucht streamdeck-helper.exe ab 2.4 mit Hallen-TV-Token) |
 
 Dafür läuft auf dem PC das PowerShell-Skript `streamdeck-helper.ps1`. Herunterladen
 im Webinterface unter „PC-Lautstärke“ → **Helper-Skript herunterladen**: Schlüssel,

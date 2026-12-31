@@ -47,6 +47,8 @@ static const char *TAG = "deck_ui";
 #define KEY_VOL_SHOW     10         // Taste 11
 #define KEY_VOL_UP       11         // Taste 12
 #define KEY_VOL_MAX      12         // Taste 13
+#define KEY_GAP          13         // Taste 14: frei (Abstand zur Lautstärke)
+#define KEY_SPEAKER      14         // Taste 15: Hallen-TV – Sprecher an/aus (nur XL)
 #define KEY_GAME_FIRST   24         // Tasten 25–28: ScoreIn mit Spiel starten (nur XL)
 #define GAME_KEYS        4
 #define KEY_NOVA_FIRST   16         // Tasten 17–23: Presets der LED-Wand (Novastar VX400, nur XL)
@@ -145,6 +147,7 @@ void deck_ui_on_input(const uint8_t *d, size_t len)
     if (pressed_now[KEY_VOL_DOWN]) helper_cmd("down");
     if (pressed_now[KEY_VOL_UP])   helper_cmd("up");
     if (pressed_now[KEY_VOL_MAX])  helper_cmd("max");
+    if (s_keys > KEY_BACK && pressed_now[KEY_SPEAKER]) helper_hall_toggle();
     if (s_keys >= KEY_GAME_FIRST + GAME_KEYS) {
         for (int g = 0; g < GAME_KEYS; g++)
             if (pressed_now[KEY_GAME_FIRST + g]) helper_scorein_start(s_game_min[g]);
@@ -237,6 +240,25 @@ static void draw_volume(void)
     else         draw_tile(KEY_VOL_SHOW, C_GREEN, C_WHITE, "Lautstärke", pct, NULL);
     draw_tile(KEY_VOL_UP,   C_BLUE, C_WHITE, "+", "lauter", NULL);
     draw_tile(KEY_VOL_MAX,  C_BLUE, C_WHITE, "100 %", "max", NULL);
+}
+
+// Taste 15 (nur XL): Sprecher am Hallen-TV an/aus, über den Helper (ab 2.4)
+static void draw_speaker(void)
+{
+    if (s_keys <= KEY_BACK) return;
+    draw_tile(KEY_GAP, C_BLACK, C_DIM, NULL, NULL, NULL);
+    helper_status_t h;
+    helper_get_status(&h);
+    helper_hall_t s;
+    helper_get_hall(&s);
+    if (!h.configured || !h.ip_known)  draw_tile(KEY_SPEAKER, C_GREY, C_DIM, "Sprecher", "?", "PC unbekannt");
+    else if (s.busy)                   draw_tile(KEY_SPEAKER, C_YELLOW, C_DARK, "Sprecher", "schaltet …", NULL);
+    else if (!s.setup)                 draw_tile(KEY_SPEAKER, C_GREY, C_DIM, "Sprecher", "Hallen-TV", "einrichten");
+    else if (!s.ok)                    draw_tile(KEY_SPEAKER, C_GREY, C_DIM, "Sprecher", "?",
+                                                 strstr(s.err, "nicht erreichbar") ? "PC-Helper fehlt" : "Hallen-TV?");
+    else if (s.speaker == 1)           draw_tile(KEY_SPEAKER, C_GREEN, C_WHITE, "Sprecher", "AN", "drücken: aus");
+    else if (s.speaker == 0)           draw_tile(KEY_SPEAKER, C_RED, C_WHITE, "Sprecher", "AUS", "drücken: an");
+    else                               draw_tile(KEY_SPEAKER, C_GREY, C_DIM, "Sprecher", "?", "unbekannt");
 }
 
 // kurze Fehlermeldung für eine Kachel
@@ -361,6 +383,7 @@ static void draw_status(void)
     }
 
     draw_volume();
+    draw_speaker();
     draw_games();
     draw_nova();
 

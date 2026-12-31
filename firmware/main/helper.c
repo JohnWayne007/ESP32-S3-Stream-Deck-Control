@@ -3,6 +3,8 @@
 //   GET /mute|down|up|max?key=…  -> gleiche Antwort nach der Änderung
 //   GET /scorein/start?min=20&key=…  -> {"ok":true,"started":true}   (nur streamdeck-helper.exe ab 2.0)
 //   GET /scorein/status?key=…  -> {"ok":true,"scorein":{"busy":"starting"|"","last":"…","lastOk":true}}
+//   GET /halltv/status|sprecher-off|sprecher-on?key=…  -> {"ok":true,"halltv":{"speaker":"on"|"off"|"unknown"}}
+//                                                          (streamdeck-helper.exe ab 2.4)
 
 #include <string.h>
 #include <stdio.h>
@@ -48,6 +50,14 @@ static char    s_si_msg[160];
 #define SI_POLL_MS    1000
 #define SI_TIMEOUT_MS 150000
 static int   s_qhead, s_qtail;
+
+// Hallen-TV (eigener Task, weil der Helper dafür ins Internet fragt und das dauern kann)
+static int   s_hall_speaker = -1;
+static bool  s_hall_ok, s_hall_setup = true, s_hall_busy;
+static volatile bool s_hall_req;
+static char  s_hall_err[80];
+#define HALL_POLL_MS      5000
+#define HALL_IDLE_POLL_MS 30000           // Helper ohne Hallen-TV: selten nachfragen
 
 static void lock(void)   { xSemaphoreTake(s_lock, portMAX_DELAY); }
 static void unlock(void) { xSemaphoreGive(s_lock); }
@@ -129,8 +139,8 @@ static void set_result(bool ok, int vol, bool muted, const char *state)
 }
 
 // Eine HTTP-GET-Anfrage an den Helper; liefert den JSON-Text der Antwort in body
-static bool http_get(const char *ip, int port, const char *key, const char *cmd,
-                     char *resp, size_t resplen, char **body, char *err, size_t errlen)
+static bool http_get_t(const char *ip, int port, const char *key, const char *cmd,
+                       char *resp, size_t resplen, char **body, char *err, size_t errlen, int tmo_s)
 {
     struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(port) };
     if (inet_pton(AF_INET, ip, &a.sin_addr) != 1) { snprintf(err, errlen, "PC-IP ungültig"); return false; }
@@ -153,7 +163,7 @@ static bool http_get(const char *ip, int port, const char *key, const char *cmd,
         return false;
     }
     fcntl(fd, F_SETFL, fl);
-    struct timeval tv = { 2, 0 };
+    struct timeval tv = { tmo_s, 0 };
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
@@ -177,6 +187,12 @@ static bool http_get(const char *ip, int port, const char *key, const char *cmd,
     if (!b) { snprintf(err, errlen, "keine Antwort vom Helper"); return false; }
     *body = b + 4;
     return true;
+}
+
+static bool http_get(const char *ip, int port, const char *key, const char *cmd,
+                     char *resp, size_t resplen, char **body, char *err, size_t errlen)
+{
+    return http_get_t(ip, port, key, cmd, resp, resplen, body, err, errlen, 2);
 }
 
 // ok-Feld prüfen; bei Fehler den Text des Helpers in err
@@ -375,6 +391,94 @@ static void helper_task(void *arg)
     }
 }
 
+// ---------- Hallen-TV ----------
+
+void helper_get_hall(helper_hall_t *o)
+{
+    memset(o, 0, sizeof(*o));
+    lock();
+    o->setup = s_hall_setup;
+    o->ok = s_hall_ok;
+    o->busy = s_hall_busy || s_hall_req;
+    o->speaker = s_hall_speaker;
+    snprintf(o->err, sizeof(o->err), "%s", s_hall_err);
+    unlock();
+}
+
+void helper_hall_toggle(void)
+{
+    lock();
+    if (s_hall_ok && s_hall_speaker >= 0 && !s_hall_busy) s_hall_req = true;
+    unlock();
+}
+
+// Anfrage an /halltv/…; Zustand übernehmen
+static void hall_query(const char *ip, int port, const char *key, const char *cmd, int tmo_s)
+{
+    static char resp[1024];
+    char *body, err[80];
+    jtok_t t[48];
+    bool ok = http_get_t(ip, port, key, cmd, resp, sizeof(resp), &body, err, sizeof(err), tmo_s);
+    int sp = -1;
+    bool setup = true;
+    if (ok) {
+        int nt = json_parse(body, strlen(body), t, 48);
+        ok = body_ok(body, t, nt, err, sizeof(err));
+        if (ok) {
+            int h = json_obj_get(body, t, 0, "halltv");
+            char s[12] = "";
+            if (h >= 0) json_str(body, t, json_obj_get(body, t, h, "speaker"), s, sizeof(s));
+            sp = strcmp(s, "on") == 0 ? 1 : strcmp(s, "off") == 0 ? 0 : -1;
+        } else if (strstr(err, "nicht eingerichtet") || strstr(err, "unbekannter Befehl")) {
+            setup = false;               // Helper ohne Hallen-TV oder älter als 2.4
+        }
+    }
+    lock();
+    s_hall_ok = ok;
+    s_hall_setup = setup;
+    if (ok) { s_hall_speaker = sp; s_hall_err[0] = 0; }
+    else    { s_hall_speaker = -1; snprintf(s_hall_err, sizeof(s_hall_err), "%s", err); }
+    unlock();
+}
+
+static void hall_task(void *arg)
+{
+    int64_t last = 0;
+    while (1) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        char key[64], ip[16];
+        int port, sp;
+        bool setup, req;
+        lock();
+        snprintf(key, sizeof(key), "%s", s_key);
+        snprintf(ip, sizeof(ip), "%s", s_ip);
+        port = s_port;
+        sp = s_hall_speaker;
+        setup = s_hall_setup;
+        req = s_hall_req;
+        unlock();
+        if (!key[0] || !ip[0]) continue;
+        int64_t now = esp_timer_get_time() / 1000;
+        if (req) {
+            const char *cmd = sp == 0 ? "halltv/sprecher-on" : "halltv/sprecher-off";
+            lock();
+            s_hall_busy = true;
+            s_hall_req = false;
+            unlock();
+            ESP_LOGI(TAG, "Hallen-TV: %s", cmd);
+            hall_query(ip, port, key, cmd, 15);
+            lock();
+            s_hall_busy = false;
+            unlock();
+            last = now;
+            continue;
+        }
+        if (now - last < (setup ? HALL_POLL_MS : HALL_IDLE_POLL_MS) && last) continue;
+        last = now;
+        hall_query(ip, port, key, "halltv/status", 9);
+    }
+}
+
 void helper_start(void)
 {
     s_lock = xSemaphoreCreateMutex();
@@ -389,4 +493,5 @@ void helper_start(void)
         nvs_close(h);
     }
     xTaskCreate(helper_task, "helper", 5120, NULL, 3, NULL);
+    xTaskCreate(hall_task, "hall", 4096, NULL, 2, NULL);
 }

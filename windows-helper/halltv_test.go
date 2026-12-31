@@ -30,7 +30,7 @@ func (f *fakeHall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a := r.PostForm.Get("action")
 		f.actions = append(f.actions, a)
 		if a == "Sprecher Off" {
-			f.speaker = false
+			f.speaker = !f.speaker // Umschalter
 		}
 		http.Redirect(w, r, "/service", http.StatusFound)
 	case r.URL.Path == "/service":
@@ -85,9 +85,16 @@ func TestServerHallTV(t *testing.T) {
 	if code != "200 OK" || !strings.Contains(body, `"speaker":"on"`) {
 		t.Fatalf("%s %s", code, body)
 	}
-	code, body = s.Command("halltv/sprecher-off", url.Values{"key": {"k"}}, "127.0.0.1")
-	if code != "200 OK" || !strings.Contains(body, `"speaker":"off"`) {
-		t.Fatalf("%s %s", code, body)
+	s.HallWait = nil
+	for i := 0; i < 2; i++ { // zweimal „aus“: nur einmal drücken
+		code, body = s.Command("halltv/sprecher-off", url.Values{"key": {"k"}}, "127.0.0.1")
+		if code != "200 OK" || !strings.Contains(body, `"speaker":"off"`) || len(fh.actions) != 1 {
+			t.Fatalf("%s %s %v", code, body, fh.actions)
+		}
+	}
+	code, body = s.Command("halltv/sprecher-on", url.Values{"key": {"k"}}, "127.0.0.1")
+	if code != "200 OK" || !strings.Contains(body, `"speaker":"on"`) || len(fh.actions) != 2 {
+		t.Fatalf("an: %s %s %v", code, body, fh.actions)
 	}
 	c.HallToken = ""
 	s.cfg = c

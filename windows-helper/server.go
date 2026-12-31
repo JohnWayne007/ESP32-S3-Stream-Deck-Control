@@ -37,11 +37,12 @@ type Server struct {
 	ScoreIn ScoreInControl
 	// Rückmeldung an die Oberfläche (Symbol aktualisieren, Protokoll)
 	OnCommand func(cmd, peer string, vol int, muted bool)
+	HallWait  func(i int) // Pause zwischen den Abfragen nach einem Hallen-TV-Befehl
 	Log       func(format string, a ...any)
 }
 
 func NewServer(a Audio) *Server {
-	return &Server{audio: a, Log: func(string, ...any) {}}
+	return &Server{audio: a, Log: func(string, ...any) {}, HallWait: hallWait}
 }
 
 func (s *Server) Config() Config {
@@ -400,7 +401,7 @@ func (s *Server) scoreinCommand(path string, q url.Values, peer string) (string,
 	return "404 Not Found", jsonErr("unbekannter Befehl")
 }
 
-// Befehle für das Hallen-TV: /halltv/status, /halltv/sprecher-off
+// Befehle für das Hallen-TV: /halltv/status, /halltv/sprecher-off, /halltv/sprecher-on
 // Antwort: {"ok":true,"halltv":{"speaker":"on"|"off"|"unknown","states":{"Sprecher Off":true,…}}}
 func (s *Server) hallCommand(path string, c Config, peer string) (string, string) {
 	h := NewHallTV(c.HallURL, c.HallToken)
@@ -412,21 +413,15 @@ func (s *Server) hallCommand(path string, c Config, peer string) (string, string
 	switch path {
 	case "halltv/status":
 		st, err = h.Status()
-	case "halltv/sprecher-off":
-		if err = h.Action(HallSpeakerOff); err != nil {
-			break
+		noteHall(st, err)
+	case "halltv/sprecher-off", "halltv/sprecher-on":
+		on := path == "halltv/sprecher-on"
+		var sent bool
+		st, sent, err = h.SetSpeaker(on, s.HallWait)
+		if sent {
+			s.Log("Hallen-TV: Sprecher %s (von %s)%s", map[bool]string{true: "an", false: "aus"}[on], peer, errSuffix(err))
 		}
-		s.Log("Hallen-TV: „%s“ gesendet (von %s)", HallSpeakerOff, peer)
-		// Zustand gleich nachlesen; das System braucht unter Umständen einen Moment
-		for i := 0; i < 4; i++ {
-			time.Sleep(time.Duration(300+300*i) * time.Millisecond)
-			if st, err = h.Status(); err != nil {
-				break
-			}
-			if on, known := SpeakerOn(st); known && !on {
-				break
-			}
-		}
+		noteHall(st, err)
 	default:
 		return "404 Not Found", jsonErr("unbekannter Befehl")
 	}
@@ -444,4 +439,11 @@ func hallJSON(st map[string]bool) string {
 	}
 	b, _ := json.Marshal(st)
 	return fmt.Sprintf(`{"speaker":%q,"states":%s}`, speaker, b)
+}
+
+func errSuffix(err error) string {
+	if err != nil {
+		return " – " + err.Error()
+	}
+	return ""
 }

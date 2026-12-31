@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -393,6 +394,7 @@ func showMenu() {
 	addItem(m, MF_STRING, cmdMax, "100 %")
 	addOutputMenu(m)
 	addScoreInMenu(m)
+	addHallMenu(m)
 	addItem(m, MF_SEPARATOR, 0, "")
 	addItem(m, MF_STRING, cmdSettings, "Einstellungen …")
 	addItem(m, MF_STRING, cmdImportEsp, "Einstellungen vom ESP importieren")
@@ -575,7 +577,7 @@ func onCommand(cmd int) {
 	case cmdOutNone:
 		setPreferredOutput(nil)
 	default:
-		if scoreInMenuCommand(cmd) {
+		if scoreInMenuCommand(cmd) || hallMenuCommand(cmd) {
 			return
 		}
 		if i := cmd - cmdOutFirst; cmd >= cmdOutFirst && i < len(menuDevices) {
@@ -805,4 +807,101 @@ func applyImport(im Config, src string) {
 		balloon("Einstellungen importiert", fmt.Sprintf("Aus %s: Port %d, erlaubt: %s", src, c.Port, allowedText(c)), NIIF_INFO)
 	}
 	refreshState()
+}
+
+// ---------- Hallen-TV ----------
+
+const (
+	cmdHallOn       = 400
+	cmdHallOff      = 401
+	cmdHallSettings = 402
+)
+
+// hallRefresh fragt den Zustand im Hintergrund ab (höchstens alle 5 s)
+func hallRefresh(force bool) {
+	c := srv.Config()
+	h := NewHallTV(c.HallURL, c.HallToken)
+	if h.Token == "" {
+		return
+	}
+	hallCache.Lock()
+	if hallCache.busy || (!force && time.Since(hallCache.at) < 5*time.Second) {
+		hallCache.Unlock()
+		return
+	}
+	hallCache.busy = true
+	hallCache.Unlock()
+	go func() {
+		st, err := h.Status()
+		noteHall(st, err)
+		hallCache.Lock()
+		hallCache.busy = false
+		hallCache.Unlock()
+	}()
+}
+
+func addHallMenu(m uintptr) {
+	c := srv.Config()
+	sub, _, _ := pCreatePopupMenu.Call()
+	if c.HallToken == "" {
+		addItem(sub, MF_GRAYED, 0, "Nicht eingerichtet – Adresse und Token in den Einstellungen")
+		addItem(sub, MF_SEPARATOR, 0, "")
+		addItem(sub, MF_STRING, cmdHallSettings, "Hallen-TV einstellen …")
+		pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16("Hallen-TV"))))
+		return
+	}
+	hallRefresh(false)
+	hallCache.Lock()
+	sp := hallCache.speaker
+	hallCache.Unlock()
+	addItem(sub, MF_GRAYED, 0, hallStateText())
+	addItem(sub, MF_SEPARATOR, 0, "")
+	on, off := uint32(MF_STRING), uint32(MF_STRING)
+	if sp == 1 {
+		on |= MF_CHECKED
+	}
+	if sp == 0 {
+		off |= MF_CHECKED
+	}
+	addItem(sub, on, cmdHallOn, "Sprecher an")
+	addItem(sub, off, cmdHallOff, "Sprecher aus")
+	addItem(sub, MF_SEPARATOR, 0, "")
+	addItem(sub, MF_STRING, cmdHallSettings, "Hallen-TV einstellen …")
+	title := "Hallen-TV"
+	switch sp {
+	case 1:
+		title += " – Sprecher an"
+	case 0:
+		title += " – Sprecher AUS"
+	}
+	pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16(title))))
+}
+
+func hallMenuCommand(cmd int) bool {
+	switch cmd {
+	case cmdHallSettings:
+		showSettings("")
+	case cmdHallOn, cmdHallOff:
+		on := cmd == cmdHallOn
+		c := srv.Config()
+		h := NewHallTV(c.HallURL, c.HallToken)
+		what := map[bool]string{true: "an", false: "aus"}[on]
+		go func() {
+			st, sent, err := h.SetSpeaker(on, hallWait)
+			noteHall(st, err)
+			switch {
+			case err != nil:
+				logf("Hallen-TV: Sprecher %s – %v", what, err)
+				balloonKind("Hallen-TV", "Sprecher "+what+" nicht möglich: "+err.Error(), NIIF_WARNING)
+			case !sent:
+				balloonKind("Hallen-TV", "Sprecher ist schon "+what+".", NIIF_INFO)
+			default:
+				logf("Hallen-TV: Sprecher %s (Menü)", what)
+				balloonKind("Hallen-TV", hallStateText(), NIIF_INFO)
+			}
+		}()
+	default:
+		return false
+	}
+	return true
 }

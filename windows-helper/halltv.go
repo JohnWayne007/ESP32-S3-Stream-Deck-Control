@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -148,4 +149,86 @@ func SpeakerOn(st map[string]bool) (on, known bool) {
 		}
 	}
 	return false, false
+}
+
+// SetSpeaker schaltet den Sprecher an oder aus. Der Knopf „Sprecher Off“ ist ein Umschalter (grün = an,
+// rot = aus); deshalb wird nur gedrückt, wenn der Zustand nicht schon stimmt, und danach geprüft.
+func (h *HallTV) SetSpeaker(on bool, wait func(i int)) (map[string]bool, bool, error) {
+	st, err := h.Status()
+	if err != nil {
+		return nil, false, err
+	}
+	if cur, known := SpeakerOn(st); known && cur == on {
+		return st, false, nil
+	}
+	if err := h.Action(HallSpeakerOff); err != nil {
+		return st, false, err
+	}
+	for i := 0; i < 5; i++ {
+		if wait != nil {
+			wait(i)
+		}
+		if st, err = h.Status(); err != nil {
+			return nil, true, err
+		}
+		if cur, known := SpeakerOn(st); known && cur == on {
+			return st, true, nil
+		}
+	}
+	if _, known := SpeakerOn(st); !known {
+		return st, true, nil // Zustand nicht lesbar: Befehl ist gesendet
+	}
+	return st, true, fmt.Errorf("Hallen-TV hat nicht umgeschaltet (Sprecher ist weiter %s)", map[bool]string{true: "aus", false: "an"}[on])
+}
+
+func hallWait(i int) { time.Sleep(time.Duration(300+300*i) * time.Millisecond) }
+
+// zuletzt bekannter Zustand (für das Menü am Symbol)
+var hallCache struct {
+	sync.Mutex
+	speaker int // 1 an, 0 aus, -1 unbekannt
+	err     string
+	at      time.Time
+	busy    bool
+}
+
+func init() { hallCache.speaker = -1 }
+
+func noteHall(st map[string]bool, err error) {
+	hallCache.Lock()
+	defer hallCache.Unlock()
+	hallCache.at = time.Now()
+	if err != nil {
+		hallCache.err, hallCache.speaker = err.Error(), -1
+		return
+	}
+	hallCache.err = ""
+	if on, known := SpeakerOn(st); known {
+		hallCache.speaker = map[bool]int{true: 1, false: 0}[on]
+	} else {
+		hallCache.speaker = -1
+	}
+}
+
+// hallStateText: Zeile für das Menü, z. B. „Sprecher ist an (vor 12 s)“
+func hallStateText() string {
+	hallCache.Lock()
+	defer hallCache.Unlock()
+	if hallCache.at.IsZero() {
+		return "Sprecher: wird abgefragt …"
+	}
+	age := time.Since(hallCache.at).Round(time.Second)
+	ago := " (gerade eben)"
+	if age >= 5*time.Second {
+		ago = fmt.Sprintf(" (vor %s)", age.String())
+	}
+	switch {
+	case hallCache.err != "":
+		return "Fehler: " + hallCache.err
+	case hallCache.speaker == 1:
+		return "Sprecher ist AN" + ago
+	case hallCache.speaker == 0:
+		return "Sprecher ist AUS" + ago
+	}
+	return "Sprecher: Zustand unbekannt" + ago
 }
