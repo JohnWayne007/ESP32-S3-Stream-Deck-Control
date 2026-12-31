@@ -116,3 +116,28 @@ func TestHallConfigRoundtrip(t *testing.T) {
 		t.Fatalf("%q %q", d.HallURL, d.HallToken)
 	}
 }
+
+func TestHallPress(t *testing.T) {
+	fh := &fakeHall{speaker: true}
+	hs := httptest.NewServer(fh)
+	defer hs.Close()
+	s := NewServer(&fakeAudio{})
+	s.HallWait = nil
+	c := DefaultConfig()
+	c.Key, c.HallURL, c.HallToken = "k", hs.URL, "geheim"
+	s.cfg = c
+	code, body := s.Command("halltv/press", url.Values{"key": {"k"}, "id": {"sprecher"}}, "127.0.0.1")
+	if code != "200 OK" || !strings.Contains(body, `"sprecher":"off"`) || !strings.Contains(body, `"toggles"`) {
+		t.Fatalf("%s %s", code, body)
+	}
+	if code, _ = s.Command("halltv/press", url.Values{"key": {"k"}, "id": {"reboot"}}, "127.0.0.1"); code != "428 Precondition Required" {
+		t.Fatalf("reboot ohne confirm: %s", code)
+	}
+	code, _ = s.Command("halltv/press", url.Values{"key": {"k"}, "id": {"reboot"}, "confirm": {"1"}}, "127.0.0.1")
+	if code != "200 OK" || fh.actions[len(fh.actions)-1] != "Reboot" {
+		t.Fatalf("reboot: %s %v", code, fh.actions)
+	}
+	if code, _ = s.Command("halltv/press", url.Values{"key": {"k"}, "id": {"x"}}, "127.0.0.1"); code != "400 Bad Request" {
+		t.Fatalf("unbekannt: %s", code)
+	}
+}

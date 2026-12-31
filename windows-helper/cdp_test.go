@@ -140,8 +140,9 @@ func (f *fakeScoreIn) StartGame(m int) error {
 	f.started = m
 	return nil
 }
-func (f *fakeScoreIn) Quit() error    { f.quit = true; return nil }
-func (f *fakeScoreIn) Status() string { return `{"state":"running"}` }
+func (f *fakeScoreIn) Quit() error            { f.quit = true; return nil }
+func (f *fakeScoreIn) Focus() (string, error) { return "vorne", nil }
+func (f *fakeScoreIn) Status() string         { return `{"state":"running"}` }
 
 func TestScoreInCommands(t *testing.T) {
 	s := NewServer(&fakeAudio{})

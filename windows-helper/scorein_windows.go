@@ -448,3 +448,43 @@ func (s *scoreIn) statusText() string {
 	}
 	return "ScoreIn: läuft (ohne Fernsteuerung)"
 }
+
+var (
+	pIsIconic   = user32.NewProc("IsIconic")
+	pKeybdEvent = user32.NewProc("keybd_event")
+	pBringToTop = user32.NewProc("BringWindowToTop")
+)
+
+// Focus (Tablet-App „ScoreIn starten“): ScoreIn-Hauptfenster nach vorne holen und – wenn der
+// Fernsteuer-Port offen ist und ein Spiel eingestellt ist – die Spielsteuerung dieses Spiels öffnen.
+func (s *scoreIn) Focus() (string, error) {
+	pids := scoreInPIDs()
+	if len(pids) == 0 {
+		return "", errors.New("ScoreIn läuft nicht – zuerst ein Spiel starten")
+	}
+	wins := scoreInMainWindows(pids)
+	if len(wins) == 0 {
+		return "", errors.New("kein ScoreIn-Fenster gefunden")
+	}
+	h := wins[0]
+	if ic, _, _ := pIsIconic.Call(h); ic != 0 {
+		pShowWindow.Call(h, 9) // SW_RESTORE
+	}
+	// Windows erlaubt SetForegroundWindow nur nach einer Eingabe: kurz ALT „drücken“
+	pKeybdEvent.Call(0x12, 0, 0, 0)
+	pKeybdEvent.Call(0x12, 0, 2, 0) // KEYEVENTF_KEYUP
+	pSetForegroundWindow.Call(h)
+	pBringToTop.Call(h)
+	c := srv.Config()
+	msg := "ScoreIn ist vorne"
+	if c.GameID != "" && CDPAvailable(c.CDPPort) {
+		if _, err := CDPEvaluate(c.CDPPort, OpenGameScript(c.GameID), 8*time.Second); err == nil {
+			msg = "Spielsteuerung „" + c.GameText() + "“ geöffnet"
+		} else {
+			msg += " (Spielsteuerung nicht geöffnet: " + err.Error() + ")"
+		}
+	} else if c.GameID != "" {
+		msg += " (Spielsteuerung bitte selbst öffnen – Fernsteuer-Port nicht offen)"
+	}
+	return msg, nil
+}

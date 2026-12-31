@@ -187,6 +187,7 @@ func hallWait(i int) { time.Sleep(time.Duration(300+300*i) * time.Millisecond) }
 var hallCache struct {
 	sync.Mutex
 	speaker int // 1 an, 0 aus, -1 unbekannt
+	states  map[string]bool
 	err     string
 	at      time.Time
 	busy    bool
@@ -199,10 +200,11 @@ func noteHall(st map[string]bool, err error) {
 	defer hallCache.Unlock()
 	hallCache.at = time.Now()
 	if err != nil {
-		hallCache.err, hallCache.speaker = err.Error(), -1
+		hallCache.err, hallCache.speaker, hallCache.states = err.Error(), -1, nil
 		return
 	}
 	hallCache.err = ""
+	hallCache.states = st
 	if on, known := SpeakerOn(st); known {
 		hallCache.speaker = map[bool]int{true: 1, false: 0}[on]
 	} else {
@@ -231,4 +233,93 @@ func hallStateText() string {
 		return "Sprecher ist AUS" + ago
 	}
 	return "Sprecher: Zustand unbekannt" + ago
+}
+
+// HallButton: eine Schaltfläche der Seite /service (Reihenfolge wie auf der Webseite)
+type HallButton struct {
+	ID      string // Kurzname für App/ESP (ohne Leerzeichen)
+	Action  string // Wert für action=… (wie auf der Webseite)
+	Toggle  bool   // Umschalter mit Zustand (grün = an, rot = aus)
+	Confirm bool   // folgenreich: nur mit Bestätigung
+}
+
+var HallButtons = []HallButton{
+	{"auto-off", "Auto Off", true, false},
+	{"auto-off-60", "Auto Off 60sek", true, false},
+	{"sprecher", "Sprecher Off", true, false},
+	{"musik", "Musik Off", true, false},
+	{"caches", "Caches löschen", false, true},
+	{"restart-videodj", "Restart Videodj", false, true},
+	{"restart-desktop", "Restart desktop", false, true},
+	{"reboot", "Reboot", false, true},
+	{"tv-on", "TV On", false, false},
+	{"tv-off", "TV Off", false, false},
+}
+
+func HallButtonByID(id string) (HallButton, bool) {
+	for _, b := range HallButtons {
+		if b.ID == id {
+			return b, true
+		}
+	}
+	return HallButton{}, false
+}
+
+// ToggleState: 1 an (grün), 0 aus (rot), -1 nicht im Status
+func ToggleState(st map[string]bool, action string) int {
+	for k, v := range st {
+		if strings.EqualFold(strings.TrimSpace(k), action) {
+			if v {
+				return 1
+			}
+			return 0
+		}
+	}
+	return -1
+}
+
+// Press drückt eine Schaltfläche. Bei Umschaltern wird danach gewartet, bis der Zustand gewechselt hat.
+func (h *HallTV) Press(b HallButton, wait func(i int)) (map[string]bool, error) {
+	before := -1
+	if b.Toggle {
+		if st, err := h.Status(); err == nil {
+			before = ToggleState(st, b.Action)
+		}
+	}
+	if err := h.Action(b.Action); err != nil {
+		return nil, err
+	}
+	var st map[string]bool
+	var err error
+	for i := 0; i < 5; i++ {
+		if wait != nil {
+			wait(i)
+		}
+		if st, err = h.Status(); err != nil {
+			return nil, err
+		}
+		if !b.Toggle || before < 0 || ToggleState(st, b.Action) != before {
+			break
+		}
+	}
+	return st, nil
+}
+
+// hallTogglesJSON: {"auto-off":"on","sprecher":"off",…}
+func hallTogglesJSON(st map[string]bool) string {
+	var parts []string
+	for _, b := range HallButtons {
+		if !b.Toggle {
+			continue
+		}
+		v := "unknown"
+		switch ToggleState(st, b.Action) {
+		case 1:
+			v = "on"
+		case 0:
+			v = "off"
+		}
+		parts = append(parts, fmt.Sprintf("%q:%q", b.ID, v))
+	}
+	return "{" + strings.Join(parts, ",") + "}"
 }

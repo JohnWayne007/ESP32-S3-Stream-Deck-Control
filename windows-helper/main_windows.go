@@ -815,6 +815,7 @@ const (
 	cmdHallOn       = 400
 	cmdHallOff      = 401
 	cmdHallSettings = 402
+	cmdHallBtnFirst = 410 // 410..419: Schaltflächen der Seite /service
 )
 
 // hallRefresh fragt den Zustand im Hintergrund ab (höchstens alle 5 s)
@@ -866,6 +867,29 @@ func addHallMenu(m uintptr) {
 	addItem(sub, on, cmdHallOn, "Sprecher an")
 	addItem(sub, off, cmdHallOff, "Sprecher aus")
 	addItem(sub, MF_SEPARATOR, 0, "")
+	hallCache.Lock()
+	states := hallCache.states
+	hallCache.Unlock()
+	for i, b := range HallButtons {
+		if i > 0 && (b.Toggle != HallButtons[i-1].Toggle || b.Confirm != HallButtons[i-1].Confirm) {
+			addItem(sub, MF_SEPARATOR, 0, "")
+		}
+		flags, text := uint32(MF_STRING), b.Action
+		if b.Confirm {
+			text += " …"
+		}
+		if b.Toggle {
+			switch ToggleState(states, b.Action) {
+			case 1:
+				flags |= MF_CHECKED
+				text += "\t(grün)"
+			case 0:
+				text += "\t(rot)"
+			}
+		}
+		addItem(sub, flags, cmdHallBtnFirst+i, text)
+	}
+	addItem(sub, MF_SEPARATOR, 0, "")
 	addItem(sub, MF_STRING, cmdHallSettings, "Hallen-TV einstellen …")
 	title := "Hallen-TV"
 	switch sp {
@@ -878,10 +902,37 @@ func addHallMenu(m uintptr) {
 }
 
 func hallMenuCommand(cmd int) bool {
-	switch cmd {
-	case cmdHallSettings:
+	switch {
+	case cmd == cmdHallSettings:
 		showSettings("")
-	case cmdHallOn, cmdHallOff:
+	case cmd >= cmdHallBtnFirst && cmd < cmdHallBtnFirst+len(HallButtons):
+		b := HallButtons[cmd-cmdHallBtnFirst]
+		if b.Confirm && msgBox(trayHwnd, "„"+b.Action+"“ am Hallen-TV wirklich ausführen?", "Hallen-TV", MB_YESNO|MB_ICONQUESTION) != IDYES {
+			return true
+		}
+		c := srv.Config()
+		h := NewHallTV(c.HallURL, c.HallToken)
+		go func() {
+			st, err := h.Press(b, hallWait)
+			noteHall(st, err)
+			if err != nil {
+				logf("Hallen-TV: „%s“ – %v", b.Action, err)
+				balloonKind("Hallen-TV", "„"+b.Action+"“ nicht möglich: "+err.Error(), NIIF_WARNING)
+				return
+			}
+			logf("Hallen-TV: „%s“ (Menü)", b.Action)
+			msg := "„" + b.Action + "“ gesendet"
+			if b.Toggle {
+				switch ToggleState(st, b.Action) {
+				case 1:
+					msg = "„" + b.Action + "“ ist jetzt grün (an)"
+				case 0:
+					msg = "„" + b.Action + "“ ist jetzt rot (aus)"
+				}
+			}
+			balloonKind("Hallen-TV", msg, NIIF_INFO)
+		}()
+	case cmd == cmdHallOn || cmd == cmdHallOff:
 		on := cmd == cmdHallOn
 		c := srv.Config()
 		h := NewHallTV(c.HallURL, c.HallToken)

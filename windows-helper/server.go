@@ -18,6 +18,7 @@ import (
 type ScoreInControl interface {
 	StartGame(halfMinutes int) error // startet im Hintergrund, Fehler nur bei "läuft schon"
 	Quit() error                     // beendet ScoreIn im Hintergrund
+	Focus() (string, error)          // ScoreIn nach vorne holen und die Spielsteuerung öffnen
 	Status() string                  // JSON-Objekt mit Zustand und letztem Ergebnis
 }
 
@@ -207,7 +208,7 @@ func (s *Server) Command(path string, q url.Values, peer string) (string, string
 		return s.scoreinCommand(path, q, peer)
 	}
 	if strings.HasPrefix(path, "halltv") {
-		return s.hallCommand(path, c, peer)
+		return s.hallCommand(path, q, c, peer)
 	}
 	a := s.audio
 	var err error
@@ -381,7 +382,7 @@ func (s *Server) scoreinCommand(path string, q url.Values, peer string) (string,
 	switch path {
 	case "scorein/start":
 		m, err := strconv.Atoi(strings.TrimSpace(q.Get("min")))
-		if err != nil || m < 1 || m > 45 {
+		if err != nil || m < 1 || m > 99 {
 			return "400 Bad Request", jsonErr("min fehlt oder ist ungültig (Halbzeit in Minuten, z.B. 20)")
 		}
 		if err := s.ScoreIn.StartGame(m); err != nil {
@@ -397,13 +398,22 @@ func (s *Server) scoreinCommand(path string, q url.Values, peer string) (string,
 		return "202 Accepted", `{"ok":true}`
 	case "scorein/status":
 		return "200 OK", `{"ok":true,"scorein":` + s.ScoreIn.Status() + `}`
+	case "scorein/focus":
+		msg, err := s.ScoreIn.Focus()
+		if err != nil {
+			return "409 Conflict", jsonErr(err.Error())
+		}
+		s.Log("ScoreIn nach vorne geholt (von %s): %s", peer, msg)
+		return "200 OK", fmt.Sprintf(`{"ok":true,"message":%q}`, msg)
 	}
 	return "404 Not Found", jsonErr("unbekannter Befehl")
 }
 
-// Befehle für das Hallen-TV: /halltv/status, /halltv/sprecher-off, /halltv/sprecher-on
+// Befehle für das Hallen-TV: /halltv/status, /halltv/sprecher-off, /halltv/sprecher-on,
+// /halltv/press?id=auto-off|auto-off-60|sprecher|musik|caches|restart-videodj|restart-desktop|reboot|tv-on|tv-off
+// (caches, restart-*, reboot nur mit &confirm=1)
 // Antwort: {"ok":true,"halltv":{"speaker":"on"|"off"|"unknown","states":{"Sprecher Off":true,…}}}
-func (s *Server) hallCommand(path string, c Config, peer string) (string, string) {
+func (s *Server) hallCommand(path string, q url.Values, c Config, peer string) (string, string) {
 	h := NewHallTV(c.HallURL, c.HallToken)
 	if h.Base == "" || h.Token == "" {
 		return "501 Not Implemented", jsonErr(ErrHallNotConfigured.Error())
@@ -413,6 +423,17 @@ func (s *Server) hallCommand(path string, c Config, peer string) (string, string
 	switch path {
 	case "halltv/status":
 		st, err = h.Status()
+		noteHall(st, err)
+	case "halltv/press":
+		b, found := HallButtonByID(strings.TrimSpace(q.Get("id")))
+		if !found {
+			return "400 Bad Request", jsonErr("id fehlt oder unbekannt")
+		}
+		if b.Confirm && q.Get("confirm") != "1" {
+			return "428 Precondition Required", jsonErr("„" + b.Action + "“ braucht confirm=1")
+		}
+		st, err = h.Press(b, s.HallWait)
+		s.Log("Hallen-TV: „%s“ (von %s)%s", b.Action, peer, errSuffix(err))
 		noteHall(st, err)
 	case "halltv/sprecher-off", "halltv/sprecher-on":
 		on := path == "halltv/sprecher-on"
@@ -438,7 +459,7 @@ func hallJSON(st map[string]bool) string {
 		speaker = map[bool]string{true: "on", false: "off"}[on]
 	}
 	b, _ := json.Marshal(st)
-	return fmt.Sprintf(`{"speaker":%q,"states":%s}`, speaker, b)
+	return fmt.Sprintf(`{"speaker":%q,"toggles":%s,"states":%s}`, speaker, hallTogglesJSON(st), b)
 }
 
 func errSuffix(err error) string {

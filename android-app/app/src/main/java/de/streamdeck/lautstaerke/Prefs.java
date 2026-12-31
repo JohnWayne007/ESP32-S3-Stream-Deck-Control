@@ -64,6 +64,10 @@ final class Prefs {
     String novaCache()         { return sp.getString("nova_cache", ""); }
     void setNovaCache(String s) { sp.edit().putString("nova_cache", s).apply(); }
 
+    // eigene Spielzeit (Stream-Deck-Seite, Taste 30/31), 1–99 Minuten je Halbzeit
+    int customMin()            { return Ui.clamp(sp.getInt("custom_min", 25), 1, 99); }
+    void setCustomMin(int m)   { sp.edit().putInt("custom_min", Ui.clamp(m, 1, 99)).apply(); }
+
     // Hallen-TV (über den PC-Helper): „Sprecher aus“ auf der Seite „Lautstärke“
     boolean hallOn()           { return sp.getBoolean("hall_on", true); }
     void setHallOn(boolean on) { sp.edit().putBoolean("hall_on", on).apply(); }

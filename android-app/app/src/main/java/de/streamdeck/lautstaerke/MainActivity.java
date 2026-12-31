@@ -34,15 +34,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class MainActivity extends Activity implements SettingsPage.Host {
 
-    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_REMOTE = 2, TAB_DECK = 3, TAB_NULIGA = 4, TAB_SETTINGS = 5,
-            TAB_CLOSE = 6;
+    static final int TAB_BOARD = 0, TAB_VOLUME = 1, TAB_GAME = 2, TAB_REMOTE = 3, TAB_DECK = 4, TAB_NULIGA = 5,
+            TAB_SETTINGS = 6, TAB_CLOSE = 7;
     private static final String[] TAB_NAMES =
-            { "Lautstärke", "Spiel einstellen", "ScoreIn Fernbedienung", "Spielsteuerung", "NuLiga Import", "Einstellungen",
+            { "Stream Deck", "Lautstärke", "Spiel einstellen", "ScoreIn Fernbedienung", "Spielsteuerung", "NuLiga Import", "Einstellungen",
               "Schließen" };
     private final View[] pages = new View[TAB_CLOSE];
     private LinearLayout statusBox;
     private final Button[] tabButtons = new Button[TAB_NAMES.length];
-    private int tab = TAB_DECK;                      // beim Öffnen der App immer „Spielsteuerung“
+    private int tab = TAB_BOARD;                     // beim Öffnen der App immer „Stream Deck“ (ab 5.1)
+    private DeckBoard board;
     private FrameLayout content;
     private WebPage remotePage, deckPage, nuligaPage;
     private SettingsPage settingsPage;
@@ -176,6 +177,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         content = new FrameLayout(this);
         FrameLayout.LayoutParams full = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT);
+        board = new DeckBoard(this);
+        pages[TAB_BOARD] = board.view();
         pages[TAB_VOLUME] = buildVolumePage();
         pages[TAB_GAME] = buildGamePage();
         pages[TAB_REMOTE] = remotePage.view();
@@ -255,6 +258,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (i == TAB_REMOTE) remotePage.show();
         if (i == TAB_DECK) deckPage.show();
         if (i == TAB_NULIGA) nuligaPage.show();
+        if (i == TAB_BOARD) board.show(); else board.hide();
         if (i == TAB_SETTINGS) settingsPage.onResume();
         if (i == TAB_VOLUME) { novaPanel.show(); hallPanel.show(); } else { novaPanel.hide(); hallPanel.hide(); }
     }
@@ -317,7 +321,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (tab == TAB_REMOTE && remotePage.goBack()) return;
         if (tab == TAB_DECK && deckPage.goBack()) return;
         if (tab == TAB_NULIGA && nuligaPage.goBack()) return;
-        if (tab != TAB_VOLUME) { selectTab(TAB_VOLUME); return; }
+        if (tab != TAB_BOARD) { selectTab(TAB_BOARD); return; }
         super.onBackPressed();
     }
 
@@ -521,6 +525,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         nuligaPage.onResume();
         if (tab == TAB_SETTINGS) settingsPage.onResume();
         if (tab == TAB_VOLUME) { novaPanel.show(); hallPanel.show(); }
+        if (tab == TAB_BOARD) board.show();
         if (prefs.host().isEmpty()) startScan();
         ui.post(poller);
         if (gameRunning) ui.post(gamePoller);
@@ -544,6 +549,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         super.onPause();
         remotePage.onPause();
         deckPage.onPause();
+        board.hide();
         nuligaPage.onPause();
         novaPanel.hide();
         hallPanel.hide();
@@ -557,6 +563,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         super.onDestroy();
         remotePage.destroy();
         deckPage.destroy();
+        board.destroy();
         nuligaPage.destroy();
         novaPanel.destroy();
         hallPanel.destroy();

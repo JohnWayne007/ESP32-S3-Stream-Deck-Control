@@ -29,16 +29,33 @@ typedef struct {
 } helper_scorein_t;
 
 // Hallen-TV über den Windows-Helper (ab 2.4): Sprecher an/aus (XL: Taste 15)
+// Schaltflächen der Seite /service (ab Helper 2.5), Reihenfolge wie auf der Webseite
+#define HALL_BTN_COUNT 10
+#define HALL_TOGGLES   4            // die ersten vier sind Umschalter mit Zustand
+typedef struct {
+    const char *id;         // für /halltv/press?id=…
+    const char *l1, *l2;    // Beschriftung der Kachel (2 Zeilen)
+    bool confirm;           // nur mit zweitem Druck
+} hall_btn_t;
+extern const hall_btn_t HALL_BTNS[HALL_BTN_COUNT];
+
 typedef struct {
     bool setup;             // Helper kennt das Hallen-TV (Adresse + Token eingetragen, Helper ab 2.4)
     bool ok;                // letzte Abfrage erfolgreich
     bool busy;              // Schaltbefehl läuft
     int  speaker;           // 1 an, 0 aus, -1 unbekannt
     char err[80];           // letzter Fehler
+    int  tog[HALL_TOGGLES]; // Umschalter: 1 grün (an), 0 rot (aus), -1 unbekannt
+    int  press_idx;         // Schaltfläche, die gerade gesendet wird (-1 = keine)
+    int  res_idx;           // zuletzt gesendete Schaltfläche (-1 = keine)
+    bool res_ok;
+    int  res_age_s;         // seit dem Ergebnis
+    char res_msg[80];
 } helper_hall_t;
 
 void helper_get_hall(helper_hall_t *out);
 void helper_hall_toggle(void);                       // Sprecher umschalten (an <-> aus)
+void helper_hall_press(int idx);                     // Schaltfläche HALL_BTNS[idx] drücken (bestätigt)
 
 void helper_start(void);
 void helper_scorein_start(int minutes);              // false wenn schon einer läuft -> ignoriert

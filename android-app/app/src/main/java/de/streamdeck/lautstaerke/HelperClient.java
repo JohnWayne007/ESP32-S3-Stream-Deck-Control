@@ -154,6 +154,35 @@ public final class HelperClient {
         public int speaker = -1;      // 1 = Sprecher an, 0 = aus, -1 = unbekannt
         public boolean notSetUp;      // im Helper keine Adresse/kein Token
         public String error = "";
+        /** Umschalter (ab Helper 2.5): id -> 1 grün (an), 0 rot (aus), -1 unbekannt */
+        public final java.util.Map<String, Integer> toggles = new java.util.HashMap<>();
+        public int toggle(String id) { Integer v = toggles.get(id); return v == null ? -1 : v; }
+    }
+
+    private static final Pattern P_TOGGLES = Pattern.compile("\"toggles\"\\s*:\\s*\\{([^}]*)\\}");
+    private static final Pattern P_PAIR = Pattern.compile("\"([a-z0-9-]+)\"\\s*:\\s*\"(on|off|unknown)\"");
+
+    /** GET /halltv/sprecher-on */
+    public static HallStatus speakerOn(String host, int port, String key) {
+        return hall(send(host, port, key, "halltv/sprecher-on", 1500, 14000));
+    }
+
+    /** GET /halltv/press?id=… (ab Helper 2.5); confirm für Reboot, Restart, Caches löschen. */
+    public static HallStatus hallPress(String host, int port, String key, String id, boolean confirm) {
+        return hall(send(host, port, key, "halltv/press?id=" + enc(id) + (confirm ? "&confirm=1" : ""), 1500, 14000));
+    }
+
+    /** GET /scorein/focus (ab Helper 2.5): ScoreIn nach vorne holen, Spielsteuerung öffnen. */
+    public static Result focusScoreIn(String host, int port, String key) {
+        return send(host, port, key, "scorein/focus", 1500, 10000);
+    }
+
+    private static final Pattern P_MESSAGE = Pattern.compile("\"message\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+
+    /** Meldung „message“ aus einer Antwort des Helpers. */
+    public static String message(Result r) {
+        Matcher m = P_MESSAGE.matcher(r.json);
+        return m.find() ? unescape(m.group(1)) : "";
     }
 
     private static final Pattern P_SPEAKER = Pattern.compile("\"speaker\"\\s*:\\s*\"(on|off|unknown)\"");
@@ -172,13 +201,20 @@ public final class HelperClient {
         HallStatus h = new HallStatus();
         if (!r.ok) {
             h.notSetUp = r.error.contains("nicht eingerichtet");
-            h.error = r.error.contains("unbekannter Befehl") ? "Hallen-TV braucht streamdeck-helper.exe ab Version 2.4"
+            h.error = r.error.contains("unbekannter Befehl") ? "Hallen-TV braucht streamdeck-helper.exe ab Version 2.5"
                     : h.notSetUp ? "im Helper nicht eingerichtet (Adresse und Token am PC eintragen)" : explain(r);
             return h;
         }
         h.ok = true;
         Matcher m = P_SPEAKER.matcher(r.json);
         if (m.find()) h.speaker = m.group(1).equals("on") ? 1 : m.group(1).equals("off") ? 0 : -1;
+        Matcher t = P_TOGGLES.matcher(r.json);
+        if (t.find()) {
+            Matcher p = P_PAIR.matcher(t.group(1));
+            while (p.find()) h.toggles.put(p.group(1), p.group(2).equals("on") ? 1 : p.group(2).equals("off") ? 0 : -1);
+        } else {
+            h.toggles.put("sprecher", h.speaker);
+        }
         return h;
     }
 

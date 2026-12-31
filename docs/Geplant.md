@@ -46,3 +46,8 @@ Vorgemerkt am 29.12.2026:
 3. Black-Out der Ausgaben lesen/schalten (`GET /outputs`, `POST /outputs/{id}/blackout`).
 4. Spiel zurücksetzen als Befehl (`game.reset`; intern gibt es die Tablet-Aktion `game-reset` schon).
 5. ScoreIn beenden (`POST /system/quit`).
+
+## ✓ Erledigt: Helper 2.5.0, Firmware 2.14.0, App 5.1
+- Alle Hallen-TV-Schaltflächen in Helper-Menü, ESP-Seite (Taste 16) und App.
+- Eigene Spielzeit 1–99 Min. (ESP Tasten 30/31 mit Ziffernblock, App ebenso).
+- App-Startseite im Stream-Deck-Look; „ScoreIn Spielsteuerung“ holt ScoreIn nach vorne.

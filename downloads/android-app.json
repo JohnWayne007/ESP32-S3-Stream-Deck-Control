@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "4.9",
-  "apk": "ScoreIn-Helper-4.9.apk",
-  "size": 95950,
-  "sha256": "a88d7424442d47b409ebd50ba8c209562379c4f0da0523faf7623cd6e1de6406",
-  "notes": "LED-Wand: Taste „Schwarz“ (FTB)"
+  "versionCode": 15,
+  "versionName": "5.1",
+  "apk": "ScoreIn-Helper-5.1.apk",
+  "size": 112443,
+  "sha256": "7c3798ef22307ee3f90221aa1bee1b8701805206bc08f3021cab54df8ebe5438",
+  "notes": "Startseite „Stream Deck“, Hallen-TV, eigene Spielzeit"
 }

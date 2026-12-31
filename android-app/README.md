@@ -63,6 +63,13 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.1 – Seite „Stream Deck“
+
+- Neue erste Seite im Look der ESP-Statusanzeige (8 × 4 Kacheln, gleiche Farben und Anordnung): Zustand,
+  Lautstärke, Sprecher, Hallen-TV erweitert, LED-Wand-Presets und Schwarz, Spielstart 2 × 15/20/25/30 und eigene Spielzeit.
+- Unterseiten „Hallen-TV“ (alle zehn Schaltflächen, folgenreiche mit zweitem Druck) und „Eigene Spielzeit“ (Ziffernblock 1–99).
+- „ScoreIn Spielsteuerung“ holt am PC ScoreIn nach vorne und öffnet die Spielsteuerung (`/scorein/focus`, Helper 2.5).
+
 ## Neu in 5.0 – Hallen-TV: „Sprecher aus“
 
 - Auf der Seite „Lautstärke“ unten der Bereich **Hallen-TV**: zeigt „Sprecher ist AN“ (grün) bzw. „Sprecher

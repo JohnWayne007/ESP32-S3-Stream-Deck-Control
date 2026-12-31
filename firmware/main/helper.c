@@ -56,6 +56,26 @@ static int   s_hall_speaker = -1;
 static bool  s_hall_ok, s_hall_setup = true, s_hall_busy;
 static volatile bool s_hall_req;
 static char  s_hall_err[80];
+static int   s_hall_tog[HALL_TOGGLES] = { -1, -1, -1, -1 };
+static volatile int s_hall_press = -1;          // angefordert
+static int   s_hall_press_busy = -1;            // läuft
+static int   s_hall_res_idx = -1;
+static bool  s_hall_res_ok;
+static int64_t s_hall_res_t;
+static char  s_hall_res_msg[80];
+
+const hall_btn_t HALL_BTNS[HALL_BTN_COUNT] = {
+    { "auto-off",        "Auto Off",  NULL,      false },
+    { "auto-off-60",     "Auto Off",  "60 sek",  false },
+    { "sprecher",        "Sprecher",  "Off",     false },
+    { "musik",           "Musik",     "Off",     false },
+    { "caches",          "Caches",    "löschen", true  },
+    { "restart-videodj", "Restart",   "Videodj", true  },
+    { "restart-desktop", "Restart",   "Desktop", true  },
+    { "reboot",          "Reboot",    NULL,      true  },
+    { "tv-on",           "TV",        "On",      false },
+    { "tv-off",          "TV",        "Off",     false },
+};
 #define HALL_POLL_MS      5000
 #define HALL_IDLE_POLL_MS 30000           // Helper ohne Hallen-TV: selten nachfragen
 
@@ -402,6 +422,20 @@ void helper_get_hall(helper_hall_t *o)
     o->busy = s_hall_busy || s_hall_req;
     o->speaker = s_hall_speaker;
     snprintf(o->err, sizeof(o->err), "%s", s_hall_err);
+    for (int i = 0; i < HALL_TOGGLES; i++) o->tog[i] = s_hall_tog[i];
+    o->press_idx = s_hall_press_busy >= 0 ? s_hall_press_busy : s_hall_press;
+    o->res_idx = s_hall_res_idx;
+    o->res_ok = s_hall_res_ok;
+    o->res_age_s = s_hall_res_idx >= 0 ? (int)((esp_timer_get_time() / 1000 - s_hall_res_t) / 1000) : 0;
+    snprintf(o->res_msg, sizeof(o->res_msg), "%s", s_hall_res_msg);
+    unlock();
+}
+
+void helper_hall_press(int idx)
+{
+    if (idx < 0 || idx >= HALL_BTN_COUNT) return;
+    lock();
+    if (s_hall_press < 0 && s_hall_press_busy < 0 && !s_hall_busy) s_hall_press = idx;
     unlock();
 }
 
@@ -413,13 +447,13 @@ void helper_hall_toggle(void)
 }
 
 // Anfrage an /halltv/…; Zustand übernehmen
-static void hall_query(const char *ip, int port, const char *key, const char *cmd, int tmo_s)
+static bool hall_query(const char *ip, int port, const char *key, const char *cmd, int tmo_s)
 {
     static char resp[1024];
     char *body, err[80];
     jtok_t t[48];
     bool ok = http_get_t(ip, port, key, cmd, resp, sizeof(resp), &body, err, sizeof(err), tmo_s);
-    int sp = -1;
+    int sp = -1, tog[HALL_TOGGLES] = { -1, -1, -1, -1 };
     bool setup = true;
     if (ok) {
         int nt = json_parse(body, strlen(body), t, 48);
@@ -429,6 +463,13 @@ static void hall_query(const char *ip, int port, const char *key, const char *cm
             char s[12] = "";
             if (h >= 0) json_str(body, t, json_obj_get(body, t, h, "speaker"), s, sizeof(s));
             sp = strcmp(s, "on") == 0 ? 1 : strcmp(s, "off") == 0 ? 0 : -1;
+            int tg = h >= 0 ? json_obj_get(body, t, h, "toggles") : -1;
+            for (int i = 0; tg >= 0 && i < HALL_TOGGLES; i++) {
+                char v[12] = "";
+                json_str(body, t, json_obj_get(body, t, tg, HALL_BTNS[i].id), v, sizeof(v));
+                tog[i] = strcmp(v, "on") == 0 ? 1 : strcmp(v, "off") == 0 ? 0 : -1;
+            }
+            if (tg < 0) tog[2] = sp;     // Helper 2.4: nur der Sprecher
         } else if (strstr(err, "nicht eingerichtet") || strstr(err, "unbekannter Befehl")) {
             setup = false;               // Helper ohne Hallen-TV oder älter als 2.4
         }
@@ -438,7 +479,9 @@ static void hall_query(const char *ip, int port, const char *key, const char *cm
     s_hall_setup = setup;
     if (ok) { s_hall_speaker = sp; s_hall_err[0] = 0; }
     else    { s_hall_speaker = -1; snprintf(s_hall_err, sizeof(s_hall_err), "%s", err); }
+    for (int i = 0; i < HALL_TOGGLES; i++) s_hall_tog[i] = ok ? tog[i] : -1;
     unlock();
+    return ok;
 }
 
 static void hall_task(void *arg)
@@ -449,6 +492,7 @@ static void hall_task(void *arg)
         char key[64], ip[16];
         int port, sp;
         bool setup, req;
+        int press;
         lock();
         snprintf(key, sizeof(key), "%s", s_key);
         snprintf(ip, sizeof(ip), "%s", s_ip);
@@ -456,9 +500,32 @@ static void hall_task(void *arg)
         sp = s_hall_speaker;
         setup = s_hall_setup;
         req = s_hall_req;
+        press = s_hall_press;
         unlock();
         if (!key[0] || !ip[0]) continue;
         int64_t now = esp_timer_get_time() / 1000;
+        if (press >= 0) {
+            char cmd[64];
+            snprintf(cmd, sizeof(cmd), "halltv/press?id=%s%s", HALL_BTNS[press].id,
+                     HALL_BTNS[press].confirm ? "&confirm=1" : "");
+            lock();
+            s_hall_press_busy = press;
+            s_hall_press = -1;
+            unlock();
+            ESP_LOGI(TAG, "Hallen-TV: %s", cmd);
+            bool ok = hall_query(ip, port, key, cmd, 15);
+            lock();
+            s_hall_press_busy = -1;
+            s_hall_res_idx = press;
+            s_hall_res_ok = ok;
+            s_hall_res_t = esp_timer_get_time() / 1000;
+            snprintf(s_hall_res_msg, sizeof(s_hall_res_msg), "%s", ok ? "" : s_hall_err);
+            if (!ok && strstr(s_hall_err, "unbekannter Befehl"))
+                snprintf(s_hall_res_msg, sizeof(s_hall_res_msg), "Helper 2.5 nötig");
+            unlock();
+            last = now;
+            continue;
+        }
         if (req) {
             const char *cmd = sp == 0 ? "halltv/sprecher-on" : "halltv/sprecher-off";
             lock();

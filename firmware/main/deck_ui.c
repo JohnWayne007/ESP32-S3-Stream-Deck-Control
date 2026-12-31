@@ -49,6 +49,21 @@ static const char *TAG = "deck_ui";
 #define KEY_VOL_MAX      12         // Taste 13
 #define KEY_GAP          13         // Taste 14: frei (Abstand zur Lautstärke)
 #define KEY_SPEAKER      14         // Taste 15: Hallen-TV – Sprecher an/aus (nur XL)
+#define KEY_HALL_MORE    15         // Taste 16: Hallen-TV – eigene Seite mit allen Schaltflächen (nur XL)
+#define KEY_GAME_GAP     28         // Taste 29: frei
+#define KEY_GAME_CUSTOM  29         // Taste 30: ScoreIn mit eigener Spielzeit starten
+#define KEY_TIME_SET     30         // Taste 31: eigene Spielzeit festlegen (Ziffernblock)
+#define CONFIRM_MS       3000       // folgenreiche Hallen-TV-Befehle: zweiter Druck innerhalb 3 s
+#define HALL_SHOW_S      6          // Ergebnis so lange zeigen
+// Seite Hallen-TV (Anordnung wie auf der Webseite: 4 je Reihe); Zurück wie „Abbruch“ in Spalte 5
+static const int8_t s_hall_key[HALL_BTN_COUNT] = { 0, 1, 2, 3, 8, 9, 10, 11, 16, 17 };
+#define KEY_PAGE_BACK    4          // Taste 5: zurück
+// Ziffernblock „eigene Spielzeit“: 1–9 in 3×3, 0 unter der Anzeige, rechts Abbruch/Löschen/OK
+static const int8_t s_pad_key[10] = { 19, 0, 1, 2, 8, 9, 10, 16, 17, 18 };   // Index = Ziffer
+#define KEY_PAD_SHOW     3
+#define KEY_PAD_CANCEL   4
+#define KEY_PAD_DEL      12
+#define KEY_PAD_OK       20
 #define KEY_GAME_FIRST   24         // Tasten 25–28: ScoreIn mit Spiel starten (nur XL)
 #define GAME_KEYS        4
 #define KEY_NOVA_FIRST   16         // Tasten 17–23: Presets der LED-Wand (Novastar VX400, nur XL)
@@ -71,6 +86,14 @@ static const int s_game_min[GAME_KEYS] = { 15, 20, 25, 30 };
 #define C_TEAL    0x0E6E6E
 
 typedef enum { UI_NO_DECK, UI_STATUS, UI_SCOREIN, UI_UNSUPPORTED } ui_mode_t;
+typedef enum { PG_MAIN, PG_HALL, PG_TIME } ui_page_t;   // Seiten der Statusanzeige (nur XL)
+
+static volatile ui_page_t s_page = PG_MAIN;
+static volatile bool s_page_changed = false;
+static int     s_custom_min = 25;                      // eigene Spielzeit (NVS cfg/gamemin)
+static char    s_pad[3];                               // Eingabe im Ziffernblock
+static int     s_confirm_idx = -1;                     // Hallen-TV: wartet auf zweiten Druck
+static int64_t s_confirm_t;
 
 static volatile ui_mode_t s_mode = UI_NO_DECK;
 static volatile bool s_start_req = false;
@@ -117,6 +140,64 @@ const char *deck_ui_state_text(void)
     }
 }
 
+static void set_page(ui_page_t p)
+{
+    s_page = p;
+    s_confirm_idx = -1;
+    s_page_changed = true;           // UI-Task löscht alle Tasten und zeichnet neu
+}
+
+static int pad_value(void) { return s_pad[0] ? atoi(s_pad) : 0; }
+
+static void save_custom_min(int m)
+{
+    s_custom_min = m;
+    nvs_handle_t h;
+    if (nvs_open("cfg", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_u8(h, "gamemin", (uint8_t)m);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+    ESP_LOGI(TAG, "eigene Spielzeit: 2 x %d Min", m);
+}
+
+// Seite „Hallen-TV“: Schaltflächen drücken; folgenreiche erst beim zweiten Druck
+static void hall_page_input(const bool *pressed)
+{
+    if (pressed[KEY_PAGE_BACK]) { set_page(PG_MAIN); return; }
+    int64_t now = esp_timer_get_time() / 1000;
+    for (int i = 0; i < HALL_BTN_COUNT; i++) {
+        if (!pressed[s_hall_key[i]]) continue;
+        if (HALL_BTNS[i].confirm && !(s_confirm_idx == i && now - s_confirm_t < CONFIRM_MS)) {
+            s_confirm_idx = i;           // erster Druck: Kachel fragt „nochmal drücken“
+            s_confirm_t = now;
+            continue;
+        }
+        s_confirm_idx = -1;
+        if (i == 2) helper_hall_toggle();   // Sprecher: über an/aus (prüft den Zustand)
+        else        helper_hall_press(i);
+    }
+}
+
+// Ziffernblock: Spielzeit 1–99 Minuten je Halbzeit
+static void time_page_input(const bool *pressed)
+{
+    if (pressed[KEY_PAD_CANCEL]) { set_page(PG_MAIN); return; }
+    if (pressed[KEY_PAD_DEL]) { size_t n = strlen(s_pad); if (n) s_pad[n - 1] = 0; }
+    for (int dgt = 0; dgt <= 9; dgt++) {
+        if (!pressed[s_pad_key[dgt]]) continue;
+        size_t n = strlen(s_pad);
+        if (n >= 2) continue;                // höchstens zwei Stellen (99)
+        if (n == 0 && dgt == 0) continue;    // keine führende Null
+        s_pad[n] = (char)('0' + dgt);
+        s_pad[n + 1] = 0;
+    }
+    if (pressed[KEY_PAD_OK]) {
+        int m = pad_value();
+        if (m >= 1 && m <= 99) { save_custom_min(m); set_page(PG_MAIN); }
+    }
+}
+
 void deck_ui_on_input(const uint8_t *d, size_t len)
 {
     if (s_mode == UI_NO_DECK || s_mode == UI_UNSUPPORTED) return;
@@ -142,15 +223,22 @@ void deck_ui_on_input(const uint8_t *d, size_t len)
         return;
     }
     if (s_mode != UI_STATUS) return;
+    if (s_page == PG_HALL) { hall_page_input(pressed_now); return; }
+    if (s_page == PG_TIME) { time_page_input(pressed_now); return; }
     if (pressed_now[START_KEY]) s_start_req = true;
     if (pressed_now[KEY_MUTE])     helper_cmd("mute");
     if (pressed_now[KEY_VOL_DOWN]) helper_cmd("down");
     if (pressed_now[KEY_VOL_UP])   helper_cmd("up");
     if (pressed_now[KEY_VOL_MAX])  helper_cmd("max");
     if (s_keys > KEY_BACK && pressed_now[KEY_SPEAKER]) helper_hall_toggle();
+    if (s_keys > KEY_BACK && pressed_now[KEY_HALL_MORE]) set_page(PG_HALL);
     if (s_keys >= KEY_GAME_FIRST + GAME_KEYS) {
         for (int g = 0; g < GAME_KEYS; g++)
             if (pressed_now[KEY_GAME_FIRST + g]) helper_scorein_start(s_game_min[g]);
+    }
+    if (s_keys > KEY_BACK) {
+        if (pressed_now[KEY_GAME_CUSTOM]) helper_scorein_start(s_custom_min);
+        if (pressed_now[KEY_TIME_SET]) { s_pad[0] = 0; set_page(PG_TIME); }
     }
     if (s_keys > KEY_NOVA_BLACK) {
         for (int i = 0; i < NOVA_KEYS; i++)
@@ -261,6 +349,78 @@ static void draw_speaker(void)
     else                               draw_tile(KEY_SPEAKER, C_GREY, C_DIM, "Sprecher", "?", "unbekannt");
 }
 
+// Taste 16 (nur XL): Hallen-TV – eigene Seite
+static void draw_hall_more(void)
+{
+    if (s_keys <= KEY_BACK) return;
+    helper_hall_t s;
+    helper_get_hall(&s);
+    if (s.ok) draw_tile(KEY_HALL_MORE, C_TEAL, C_WHITE, "Hallen-TV", "erweitert", "öffnen ▶");
+    else      draw_tile(KEY_HALL_MORE, C_GREY, C_DIM, "Hallen-TV", "erweitert", "öffnen ▶");
+}
+
+// Seite „Hallen-TV“: alle Schaltflächen der Seite /service
+static void draw_hall_page(void)
+{
+    helper_hall_t s;
+    helper_get_hall(&s);
+    int64_t now = esp_timer_get_time() / 1000;
+    if (s_confirm_idx >= 0 && now - s_confirm_t >= CONFIRM_MS) s_confirm_idx = -1;
+    bool used[MAX_TILES] = { 0 };
+    for (int i = 0; i < HALL_BTN_COUNT; i++) {
+        const hall_btn_t *b = &HALL_BTNS[i];
+        int key = s_hall_key[i];
+        used[key] = true;
+        bool sp_busy = i == 2 && s.busy && s.press_idx < 0;
+        bool show = s.res_idx == i && s.res_age_s < HALL_SHOW_S;
+        if (s.press_idx == i || sp_busy)       draw_tile(key, C_YELLOW, C_DARK, b->l1, b->l2, "sendet …");
+        else if (s_confirm_idx == i)           draw_tile(key, C_ORANGE, C_WHITE, b->l1, b->l2, "nochmal drücken");
+        else if (show && !s.res_ok)            draw_tile(key, C_RED, C_WHITE, b->l1, "✗ Fehler", s.res_msg[0] ? "siehe Web" : NULL);
+        else if (!s.setup || !s.ok)            draw_tile(key, C_GREY, C_DIM, b->l1, b->l2, !s.setup ? "einrichten" : "?");
+        else if (i < HALL_TOGGLES) {
+            if (s.tog[i] == 1)                 draw_tile(key, C_GREEN, C_WHITE, b->l1, b->l2, "● grün");
+            else if (s.tog[i] == 0)            draw_tile(key, C_RED, C_WHITE, b->l1, b->l2, "● rot");
+            else                               draw_tile(key, C_GREY, C_WHITE, b->l1, b->l2, "?");
+        } else if (show)                       draw_tile(key, C_GREEN, C_WHITE, b->l1, b->l2, "✓ gesendet");
+        else if (b->confirm)                   draw_tile(key, C_BLUE, C_WHITE, b->l1, b->l2, "2× drücken");
+        else                                   draw_tile(key, C_BLUE, C_WHITE, b->l1, b->l2, NULL);
+    }
+    draw_tile(KEY_PAGE_BACK, C_RED, C_WHITE, "◀ Zurück", NULL, NULL);
+    used[KEY_PAGE_BACK] = true;
+    draw_tile(KEY_PAGE_BACK + 1, C_DARK, C_DIM, "Hallen-TV", s.ok ? "verbunden" : !s.setup ? "einrichten" : "nicht erreichbar", NULL);
+    used[KEY_PAGE_BACK + 1] = true;
+    for (int k = 0; k < s_keys && k < MAX_TILES; k++) if (!used[k]) draw_tile(k, C_BLACK, C_DIM, NULL, NULL, NULL);
+}
+
+// Seite „eigene Spielzeit“ (Ziffernblock)
+static void draw_time_page(void)
+{
+    bool used[MAX_TILES] = { 0 };
+    for (int dgt = 0; dgt <= 9; dgt++) {
+        char t[2] = { (char)('0' + dgt), 0 };
+        size_t n = strlen(s_pad);
+        bool ok = n < 2 && !(n == 0 && dgt == 0);
+        draw_tile(s_pad_key[dgt], ok ? C_BLUE : C_GREY, ok ? C_WHITE : C_DIM, t, NULL, NULL);
+        used[s_pad_key[dgt]] = true;
+    }
+    char v[24], cur[24];
+    snprintf(v, sizeof(v), "2 × %s", s_pad[0] ? s_pad : "…");
+    snprintf(cur, sizeof(cur), "bisher %d", s_custom_min);
+    draw_tile(KEY_PAD_SHOW, C_DARK, C_WHITE, v, "Minuten", s_pad[0] ? NULL : cur);
+    int m = pad_value();
+    draw_tile(KEY_PAD_CANCEL, C_RED, C_WHITE, "Abbruch", NULL, NULL);
+    draw_tile(KEY_PAD_DEL, C_GREY, C_WHITE, "Löschen", NULL, NULL);
+    if (m >= 1 && m <= 99) {
+        char o[16];
+        snprintf(o, sizeof(o), "2 × %d", m);
+        draw_tile(KEY_PAD_OK, C_GREEN, C_WHITE, "OK", o, "bestätigen");
+    } else {
+        draw_tile(KEY_PAD_OK, C_GREY, C_DIM, "OK", "1 bis 99", "Minuten");
+    }
+    used[KEY_PAD_SHOW] = used[KEY_PAD_CANCEL] = used[KEY_PAD_DEL] = used[KEY_PAD_OK] = true;
+    for (int k = 0; k < s_keys && k < MAX_TILES; k++) if (!used[k]) draw_tile(k, C_BLACK, C_DIM, NULL, NULL, NULL);
+}
+
 // kurze Fehlermeldung für eine Kachel
 static const char *short_err(const char *m)
 {
@@ -285,10 +445,12 @@ static void draw_games(void)
     bool busy = si.phase == SI_SENDING || si.phase == SI_RUNNING;
     bool show = (si.phase == SI_DONE || si.phase == SI_ERROR) && si.age_s < GAME_SHOW_S;
     char t[3][24];
-    for (int g = 0; g < GAME_KEYS; g++) {
-        int key = KEY_GAME_FIRST + g;
-        snprintf(t[0], sizeof(t[0]), "2 × %d", s_game_min[g]);
-        bool mine = si.minutes == s_game_min[g];
+    int ng = s_keys > KEY_BACK ? GAME_KEYS + 1 : GAME_KEYS;   // XL: dazu die eigene Spielzeit (Taste 30)
+    for (int g = 0; g < ng; g++) {
+        int key = g < GAME_KEYS ? KEY_GAME_FIRST + g : KEY_GAME_CUSTOM;
+        int min = g < GAME_KEYS ? s_game_min[g] : s_custom_min;
+        snprintf(t[0], sizeof(t[0]), "2 × %d", min);
+        bool mine = si.minutes == min;
         if (busy && mine) {
             snprintf(t[1], sizeof(t[1]), "startet … %d s", si.elapsed_s);
             draw_tile(key, C_YELLOW, C_DARK, t[0], "Minuten", t[1]);
@@ -302,8 +464,12 @@ static void draw_games(void)
             draw_tile(key, C_GREY, C_DIM, t[0], "Minuten",
                       !h.configured ? "einrichten" : !h.ip_known ? "PC unbekannt" : "PC-Helper fehlt");
         } else {
-            draw_tile(key, C_TEAL, C_WHITE, t[0], "Minuten", "Spiel starten ▶");
+            draw_tile(key, g < GAME_KEYS ? C_TEAL : C_ORANGE, C_WHITE, t[0], "Minuten", "Spiel starten ▶");
         }
+    }
+    if (s_keys > KEY_BACK) {
+        draw_tile(KEY_GAME_GAP, C_BLACK, C_DIM, NULL, NULL, NULL);
+        draw_tile(KEY_TIME_SET, busy ? C_GREY : C_DARK, busy ? C_DIM : C_WHITE, "Eigene", "Spielzeit", "festlegen ▶");
     }
 }
 
@@ -346,7 +512,21 @@ static void draw_nova(void)
     }
 }
 
+static void draw_status_main(void);
+
 static void draw_status(void)
+{
+    if (s_page_changed) {
+        s_page_changed = false;
+        memset(s_drawn, 0, sizeof(s_drawn));
+        send_feature(0x03, 0x02, 0);      // alle Tasten löschen
+    }
+    if (s_page == PG_HALL) { draw_hall_page(); return; }
+    if (s_page == PG_TIME) { draw_time_page(); return; }
+    draw_status_main();
+}
+
+static void draw_status_main(void)
 {
     wifi_status_t w;
     cora_status_t d;
@@ -384,6 +564,7 @@ static void draw_status(void)
 
     draw_volume();
     draw_speaker();
+    draw_hall_more();
     draw_games();
     draw_nova();
 
@@ -398,6 +579,8 @@ static void enter_status(void)
     memset(s_drawn, 0, sizeof(s_drawn));
     s_back_since = 0;
     s_start_req = false;
+    s_page = PG_MAIN;
+    s_page_changed = false;
     send_feature(0x03, 0x02, 0);      // alle Tasten löschen
     send_feature(0x03, 0x08, 70);     // Helligkeit 70 %
     s_initialized = true;
@@ -512,6 +695,7 @@ void deck_ui_start(void)
     if (nvs_open("cfg", NVS_READONLY, &h) == ESP_OK) {
         uint8_t v;
         if (nvs_get_u8(h, "backkey", &v) == ESP_OK) s_back_enabled = v != 0;
+        if (nvs_get_u8(h, "gamemin", &v) == ESP_OK && v >= 1 && v <= 99) s_custom_min = v;
         nvs_close(h);
     }
     s_rgb = malloc(96 * 96 * 3);
