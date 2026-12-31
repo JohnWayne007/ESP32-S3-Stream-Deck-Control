@@ -45,6 +45,8 @@ type Config struct {
 	ClearBlackout bool   // Black-Out der ScoreIn-Ausgaben beim Spielstart ausschalten
 	LedUnblack    bool   // „Schwarz“ der LED-Wand (Novastar VX400) beim Spielstart ausschalten
 	NovaURL       string // Adresse der Novastar-Weboberfläche
+	HallURL       string // Hallen-TV (Handball Display System), z. B. https://handballtv.mbtec.de
+	HallToken     string // Bearer-Token für das Hallen-TV (verschlüsselt gespeichert)
 }
 
 // GameText: Anzeige des eingestellten Spiels
@@ -59,7 +61,7 @@ func (c Config) APIMode() bool { return c.Mode == "api" }
 
 func DefaultConfig() Config {
 	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast",
-		Mode: "cdp", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999"}
+		Mode: "cdp", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -145,6 +147,12 @@ func ParseINI(r io.Reader, c *Config) error {
 			c.LedUnblack = v == "1"
 		case "novastar":
 			c.NovaURL = v
+		case "halltv_url":
+			c.HallURL = v
+		case "halltv_token":
+			if s, err := unprotectSecret(v); err == nil {
+				c.HallToken = s
+			}
 		}
 	}
 	return sc.Err()
@@ -309,6 +317,9 @@ func (c Config) INI() string {
 	fmt.Fprintf(&b, "clear_blackout=%s\r\n", b01(c.ClearBlackout))
 	fmt.Fprintf(&b, "led_unblack=%s\r\n", b01(c.LedUnblack))
 	fmt.Fprintf(&b, "novastar=%s\r\n", c.NovaURL)
+	b.WriteString("; Hallen-TV (Handball Display System): Adresse und Token (verschlüsselt)\r\n")
+	fmt.Fprintf(&b, "halltv_url=%s\r\n", c.HallURL)
+	fmt.Fprintf(&b, "halltv_token=%s\r\n", protectSecret(c.HallToken))
 	return b.String()
 }
 

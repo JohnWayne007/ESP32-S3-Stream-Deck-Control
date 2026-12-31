@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
  * Nur streamdeck-helper.exe ab 2.0:
  * GET /scorein/start?min=20&key=..  ->  {"ok":true,"started":true}
  * GET /scorein/status?key=..        ->  {"ok":true,"scorein":{"busy":"starting"|"","last":"…","lastOk":true}}
+ * Ab 2.4: GET /halltv/status bzw. /halltv/sprecher-off -> {"ok":true,"halltv":{"speaker":"on"|"off"|"unknown",…}}
  * Reines Java (ohne Android), damit es auch am PC getestet werden kann.
  */
 public final class HelperClient {
@@ -68,7 +69,7 @@ public final class HelperClient {
                 r.error = "keine Antwort vom Helper";
                 return r;
             }
-            r.isHelper = json.contains("\"volume\"") || json.contains("\"scorein\"") || json.contains("\"started\"")
+            r.isHelper = json.contains("\"volume\"") || json.contains("\"scorein\"") || json.contains("\"halltv\"") || json.contains("\"started\"")
                     || json.contains("Schluessel") || json.contains("nicht erlaubt") || json.contains("unbekannter Befehl");
             r.ok = m.group(1).equals("true");
             Matcher v = P_VOL.matcher(json);
@@ -145,6 +146,40 @@ public final class HelperClient {
             }
         }
         return b.toString();
+    }
+
+    /** Hallen-TV (über den Helper ab 2.4): Zustand des Sprechers. */
+    public static final class HallStatus {
+        public boolean ok;            // Abfrage erfolgreich
+        public int speaker = -1;      // 1 = Sprecher an, 0 = aus, -1 = unbekannt
+        public boolean notSetUp;      // im Helper keine Adresse/kein Token
+        public String error = "";
+    }
+
+    private static final Pattern P_SPEAKER = Pattern.compile("\"speaker\"\\s*:\\s*\"(on|off|unknown)\"");
+
+    /** GET /halltv/status */
+    public static HallStatus hallStatus(String host, int port, String key) {
+        return hall(send(host, port, key, "halltv/status", 1500, 9000));
+    }
+
+    /** GET /halltv/sprecher-off: sendet „Sprecher Off“ und liefert den neuen Zustand. */
+    public static HallStatus speakerOff(String host, int port, String key) {
+        return hall(send(host, port, key, "halltv/sprecher-off", 1500, 14000));
+    }
+
+    static HallStatus hall(Result r) {
+        HallStatus h = new HallStatus();
+        if (!r.ok) {
+            h.notSetUp = r.error.contains("nicht eingerichtet");
+            h.error = r.error.contains("unbekannter Befehl") ? "Hallen-TV braucht streamdeck-helper.exe ab Version 2.4"
+                    : h.notSetUp ? "im Helper nicht eingerichtet (Adresse und Token am PC eintragen)" : explain(r);
+            return h;
+        }
+        h.ok = true;
+        Matcher m = P_SPEAKER.matcher(r.json);
+        if (m.find()) h.speaker = m.group(1).equals("on") ? 1 : m.group(1).equals("off") ? 0 : -1;
+        return h;
     }
 
     /** Fehlermeldung des Helpers in verständlichen Text übersetzen. */

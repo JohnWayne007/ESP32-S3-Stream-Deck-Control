@@ -24,9 +24,19 @@ const (
 	idModeAPI  = 110
 	idGame     = 111
 	idHotkey   = 112
+	idHallTest = 114
 )
 
-const wmScoreInLists = WM_APP + 21
+const (
+	wmScoreInLists = WM_APP + 21
+	wmHallResult   = WM_APP + 22
+)
+
+// Bereich „Hallen-TV“ (linke Spalte)
+var (
+	edHallURL, edHallToken, btnHallTest, stHall uintptr
+	hallRes                                     string
+)
 
 // Bereich „ScoreIn-Steuerung“ (rechte Spalte)
 var (
@@ -100,7 +110,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 960, 560
+	const cw, ch = 960, 600
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -152,7 +162,24 @@ func showSettings(hint string) {
 	fillOutputs(c)
 	yy += 30
 	label("Stellt jemand in Windows ein anderes Ausgabegerät ein, schaltet der Helper nach spätestens 2 Sekunden zurück.", ex, yy, 344, 36)
-	yy += 42
+	yy += 40
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
+	yy += 10
+	label("Hallen-TV", lx, yy+4, 140, 20)
+	edHallURL = edit(c.HallURL, ex, yy, 344, 0)
+	sendMsg(edHallURL, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(DefaultHallTVURL))))
+	yy += 30
+	label("Token", lx, yy+4, 140, 20)
+	edHallToken = edit("", ex, yy, 240, ES_PASSWORD)
+	cue := "Bearer-Token (verschlüsselt gespeichert)"
+	if c.HallToken != "" {
+		cue = "gespeichert – leer lassen zum Behalten"
+	}
+	sendMsg(edHallToken, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(cue))))
+	btnHallTest = button("Prüfen", ex+250, yy-1, 94, idHallTest, 0)
+	yy += 28
+	stHall = label("Für „Sprecher aus“ in der Tablet-App.", ex, yy, 344, 20)
+	yy += 26
 	status := hint
 	if status == "" {
 		status = fmt.Sprintf("Einstellungsdatei: %s", cfgPath)
@@ -231,6 +258,10 @@ func readForm() (Config, error) {
 	c.EspAddr = strings.TrimSpace(windowText(edEsp))
 	if i := int(sendMsg(cbOut, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(outChoices) {
 		c.OutID, c.OutName = outChoices[i].ID, outChoices[i].Name
+	}
+	c.HallURL = strings.TrimSpace(windowText(edHallURL))
+	if tok := strings.TrimSpace(windowText(edHallToken)); tok != "" {
+		c.HallToken = tok
 	}
 	c, err := ApplyScoreIn(c, readScoreInForm())
 	if err != nil {
@@ -335,6 +366,8 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			loadScoreInLists()
 		case idModeCDP, idModeAPI:
 			scoreInModeChanged()
+		case idHallTest:
+			testHall()
 		}
 		return 0
 	case wmEspResult:
@@ -342,6 +375,10 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 		return 0
 	case wmScoreInLists:
 		scoreInListsDone()
+		return 0
+	case wmHallResult:
+		pEnableWindow.Call(btnHallTest, 1)
+		setText(stHall, hallRes)
 		return 0
 	case WM_CLOSE:
 		closeSettings()
@@ -618,4 +655,30 @@ func readScoreInForm() ScoreInForm {
 		f.HotkeyID, f.HotkeyName = hotkeyChoices[i-1].ID, hotkeyChoices[i-1].Name
 	}
 	return f
+}
+
+// testHall: Verbindung zum Hallen-TV mit den eingetragenen Werten prüfen
+func testHall() {
+	tok := strings.TrimSpace(windowText(edHallToken))
+	if tok == "" {
+		tok = srv.Config().HallToken
+	}
+	h := NewHallTV(windowText(edHallURL), tok)
+	setText(stHall, "Frage das Hallen-TV …")
+	pEnableWindow.Call(btnHallTest, 0)
+	go func() {
+		st, err := h.Status()
+		switch {
+		case err != nil:
+			hallRes = "Fehler: " + err.Error()
+		default:
+			if on, known := SpeakerOn(st); known {
+				hallRes = "Verbindung ok – Sprecher ist " + map[bool]string{true: "an", false: "aus"}[on]
+			} else {
+				hallRes = fmt.Sprintf("Verbindung ok – %d Knöpfe, „Sprecher Off“ nicht dabei", len(st))
+			}
+		}
+		logf("Hallen-TV prüfen: %s", hallRes)
+		postMsg(settingsHwnd, wmHallResult, 0, 0)
+	}()
 }

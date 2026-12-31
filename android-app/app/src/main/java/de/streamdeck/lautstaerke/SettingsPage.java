@@ -44,7 +44,7 @@ final class SettingsPage {
     private ScrollView scrollRoot;
     private EditText eRemote, eDeckUrl, eGhToken, eNuliga;
     private EditText eNovaUrl;
-    private CheckBox cNova;
+    private CheckBox cNova, cHall;
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
@@ -174,6 +174,13 @@ final class SettingsPage {
             catch (Exception e) { toast("Kein Browser gefunden"); }
         });
         col.addView(bNovaWeb, rowParams());
+
+        // --- Hallen-TV ---
+        section(col, "Hallen-TV (Handball Display System)");
+        col.addView(hint("Taste „Sprecher aus“ mit Anzeige, ob der Sprecher an oder aus ist, auf der Seite „Lautstärke“. "
+                + "Die App fragt über den PC-Helper (ab Version 2.4); Adresse und Token des Hallen-TV werden dort in den "
+                + "Einstellungen eingetragen, nicht hier."));
+        cHall = check(col, "„Sprecher aus“ auf der Seite „Lautstärke“ anzeigen", prefs.hallOn());
 
         // --- Verbindungen ---
         section(col, "Verbindungen");
@@ -404,6 +411,11 @@ final class SettingsPage {
                         : "✗ PC-Helper http://" + h + ":" + p.port() + "/ – " + (r.isHelper ? HelperClient.explain(r) : r.error)).append('\n');
                 HelperClient.ScoreInStatus st = HelperClient.scoreInStatus(h, p.port(), p.key());
                 if (st.ok) b.append("✓ ScoreIn-Steuerung im Helper").append(st.game.isEmpty() ? "" : " – Spiel „" + st.game + "“").append('\n');
+                if (p.hallOn()) {
+                    HelperClient.HallStatus hs = HelperClient.hallStatus(h, p.port(), p.key());
+                    b.append(hs.ok ? "✓ Hallen-TV – Sprecher " + (hs.speaker == 1 ? "an" : hs.speaker == 0 ? "aus" : "unbekannt")
+                            : "✗ Hallen-TV – " + hs.error).append('\n');
+                }
             }
             String sh = p.siHost();
             if (sh.isEmpty()) b.append("✗ ScoreIn-Webseiten: Adresse unbekannt\n");
@@ -502,6 +514,7 @@ final class SettingsPage {
         String novaUrl = eNovaUrl.getText().toString().trim();
         if (cNova.isChecked() && Novastar.host(novaUrl).isEmpty()) { msg("Novastar: Adresse fehlt (z. B. " + Novastar.DEFAULT_URL + ")", Ui.BAD); return false; }
         prefs.saveNova(cNova.isChecked(), novaUrl);
+        prefs.setHallOn(cHall.isChecked());
         prefs.saveScoreIn(siHost, siPort, studio, deck);
         prefs.setNuligaUrl(nuliga);
         prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),

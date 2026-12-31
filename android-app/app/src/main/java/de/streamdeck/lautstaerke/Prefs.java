@@ -64,6 +64,10 @@ final class Prefs {
     String novaCache()         { return sp.getString("nova_cache", ""); }
     void setNovaCache(String s) { sp.edit().putString("nova_cache", s).apply(); }
 
+    // Hallen-TV (über den PC-Helper): „Sprecher aus“ auf der Seite „Lautstärke“
+    boolean hallOn()           { return sp.getBoolean("hall_on", true); }
+    void setHallOn(boolean on) { sp.edit().putBoolean("hall_on", on).apply(); }
+
     /** Vollbild: Android-Leisten ausblenden */
     boolean fullscreen()       { return sp.getBoolean("fullscreen", true); }
     void setFullscreen(boolean on) { sp.edit().putBoolean("fullscreen", on).apply(); }

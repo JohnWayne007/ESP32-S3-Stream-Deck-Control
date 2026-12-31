@@ -63,6 +63,14 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.0 – Hallen-TV: „Sprecher aus“
+
+- Auf der Seite „Lautstärke“ unten der Bereich **Hallen-TV**: zeigt „Sprecher ist AN“ (grün) bzw. „Sprecher
+  ist AUS“ (rot) und hat die Taste **Sprecher aus**. Ist der Sprecher schon aus, ist die Taste rot und gesperrt.
+- Die App fragt über den PC-Helper (ab 2.4) – Adresse und Token des Hallen-TV stehen nur dort, nie in der App.
+  Befehle: `GET /halltv/status?key=…`, `GET /halltv/sprecher-off?key=…`.
+- Einstellungen: Bereich „Hallen-TV“ mit dem Haken zum Ein-/Ausblenden; „Verbindungen prüfen“ zeigt den Zustand.
+
 ## Neu in 4.9 – „Schwarz“ für die LED-Wand
 
 - Neben den Preset-Tasten gibt es die Taste **Schwarz**: Sie blendet die LED-Wand ab (FTB, Fade to Black),

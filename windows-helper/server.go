@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -183,6 +184,9 @@ func (s *Server) handle(conn net.Conn) {
 	rawPath, rawQuery, _ := strings.Cut(target, "?")
 	path := strings.ToLower(strings.Trim(rawPath, "/"))
 	q, _ := url.ParseQuery(rawQuery)
+	if strings.HasPrefix(path, "halltv") {
+		conn.SetDeadline(time.Now().Add(15 * time.Second)) // Hallen-TV liegt im Internet
+	}
 	code, body := s.Command(path, q, host)
 	reply(conn, code, body)
 }
@@ -200,6 +204,9 @@ func (s *Server) Command(path string, q url.Values, peer string) (string, string
 	}
 	if strings.HasPrefix(path, "scorein") {
 		return s.scoreinCommand(path, q, peer)
+	}
+	if strings.HasPrefix(path, "halltv") {
+		return s.hallCommand(path, c, peer)
 	}
 	a := s.audio
 	var err error
@@ -391,4 +398,50 @@ func (s *Server) scoreinCommand(path string, q url.Values, peer string) (string,
 		return "200 OK", `{"ok":true,"scorein":` + s.ScoreIn.Status() + `}`
 	}
 	return "404 Not Found", jsonErr("unbekannter Befehl")
+}
+
+// Befehle für das Hallen-TV: /halltv/status, /halltv/sprecher-off
+// Antwort: {"ok":true,"halltv":{"speaker":"on"|"off"|"unknown","states":{"Sprecher Off":true,…}}}
+func (s *Server) hallCommand(path string, c Config, peer string) (string, string) {
+	h := NewHallTV(c.HallURL, c.HallToken)
+	if h.Base == "" || h.Token == "" {
+		return "501 Not Implemented", jsonErr(ErrHallNotConfigured.Error())
+	}
+	var st map[string]bool
+	var err error
+	switch path {
+	case "halltv/status":
+		st, err = h.Status()
+	case "halltv/sprecher-off":
+		if err = h.Action(HallSpeakerOff); err != nil {
+			break
+		}
+		s.Log("Hallen-TV: „%s“ gesendet (von %s)", HallSpeakerOff, peer)
+		// Zustand gleich nachlesen; das System braucht unter Umständen einen Moment
+		for i := 0; i < 4; i++ {
+			time.Sleep(time.Duration(300+300*i) * time.Millisecond)
+			if st, err = h.Status(); err != nil {
+				break
+			}
+			if on, known := SpeakerOn(st); known && !on {
+				break
+			}
+		}
+	default:
+		return "404 Not Found", jsonErr("unbekannter Befehl")
+	}
+	if err != nil {
+		s.Log("Hallen-TV %s: %v", path, err)
+		return "502 Bad Gateway", jsonErr(err.Error())
+	}
+	return "200 OK", `{"ok":true,"halltv":` + hallJSON(st) + `}`
+}
+
+func hallJSON(st map[string]bool) string {
+	speaker := "unknown"
+	if on, known := SpeakerOn(st); known {
+		speaker = map[bool]string{true: "on", false: "off"}[on]
+	}
+	b, _ := json.Marshal(st)
+	return fmt.Sprintf(`{"speaker":%q,"states":%s}`, speaker, b)
 }
