@@ -63,6 +63,10 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.2
+
+- Hallen-TV-Seite: die vier Umschalter zeigen AN/AUS bzw. AKTIV/INAKTIV und was ein Druck tut (Hintergrund grün/rot wie bisher).
+
 ## Neu in 5.1 – Seite „Stream Deck“
 
 - Neue erste Seite im Look der ESP-Statusanzeige (8 × 4 Kacheln, gleiche Farben und Anordnung): Zustand,

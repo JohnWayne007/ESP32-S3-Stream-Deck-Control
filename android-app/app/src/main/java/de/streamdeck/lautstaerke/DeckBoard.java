@@ -48,6 +48,12 @@ final class DeckBoard {
             { "Reboot", null }, { "TV", "On" }, { "TV", "Off" } };
     private static final boolean[] HALL_CONFIRM = { false, false, false, false, true, true, true, true, false, false };
     private static final int HALL_TOGGLES = 4;
+    // Umschalter: Name und Zustandswörter (grün = an, rot = aus – wie auf der Webseite)
+    private static final String[] TOG_NAME = { "Auto Off", "Auto Off 60s", "Sprecher", "Musik" };
+    private static final String[] TOG_ON = { "AKTIV", "AKTIV", "AN", "AN" };
+    private static final String[] TOG_OFF = { "INAKTIV", "INAKTIV", "AUS", "AUS" };
+    private static final String[] TOG_ACT_ON = { "→ deaktivieren", "→ deaktivieren", "drücken: aus", "drücken: aus" };
+    private static final String[] TOG_ACT_OFF = { "→ aktivieren", "→ aktivieren", "drücken: an", "drücken: an" };
     private static final int[] HALL_KEY = { 0, 1, 2, 3, 8, 9, 10, 11, 16, 17 };
     private static final int K_PAGE_BACK = 4;
     // Ziffernblock: Index = Ziffer
@@ -534,9 +540,9 @@ final class DeckBoard {
             else if (!ok)                         tile(k, C_GREY, C_DIM, l1, l2, hall != null && hall.notSetUp ? "einrichten" : "?");
             else if (i < HALL_TOGGLES) {
                 int st = i == 2 ? hall.speaker : hall.toggle(HALL_ID[i]);
-                if (st == 1)                      tile(k, C_GREEN, C_WHITE, l1, l2, "● grün");
-                else if (st == 0)                 tile(k, C_RED, C_WHITE, l1, l2, "● rot");
-                else                              tile(k, C_GREY, C_WHITE, l1, l2, "?");
+                if (st == 1)                      tile(k, C_GREEN, C_WHITE, TOG_NAME[i], TOG_ON[i], TOG_ACT_ON[i]);
+                else if (st == 0)                 tile(k, C_RED, C_WHITE, TOG_NAME[i], TOG_OFF[i], TOG_ACT_OFF[i]);
+                else                              tile(k, C_GREY, C_WHITE, TOG_NAME[i], "?", "umschalten");
             } else if (show)                      tile(k, C_GREEN, C_WHITE, l1, l2, "✓ gesendet");
             else if (HALL_CONFIRM[i])             tile(k, C_BLUE, C_WHITE, l1, l2, "2× drücken");
             else                                  tile(k, C_BLUE, C_WHITE, l1, l2, null);

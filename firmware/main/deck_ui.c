@@ -359,6 +359,13 @@ static void draw_hall_more(void)
     else      draw_tile(KEY_HALL_MORE, C_GREY, C_DIM, "Hallen-TV", "erweitert", "öffnen ▶");
 }
 
+// Umschalter auf der Hallen-TV-Seite: Name und Zustandswörter (grün = an, rot = aus – wie auf der Webseite)
+static const char *const s_tog_name[HALL_TOGGLES] = { "Auto Off", "Auto Off 60s", "Sprecher", "Musik" };
+static const char *const s_tog_on[HALL_TOGGLES]   = { "AKTIV", "AKTIV", "AN", "AN" };
+static const char *const s_tog_off[HALL_TOGGLES]  = { "INAKTIV", "INAKTIV", "AUS", "AUS" };
+static const char *const s_tog_act_on[HALL_TOGGLES]  = { "→ deaktivieren", "→ deaktivieren", "drücken: aus", "drücken: aus" };
+static const char *const s_tog_act_off[HALL_TOGGLES] = { "→ aktivieren", "→ aktivieren", "drücken: an", "drücken: an" };
+
 // Seite „Hallen-TV“: alle Schaltflächen der Seite /service
 static void draw_hall_page(void)
 {
@@ -378,9 +385,9 @@ static void draw_hall_page(void)
         else if (show && !s.res_ok)            draw_tile(key, C_RED, C_WHITE, b->l1, "✗ Fehler", s.res_msg[0] ? "siehe Web" : NULL);
         else if (!s.setup || !s.ok)            draw_tile(key, C_GREY, C_DIM, b->l1, b->l2, !s.setup ? "einrichten" : "?");
         else if (i < HALL_TOGGLES) {
-            if (s.tog[i] == 1)                 draw_tile(key, C_GREEN, C_WHITE, b->l1, b->l2, "● grün");
-            else if (s.tog[i] == 0)            draw_tile(key, C_RED, C_WHITE, b->l1, b->l2, "● rot");
-            else                               draw_tile(key, C_GREY, C_WHITE, b->l1, b->l2, "?");
+            if (s.tog[i] == 1)                 draw_tile(key, C_GREEN, C_WHITE, s_tog_name[i], s_tog_on[i], s_tog_act_on[i]);
+            else if (s.tog[i] == 0)            draw_tile(key, C_RED, C_WHITE, s_tog_name[i], s_tog_off[i], s_tog_act_off[i]);
+            else                               draw_tile(key, C_GREY, C_WHITE, s_tog_name[i], "?", "umschalten");
         } else if (show)                       draw_tile(key, C_GREEN, C_WHITE, b->l1, b->l2, "✓ gesendet");
         else if (b->confirm)                   draw_tile(key, C_BLUE, C_WHITE, b->l1, b->l2, "2× drücken");
         else                                   draw_tile(key, C_BLUE, C_WHITE, b->l1, b->l2, NULL);

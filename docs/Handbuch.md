@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.1 · Tablet-App „ScoreIn Helper“ 5.1 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.1 · Tablet-App „ScoreIn Helper“ 5.2 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -199,7 +199,7 @@ nicht erreichbar ist (Kapitel 8).
 
 **Sprecher (Taste 15, ab Firmware 2.13.0, nur Stream Deck XL):** Zeigt, ob der Sprecher am Hallen-TV („Handball Display System“) an ist – **grün „AN“** oder **rot „AUS“**, alle 5 Sekunden neu. Ein Druck schaltet um; währenddessen ist die Taste **gelb** „schaltet …“. Der ESP fragt über den Windows-Helper (ab 2.4), dort stehen Adresse und Token (Kapitel 8a). **Grau** „Hallen-TV einrichten“ = im Helper kein Token oder Helper älter als 2.4; grau „PC-Helper fehlt“ = Helper nicht erreichbar. Taste 14 bleibt als Abstand frei.
 
-**Seite „Hallen-TV“ (Taste 16, ab Firmware 2.14.0, Helper 2.5):** Alle Schaltflächen der Service-Seite des Hallen-TV, angeordnet wie auf der Webseite: Reihe 1 die Umschalter **Auto Off, Auto Off 60 sek, Sprecher Off, Musik Off** (grün „● grün“ = an, rot „● rot“ = aus, wie auf der Webseite), Reihe 2 **Caches löschen, Restart Videodj, Restart Desktop, Reboot**, Reihe 3 **TV On, TV Off**. Die vier Befehle der Reihe 2 brauchen zur Sicherheit einen **zweiten Druck innerhalb von 3 Sekunden** (die Taste zeigt orange „nochmal drücken“). Während gesendet wird, ist die Taste gelb, danach kurz grün „✓ gesendet“ oder rot „✗ Fehler“. **Taste 5 „◀ Zurück“** führt zurück zur Statusanzeige.
+**Seite „Hallen-TV“ (Taste 16, ab Firmware 2.14.0, Helper 2.5):** Alle Schaltflächen der Service-Seite des Hallen-TV, angeordnet wie auf der Webseite: Reihe 1 die Umschalter **Auto Off, Auto Off 60 s, Sprecher, Musik** – Hintergrund in der Farbe der Webseite (grün = an, rot = aus), dazu in Worten der Zustand (**AN/AUS** bzw. **AKTIV/INAKTIV**) und was ein Druck tut („drücken: aus“, „→ aktivieren“), Reihe 2 **Caches löschen, Restart Videodj, Restart Desktop, Reboot**, Reihe 3 **TV On, TV Off**. Die vier Befehle der Reihe 2 brauchen zur Sicherheit einen **zweiten Druck innerhalb von 3 Sekunden** (die Taste zeigt orange „nochmal drücken“). Während gesendet wird, ist die Taste gelb, danach kurz grün „✓ gesendet“ oder rot „✗ Fehler“. **Taste 5 „◀ Zurück“** führt zurück zur Statusanzeige.
 
 **Eigene Spielzeit (Tasten 30/31, ab Firmware 2.14.0, Helper 2.5):** Taste 30 startet das Spiel wie die Tasten 25–28, aber mit der eigenen Spielzeit (Standard 2 × 25). Taste 31 öffnet den Ziffernblock: Ziffern 1–9 links, 0 unter der Anzeige, die Anzeige zeigt „2 × … Minuten“. Erlaubt sind **1 bis 99 Minuten je Halbzeit** – höchstens zwei Ziffern, keine führende Null (gesperrte Ziffern sind grau). **OK** ist nur grün, wenn der Wert gültig ist, und speichert ihn dauerhaft im ESP; **Löschen** nimmt die letzte Ziffer weg; **Abbruch** geht ohne Änderung zurück. Über 45 Minuten braucht der Helper ab 2.5.
 
@@ -517,7 +517,7 @@ Beenden: Task-Manager → Details → `powershell.exe` beenden.
 
 ### 9. Tablet-App „ScoreIn Helper“
 
-Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **5.1** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
+Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **5.2** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
 
 | Tab | Inhalt |
 |---|---|
@@ -709,7 +709,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.5.1.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.5.1 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `ScoreIn-Helper-5.1.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `ScoreIn-Helper-5.2.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
@@ -721,7 +721,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ ScoreIn-Helper-5.1.apk](../downloads/ScoreIn-Helper-5.1.apk)
+[⬇ ScoreIn-Helper-5.2.apk](../downloads/ScoreIn-Helper-5.2.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 

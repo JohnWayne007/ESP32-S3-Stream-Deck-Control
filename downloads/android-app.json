@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "5.1",
-  "apk": "ScoreIn-Helper-5.1.apk",
-  "size": 112443,
-  "sha256": "7c3798ef22307ee3f90221aa1bee1b8701805206bc08f3021cab54df8ebe5438",
-  "notes": "Startseite „Stream Deck“, Hallen-TV, eigene Spielzeit"
+  "versionCode": 16,
+  "versionName": "5.2",
+  "apk": "ScoreIn-Helper-5.2.apk",
+  "size": 112690,
+  "sha256": "9ab764a014d0771dac3e1a51a963d1cf370bb1e282683da722aaeba7af805bd7",
+  "notes": "Hallen-TV-Tasten: AN/AUS bzw. AKTIV/INAKTIV statt grün/rot"
 }
