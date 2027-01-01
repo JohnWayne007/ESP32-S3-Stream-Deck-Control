@@ -63,6 +63,11 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.7
+
+- Status-Karte unter den Spielzeit-Tasten kompakt (kein Scrollen mehr); die Zeile „PC … verbunden“ steht jetzt klein in der Karte.
+- Der Spielname im Titel („ScoreIn mit Spiel „…“ starten“) wird bei jedem Öffnen von „Spiel einstellen“ frisch aus dem Helper geholt.
+
 ## Neu in 5.6 (5.5)
 
 - **Spiel einstellen:** sechs gleich große Tasten. Links 2 × 15/20/25/30, rechts mit orangem Rahmen „2 × N“ und „Minuten wählen …“.

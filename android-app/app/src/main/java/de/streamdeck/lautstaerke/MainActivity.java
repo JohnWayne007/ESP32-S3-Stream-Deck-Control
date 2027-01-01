@@ -69,7 +69,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private Button bTimeSet;
     private TextView tvGameTitle, tvGame;
     private LinearLayout planBox;
-    private TextView tvStep;
+    private TextView tvStep, tvPc;
     private String stepText = "";
     private int stepNo, stepCount;
     private boolean pcBusy;                 // Start läuft am PC (auch von Stream Deck oder Menü ausgelöst)
@@ -166,6 +166,11 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         tvStatus.setMaxLines(2);
         tvStatus.setEllipsize(TextUtils.TruncateAt.END);
         tvStatus.setOnClickListener(v -> { if (prefs.autoMode()) startScan(); });   // Antippen = neu suchen
+        tvStatus.addTextChangedListener(new android.text.TextWatcher() {             // Kopie in der Status-Karte
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable s) { ui.post(MainActivity.this::mirrorPc); }
+        });
         statusBox.addView(tvStatus);
         tvUpdate = Ui.text(this, "", tablet ? 18 : 16, Ui.BG, true);
         tvUpdate.setBackground(Ui.box(this, Ui.ACCENT, 0));
@@ -264,7 +269,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         tab = i;
         for (int k = 0; k < TAB_CLOSE; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
         statusBox.setVisibility(i == TAB_VOLUME || i == TAB_GAME ? View.VISIBLE : View.GONE);
-        tvStatus.setVisibility(i == TAB_GAME ? View.VISIBLE : View.GONE);   // „Bild & Ton“ zeigt den Stand im Bereich
+        tvStatus.setVisibility(View.GONE);   // „Bild & Ton“ zeigt den Stand im Bereich, „Spiel einstellen“ in der Status-Karte
+        if (i == TAB_GAME && !gameRunning) refreshGameInfo();   // Spielname immer frisch aus dem Helper
         for (int k = 0; k < TAB_CLOSE; k++) {     // gewählt: orange; sonst dunkle Taste mit Rand
             tabButtons[k].setBackground(k == i ? Ui.box(this, Ui.ACCENT, 0) : Ui.box(this, Ui.GREY, Ui.MUTED));
             tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.TEXT);
@@ -464,26 +470,34 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             }
         }
 
-        // Statusanzeige: welcher Schritt am PC gerade läuft
+        // Statusanzeige (kompakt, damit nichts gescrollt werden muss): Schritt, Balken, Meldung
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.box(this, Ui.CARD, Ui.LINE));
-        card.setPadding(gap * 2, gap * 2, gap * 2, gap * 2);
-        card.addView(Ui.text(this, "STATUS AM HALLEN-PC", tablet ? 14 : 12, Ui.MUTED, true));
-        tvStep = Ui.text(this, "", tablet ? 24 : 18, Ui.TEXT, true);
-        tvStep.setPadding(0, gap / 2, 0, gap / 2);
+        card.setPadding(gap * 2, gap, gap * 2, gap);
+        tvStep = Ui.text(this, "", tablet ? 16 : 14, Ui.TEXT, true);
+        tvStep.setSingleLine(true);
+        tvStep.setEllipsize(TextUtils.TruncateAt.END);
         card.addView(tvStep);
         planBox = new LinearLayout(this);                     // Fortschritt: ein Balken je Schritt
         planBox.setOrientation(LinearLayout.HORIZONTAL);
-        card.addView(planBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 8)));
-        tvGame = Ui.text(this, "", tablet ? 16 : 14, Ui.MUTED, false);
-        tvGame.setMaxLines(4);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 4));
+        bp.setMargins(0, gap / 2, 0, 0);
+        card.addView(planBox, bp);
+        tvPc = Ui.text(this, "", tablet ? 13 : 12, Ui.MUTED, false);          // Verbindung zum PC
+        tvPc.setSingleLine(true);
+        tvPc.setEllipsize(TextUtils.TruncateAt.END);
+        tvPc.setOnClickListener(v -> { if (prefs.autoMode()) startScan(); });
+        card.addView(tvPc, 0);
+        mirrorPc();
+        tvGame = Ui.text(this, "", tablet ? 13 : 12, Ui.MUTED, false);
+        tvGame.setMaxLines(2);
         tvGame.setEllipsize(TextUtils.TruncateAt.END);
-        tvGame.setPadding(0, gap, 0, 0);
+        tvGame.setPadding(0, gap / 2, 0, 0);
         card.addView(tvGame);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
-        cp.setMargins(gap, gap * 2, gap, 0);
+        cp.setMargins(gap, gap, gap, 0);
         root.addView(card, cp);
         renderPlan();
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
@@ -496,6 +510,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private void restoreUi() {
         tvGame.setText(gameMsg);
         tvGame.setTextColor(gameMsgColor);
+        tvGame.setVisibility(gameMsg.isEmpty() ? View.GONE : View.VISIBLE);
         if (lastResult != null) show(lastHost, lastResult, true);
         else tvStatus.setText(prefs.host().isEmpty() ? "" : "PC " + prefs.host() + " …");
         showUpdate();
@@ -506,6 +521,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         gameMsgColor = color;
         tvGame.setText(msg);
         tvGame.setTextColor(color);
+        tvGame.setVisibility(msg == null || msg.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     // ---------- App-Update ----------
@@ -781,7 +797,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         planBox.removeAllViews();
         if (running) {
             String s = stepText.isEmpty() ? "Spiel wird gestartet …" : stepText;
-            if (stepNo > 0 && stepCount > 0) s = "Schritt " + stepNo + " von " + stepCount + ":  " + s;
+            if (stepNo > 0 && stepCount > 0) s = stepNo + "/" + stepCount + "  " + s;
             tvStep.setText("▶  " + s);
             tvStep.setTextColor(Ui.ACCENT);
             for (int k = 1; k <= stepCount; k++) {
@@ -798,10 +814,16 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             tvStep.setTextColor(resultOk ? Ui.OK : Ui.BAD);
             planBox.setVisibility(View.GONE);
         } else {
-            tvStep.setText(connected ? "Bereit – eine Spielzeit drücken" : "PC-Helper nicht erreichbar");
+            tvStep.setText(connected ? "Status am Hallen-PC: bereit" : "Status: PC-Helper nicht erreichbar");
             tvStep.setTextColor(connected ? Ui.TEXT : Ui.MUTED);
             planBox.setVisibility(View.GONE);
         }
+    }
+
+    private void mirrorPc() {
+        if (tvPc == null || tvStatus == null) return;
+        tvPc.setText(tvStatus.getText());
+        tvPc.setTextColor(tvStatus.getCurrentTextColor());
     }
 
     private void takePlan(HelperClient.ScoreInStatus st) {

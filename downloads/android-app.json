@@ -1,8 +1,8 @@
 {
-  "versionCode": 20,
-  "versionName": "5.6",
-  "apk": "ScoreIn-Helper-5.6.apk",
-  "size": 108044,
-  "sha256": "f2bcc6571062927ffc46024696b79d417e861f23e49478a3e3c3fd72db23c1fd",
-  "notes": "Spiel einstellen: Status am Hallen-PC zeigt den Schritt, der gerade läuft (z. B. „Schritt 5 von 8: Spiel wird zurückgesetzt …“), mit Fortschrittsbalken."
+  "versionCode": 21,
+  "versionName": "5.7",
+  "apk": "ScoreIn-Helper-5.7.apk",
+  "size": 108698,
+  "sha256": "3374981467f979528b4d378545c0a5c95c40aafbfd56d026e3c3efdf0b619d6c",
+  "notes": "Spiel einstellen: Status kompakt (ohne Scrollen), Verbindung zum PC in der Status-Karte, Spielname wird beim Öffnen frisch aus dem Helper geholt."
 }
