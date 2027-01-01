@@ -93,8 +93,9 @@ func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 		changed, err := led(c.NovaURL)
 		switch {
 		case err != nil && strings.Contains(err.Error(), "nicht erreichbar"):
-			// z. B. zu Hause: VX400 nicht im Netz – kein Fehler für den Spielstart
-			markStep("led", "skip")
+			// z. B. zu Hause: VX400 nicht im Netz – Start gilt trotzdem, der Schritt wird rot angezeigt
+			markStep("led", "fail")
+			extra = append(extra, "LED-Wand nicht erreichbar (nur im Hallennetz)")
 		case err != nil:
 			markStep("led", "fail")
 			extra = append(extra, "LED-Wand: "+err.Error())
@@ -255,9 +256,6 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	}
 	if !opened {
 		msg = fmt.Sprintf("%s: Spielzeit 2 × %s Min. gesetzt, aber ScoreIn meldet das Spiel nicht als geöffnet", label, half2)
-	}
-	if !started {
-		msg += " (ohne Neustart)"
 	}
 	if len(extra) > 0 {
 		msg += " · " + strings.Join(extra, " · ")

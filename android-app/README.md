@@ -63,6 +63,12 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.9
+
+- Jeder Schritt, der nicht positiv zurückkommt (Fehler, nicht erreichbar, nicht ausgeführt), ist rot mit ✗.
+- Meldung nach dem Start ohne „am Stream Deck Taste 8 drücken“.
+- Der Hotkey steht mit dem im Helper gewählten Namen in Klammern da, z. B. „Hotkey (Spielstand)“.
+
 ## Neu in 5.8
 
 - Status-Karte: alle Schritte des Spielstarts in vier Spalten (Handy: zwei), abgehakt mit ✓ wenn erledigt, ✗ bei Fehler, – wenn übersprungen, ▶ für den laufenden Schritt. Braucht `streamdeck-helper.exe` ab 2.5.3.

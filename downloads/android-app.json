@@ -1,8 +1,8 @@
 {
-  "versionCode": 22,
-  "versionName": "5.8",
-  "apk": "ScoreIn-Helper-5.8.apk",
-  "size": 109857,
-  "sha256": "93f3a9bac2f48d1312f399965f016a318bb64034837208d8c4d6801de751d393",
-  "notes": "Spiel einstellen: alle Schritte des Spielstarts in Spalten, abgehakt wenn erledigt (✓), ✗ bei Fehler. Braucht Helper 2.5.3."
+  "versionCode": 23,
+  "versionName": "5.9",
+  "apk": "ScoreIn-Helper-5.9.apk",
+  "size": 109853,
+  "sha256": "2a13c8898215c79cbc665d1122a3d0daeafb0745f34969e05f10ab51446c0bbb",
+  "notes": "Spiel einstellen: nicht positiv erledigte Schritte rot (✗), Hotkey mit Namen der Vorlage, Meldung ohne „Taste 8 drücken“."
 }

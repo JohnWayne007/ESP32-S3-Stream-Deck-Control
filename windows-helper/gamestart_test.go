@@ -145,7 +145,7 @@ func TestAPIStartNoRestartSetsHalfAndTriggers(t *testing.T) {
 	if !ok {
 		t.Fatalf("nicht ok: %s", msg)
 	}
-	if h.starts != 0 || !strings.Contains(msg, "ohne Neustart") {
+	if h.starts != 0 || strings.Contains(msg, "ohne Neustart") {
 		t.Errorf("sollte ohne Neustart gehen: %d %s", h.starts, msg)
 	}
 	if len(fs.patches) != 1 || !strings.Contains(fs.patches[0], `"halfMinutes":"20"`) || !strings.Contains(fs.patches[0], `"teamTimeouts":"3-per-game"`) {
@@ -252,8 +252,11 @@ func TestLEDUnblackSoft(t *testing.T) {
 		t.Fatalf("%v %d %s", ok, calls, msg)
 	}
 	led = func(string) (bool, error) { return false, errString("VX400 (10.0.0.1) nicht erreichbar") }
-	if msg, ok = RunAPIStart(h, c, 30, led); !ok || strings.Contains(msg, "LED") {
-		t.Fatalf("unerreichbare LED-Wand darf den Start nicht stören: %s", msg)
+	if msg, ok = RunAPIStart(h, c, 30, led); !ok || !strings.Contains(msg, "LED-Wand nicht erreichbar") {
+		t.Fatalf("unerreichbare LED-Wand: Start gilt, Hinweis in der Meldung: %s", msg)
+	}
+	if stageResults()["led"] != "fail" {
+		t.Fatalf("LED-Schritt muss rot sein: %v", stageResults())
 	}
 }
 

@@ -804,12 +804,15 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             case "reset": return "Zurücksetzen";
             case "blackout": return "Black-Out aus";
             case "led": return "LED-Wand hell";
-            case "hotkey": return "Hotkey";
+            case "hotkey": {                                   // Hotkey (Name der im Helper gewählten Vorlage)
+                int a = s[1].indexOf('„'), b = s[1].indexOf('“', a + 1);
+                return a >= 0 && b > a ? "Hotkey (" + s[1].substring(a + 1, b) + ")" : "Hotkey";
+            }
             default: return s[1];
         }
     }
 
-    /** Status: Schritte in Spalten (✓ erledigt, ✗ Fehler, ▶ läuft, – übersprungen, ○ offen),
+    /** Status: Schritte in Spalten (✓ erledigt, ✗ nicht positiv/nicht erreicht, ▶ läuft, ○ offen),
      *  darunter eine Zeile mit dem laufenden Schritt bzw. dem Ergebnis. */
     private void renderPlan() {
         if (tvStep == null) return;
@@ -831,9 +834,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             boolean bold = false;
             if ("ok".equals(r))        { mark = "✓"; col = Ui.OK; }
             else if ("fail".equals(r)) { mark = "✗"; col = Ui.BAD; bold = true; }
-            else if ("skip".equals(r)) { mark = "–"; col = Ui.MUTED; }
             else if (running && key.equals(stageKey)) { mark = "▶"; col = Ui.ACCENT; bold = true; }
-            else if (planDone && !running) { mark = "–"; }
+            else if (r != null || (planDone && !running)) { mark = "✗"; col = Ui.BAD; bold = true; }   // nicht positiv (z. B. nicht erreichbar)
             TextView tv = Ui.text(this, mark + " " + shortStep(plan.get(k)), tablet ? 14 : 12, col, bold);
             tv.setSingleLine(true);
             tv.setEllipsize(TextUtils.TruncateAt.END);
@@ -925,7 +927,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         ui.removeCallbacks(gamePoller);
         resultOk = ok;
         resultUntil = System.currentTimeMillis() + GAME_SHOW_MS;
-        setGameMsg(ok ? "✓ " + msg + " – am Stream Deck Taste 8 drücken" : "✗ " + msg, ok ? Ui.OK : Ui.BAD);
+        setGameMsg(ok ? "✓ " + msg : "✗ " + msg, ok ? Ui.OK : Ui.BAD);
         widgetGame(ok ? WidgetState.G_DONE : WidgetState.G_ERROR, gameMin, ok ? "✓ " + msg : "✗ " + msg);
         refreshGameInfo();                          // Endergebnis je Schritt holen
         if (ok) reloadWebPagesSoon();

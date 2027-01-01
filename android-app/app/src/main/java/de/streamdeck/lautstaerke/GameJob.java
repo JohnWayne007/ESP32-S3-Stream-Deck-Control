@@ -47,7 +47,7 @@ public class GameJob extends JobService {
                 boolean ok = st.lastOk;
                 String msg = st.last.isEmpty() ? (ok ? "gestartet" : "fehlgeschlagen") : st.last;
                 w.setGame(ok ? WidgetState.G_DONE : WidgetState.G_ERROR, w.gIdx,
-                        ok ? "✓ " + msg + " – Taste 8 drücken" : "✗ " + msg);
+                        ok ? "✓ " + msg : "✗ " + msg);
                 w.save(c);
                 break;
             }
