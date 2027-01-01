@@ -43,7 +43,10 @@ final class SettingsPage {
     private Prefs prefs;
     private ScrollView scrollRoot;
     private EditText eRemote, eDeckUrl, eGhToken, eNuliga;
-    private EditText eNovaUrl;
+    private EditText eNovaUrl, eAutoMin;
+    private CheckBox cAutoBlack;
+    private TextView tvAutoBlack;
+    private boolean autoFill;          // true, während Werte aus dem Helper eingetragen werden (kein Zurückschreiben)
     private CheckBox cNova, cHall;
     private HallButtons hallButtons;
     private TextView tvConn;
@@ -156,7 +159,8 @@ final class SettingsPage {
         col = card(root, "LED-Wand (Novastar VX400)");
         col.addView(hint("Die Presets des VX400 auf der Seite „Bild & Ton“ anzeigen und per Taste laden. Der PC-Helper "
                 + "(ab 2.7) liest die Presets mit ihren Namen vom Gerät und steuert es – die App spricht nur mit dem Helper. "
-                + "Die Adresse des VX400 und das Preset beim Spielstart werden im PC-Helper eingestellt (Einstellungen, Schritt 5)."));
+                + "Die Adresse des VX400 und das Preset beim Spielstart werden im PC-Helper eingestellt (Einstellungen, Schritt 5). "
+                + "„Automatisch schwarz“ und die Minuten werden hier geändert und im PC-Helper gespeichert."));
         cNova = check(col, "Presets der LED-Wand auf der Seite „Bild & Ton“ anzeigen", prefs.novaOn());
         eNovaUrl = field(col, "Adresse der Novastar (aus dem PC-Helper)", prefs.novaUrlRaw(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "noch nicht vom PC-Helper gemeldet");
@@ -170,6 +174,25 @@ final class SettingsPage {
             catch (Exception e) { toast("Kein Browser gefunden"); }
         });
         col.addView(bNovaWeb, rowParams());
+        // LED-Wand automatisch schwarz – Einstellung liegt im PC-Helper (ab 3.0)
+        cAutoBlack = check(col, "LED-Wand automatisch schwarz, wenn kein Tablet/ESP verbunden ist", false);
+        eAutoMin = field(col, "Nach wie vielen Minuten ohne Tablet/ESP (1–240)", "",
+                InputType.TYPE_CLASS_NUMBER, "15");
+        Button bAutoMin = Ui.button(a, "Zeit im PC-Helper speichern", 17, Ui.GREY, Ui.TEXT);
+        col.addView(bAutoMin, rowParams());
+        tvAutoBlack = hint("Wird vom PC-Helper abgefragt …");
+        tvAutoBlack.setPadding(0, Ui.dp(a, 8), 0, 0);
+        col.addView(tvAutoBlack);
+        cAutoBlack.setOnCheckedChangeListener((v, on) -> {
+            if (autoFill) return;
+            pushAutoBlack("autoBlack", on ? "1" : "0");
+        });
+        bAutoMin.setOnClickListener(v -> {
+            int m;
+            try { m = Integer.parseInt(eAutoMin.getText().toString().trim()); } catch (Exception e) { m = 0; }
+            if (m < 1 || m > 240) { toast("Bitte 1 bis 240 Minuten eingeben"); return; }
+            pushAutoBlack("autoBlackMin", Integer.toString(m));
+        });
 
         // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“, „Spielsteuerung“, „NuLiga Import“) ---
         col = card(root, "ScoreIn-Webseiten (vollständige Adressen)");
@@ -347,6 +370,37 @@ final class SettingsPage {
     }
 
     /** Gespeicherte bzw. automatisch gebaute Adressen in leere Felder schreiben. */
+    private void pushAutoBlack(String k, String v) {
+        tvAutoBlack.setText("Wird im PC-Helper gespeichert …");
+        HelperSync.push(a, c -> {
+            if (!c.ok) { toast("Nicht gespeichert: " + c.error); tvAutoBlack.setText("✗ " + c.error); return; }
+            if (!c.hasAutoBlack) { toast("Der PC-Helper kennt die Einstellung noch nicht – Helper 3.0 installieren"); }
+            else toast("Im PC-Helper gespeichert");
+            showAutoBlack(c);
+        }, k, v);
+    }
+
+    /** Stand von „LED-Wand automatisch schwarz“ aus dem Helper anzeigen (Haken, Minuten, Restzeit). */
+    private void showAutoBlack(HelperClient.Config c) {
+        if (cAutoBlack == null) return;
+        autoFill = true;
+        cAutoBlack.setEnabled(c.hasAutoBlack);
+        if (c.hasAutoBlack) {
+            cAutoBlack.setChecked(c.autoBlack);
+            if (!eAutoMin.hasFocus()) eAutoMin.setText(Integer.toString(c.autoBlackMin));
+        }
+        autoFill = false;
+        String s;
+        if (!c.hasAutoBlack) s = "Der PC-Helper meldet diese Einstellung nicht – dafür streamdeck-helper.exe ab 3.0 installieren.";
+        else if (!c.autoBlack) s = "Aus – die LED-Wand bleibt an, auch wenn kein Tablet/ESP verbunden ist.";
+        else if (c.novaUrl.isEmpty()) s = "An, aber im PC-Helper ist keine Adresse des VX400 eingetragen.";
+        else if (c.autoBlackLeft == 0) s = "An – die LED-Wand wurde schwarz geschaltet (oder wird es gleich).";
+        else if (c.autoBlackLeft > 0) s = String.format(java.util.Locale.GERMANY, "An – noch %d:%02d Min. bis schwarz (%d Min. ohne Tablet/ESP). "
+                + "Solange diese App oder der ESP verbunden ist, beginnt die Zeit immer wieder neu.", c.autoBlackLeft / 60, c.autoBlackLeft % 60, c.autoBlackMin);
+        else s = "An.";
+        tvAutoBlack.setText(s);
+    }
+
     /** Feld nur zur Anzeige (Wert kommt aus dem PC-Helper). */
     private void readOnly(EditText e) {
         e.setKeyListener(null);
@@ -389,12 +443,14 @@ final class SettingsPage {
 
     void onResume() {
         HelperSync.pull(a, c -> {
-            if (!c.ok || eRemote == null) return;
+            if (eRemote == null) return;
+            if (!c.ok) { if (tvAutoBlack != null) tvAutoBlack.setText("PC-Helper nicht erreichbar – " + c.error); return; }
             prefs = new Prefs(a);
             eRemote.setText("");
             eDeckUrl.setText("");
             eNuliga.setText("");
             eNovaUrl.setText(c.novaUrl);
+            showAutoBlack(c);
             showUrls();
         });
         if (hallButtons != null) hallButtons.refresh();

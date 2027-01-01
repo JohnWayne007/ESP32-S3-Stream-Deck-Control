@@ -143,6 +143,9 @@ public final class HelperClient {
         public int gameMin, siPort;
         public String studioToken = "", deckToken = "", nuligaUrl = "", novaUrl = "";
         public boolean hallConfigured;
+        /** LED-Wand automatisch schwarz (Helper ab 3.0): hasAutoBlack = vom Helper gemeldet; autoBlackLeft in s, -1 = aus, 0 = geschaltet */
+        public boolean hasAutoBlack, autoBlack;
+        public int autoBlackMin = 15, autoBlackLeft = -1;
     }
 
     public static Config config(String host, int port, String key) {
@@ -170,6 +173,15 @@ public final class HelperClient {
             c.nuligaUrl = Novastar.str(Novastar.path(cf, "nuligaUrl"));
             c.novaUrl = Novastar.str(Novastar.path(cf, "novaUrl"));
             c.hallConfigured = Boolean.TRUE.equals(Novastar.path(cf, "hallConfigured"));
+            Object ab = Novastar.path(cf, "autoBlack");
+            if (ab instanceof Boolean) {
+                c.hasAutoBlack = true;
+                c.autoBlack = (Boolean) ab;
+                int m = Novastar.num(Novastar.path(cf, "autoBlackMin"));
+                if (m > 0) c.autoBlackMin = m;
+                Object l = Novastar.path(cf, "autoBlackLeft");
+                c.autoBlackLeft = l == null ? -1 : Novastar.num(l);
+            }
             c.ok = true;
         } catch (Exception e) {
             c.error = "Antwort des Helpers unlesbar";

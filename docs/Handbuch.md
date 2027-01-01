@@ -409,11 +409,12 @@ Das **Lautsprecher-Symbol** neben der Uhr (ggf. unter „ausgeblendete Symbole�
 
 | Menüpunkt | Funktion |
 |---|---|
-| Kopfzeilen | Version, Port, Lautstärke und Zustand |
+| Kopfzeilen (grau) | Version, Port, Lautstärke und Zustand; ist „LED-Wand automatisch schwarz“ an, darunter die **Restzeit** (z. B. „LED-Wand schwarz in 12:30 Min.“) |
 | **Ausgabegerät ▸** | bevorzugtes Ausgabegerät wählen (Haken) oder „Keine Vorgabe“ |
 | **LED-Wand ▸** | Stand (wie alt), alle **Presets** des VX400 – das laufende mit ● „(läuft)“, Klick lädt das Preset; **Schwarz** ab-/aufblenden; Einstellung „automatisch schwarz“ und welche Tablets/ESP zuletzt verbunden waren; *LED-Wand einstellen …* |
 | **Hallen-TV ▸** | Stand (wie alt) und alle Schaltflächen der Service-Seite: Umschalter mit Zustand, z. B. „● Sprecher: AN (grün) → ausschalten“; Caches löschen, Restart, Reboot mit Rückfrage; TV On/Off |
 | Einstellungen … | Einstellungsfenster (8.3) |
+| **Meldungen neben der Uhr ▸** | *Alle Meldungen anzeigen* · *Nur Warnungen und Fehler* · *Keine Meldungen (nur Protokoll)* – das Protokoll schreibt immer alles mit |
 | Mit Windows starten | Autostart ein/aus |
 | Windows-Firewall freigeben … | Firewall-Regel „StreamDeck Helper (exe)“ |
 | Protokoll öffnen | wer wann welchen Befehl geschickt hat (`streamdeck-helper.log`) |
@@ -441,7 +442,7 @@ Lautstärke und Spielstart gibt es im Menü nicht mehr – dafür sind Stream De
 | Spiel | Auswahl aller nicht beendeten Spiele – „Spiele und Hotkeys laden“ füllt die Liste |
 | Ablauf beim Spielstart | Haken = wird gemacht: **1.** Spielzeit übernehmen · **2.** Spiel öffnen (immer) · **3.** zurücksetzen · **4.** Black-Out der Ausgaben aufheben · **5.** LED-Wand „Schwarz“ aus (Adresse des VX400) · **6.** Hotkey auslösen (Auswahl) |
 | Preset beim Start | dieses Preset des VX400 lädt der Helper beim Spielstart, falls es nicht schon läuft („– keins –“ = nicht ändern) |
-| LED-Wand automatisch schwarz | „LED-Wand schwarz, wenn kein Tablet/ESP seit … Min.“ (1–240, Standard 15) |
+| LED-Wand automatisch schwarz | „LED-Wand schwarz, wenn kein Tablet/ESP seit … Min.“ (1–240, Standard 15) – auch in der Tablet-App änderbar (Kapitel 9.4) |
 
 #### 8.4 Spiel starten – der Ablauf
 
@@ -474,7 +475,7 @@ Tablet-App und ESP fragen den Helper im Betrieb alle paar Sekunden ab. Kommt die
 | `/scorein/start?min=20` · `/scorein/status` · `/scorein/focus` · `/scorein/quit` | Spiel starten, Stand (Ablauf, Schritte, `clockRunning`, `gameHalf`), ScoreIn nach vorne, beenden |
 | `/nova/status` · `/nova/preset?serial=N` · `/nova/black?on=1\|0` | LED-Wand |
 | `/halltv/status` · `/halltv/press?id=…` · `/halltv/sprecher-on` · `/halltv/sprecher-off` | Hallen-TV (folgenreiche Befehle nur mit `&confirm=1`) |
-| `/config` · `/config/set?gameMin=…` | gemeinsame Einstellungen für App und ESP |
+| `/config` · `/config/set?gameMin=…&autoBlack=1&autoBlackMin=15` | gemeinsame Einstellungen für App und ESP (`/config` meldet auch `autoBlackLeft` = Sekunden bis schwarz) |
 
 **Kompatibilität:** Der Helper 3.0 arbeitet auch mit älteren Apps (5.x) und Firmware (2.12/2.14) – Lautstärke, Spielstart und Hallen-TV funktionieren. App 7.0 und Firmware 3.0 brauchen ihn für LED-Wand und gemeinsame Einstellungen: **zuerst den Helper aktualisieren.** Das frühere PowerShell-Skript (`streamdeck-helper.ps1`) wird nicht mehr angeboten.
 
@@ -526,6 +527,7 @@ Die App zeigt die Webseiten, die ScoreIn Studio auf Port 5174 anbietet. Adresse 
 
 - **Hallen-TV:** Bereich auf „Bild & Ton“ anzeigen, alle **Schaltflächen** der Service-Seite mit Zustand (grün/rot), „Stand abfragen“.
 - **Verbindung zum Hallen-PC:** PC-IP (leer = automatisch suchen), **PC jetzt suchen**, Port, Schlüssel (wie im Helper).
+- **LED-Wand automatisch schwarz:** Haken und Minuten (1–240) – die App zeigt die Werte aus dem Helper und speichert Änderungen dort („Zeit im PC-Helper speichern“); darunter die Restzeit. Solange ein Tablet oder der ESP verbunden ist, beginnt die Zeit immer wieder neu.
 - **LED-Wand** und **ScoreIn-Webseiten:** zeigen die Werte aus dem Helper (Adresse des VX400, Fernbedienung, Spielsteuerung, NuLiga) – ändern im Helper. „Presets der LED-Wand anzeigen“ bleibt in der App.
 - **Verbindungen prüfen:** PC-Helper, ScoreIn-Steuerung, Webseiten, LED-Wand – je ✓ oder ✗.
 - **Tablet & Anzeige:** Bildschirm anlassen, Vollbild. **App-Update**, **Info & Lizenzen**.

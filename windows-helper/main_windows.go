@@ -34,6 +34,9 @@ const (
 	cmdMax
 	cmdSettings
 	cmdAutostart
+	cmdNotifyAll
+	cmdNotifyWarn
+	cmdNotifyOff
 	cmdFirewall
 	cmdLog
 	cmdQuit
@@ -239,6 +242,9 @@ func removeTrayIcon() {
 }
 
 func balloon(title, text string, kind uint32) {
+	if srv != nil && !NotifyAllowed(srv.Config(), kind != NIIF_INFO) {
+		return // im Menü „Meldungen neben der Uhr“ abgeschaltet (Protokoll schreibt weiter)
+	}
 	n := nid()
 	n.UFlags = NIF_INFO
 	copyU16(n.SzInfoTitle[:], title)
@@ -402,6 +408,9 @@ func showMenu() {
 	}
 	addItem(m, MF_GRAYED, 1, head)
 	addItem(m, MF_GRAYED, 2, stateText())
+	if s := autoBlackText(c, time.Now()); s != "" {
+		addItem(m, MF_GRAYED, 3, s) // Restzeit bis „LED-Wand automatisch schwarz“
+	}
 	addItem(m, MF_SEPARATOR, 0, "")
 	addOutputMenu(m)
 	addNovaMenu(m)
@@ -413,6 +422,7 @@ func showMenu() {
 		chk = MF_CHECKED
 	}
 	addItem(m, MF_STRING|chk, cmdAutostart, "Mit Windows starten")
+	addNotifyMenu(m, c)
 	addItem(m, MF_STRING, cmdFirewall, "Windows-Firewall freigeben …")
 	addItem(m, MF_STRING, cmdLog, "Protokoll öffnen")
 	addItem(m, MF_SEPARATOR, 0, "")
@@ -551,6 +561,16 @@ func onCommand(cmd int) {
 		localCommand("max")
 	case cmdSettings:
 		showSettings("")
+	case cmdNotifyAll, cmdNotifyWarn, cmdNotifyOff:
+		c := srv.Config()
+		c.Notify = map[int]string{cmdNotifyAll: "all", cmdNotifyWarn: "warn", cmdNotifyOff: "off"}[cmd]
+		if err := SaveConfig(c); err != nil {
+			msgBox(trayHwnd, "Speichern fehlgeschlagen: "+err.Error(), appTitle, MB_ICONERROR)
+		} else {
+			srv.Apply(c)
+			logf("Meldungen neben der Uhr: %s", notifyNames[c.Notify])
+			balloon("Meldungen", "Meldungen neben der Uhr: "+notifyNames[c.Notify], NIIF_INFO)
+		}
 	case cmdAutostart:
 		on := AutostartPath() == ""
 		if err := SetAutostart(on); err != nil {
@@ -941,4 +961,24 @@ func hallMenuCommand(cmd int) bool {
 		return false
 	}
 	return true
+}
+
+var notifyNames = map[string]string{"all": "alle", "warn": "nur Warnungen und Fehler", "off": "keine"}
+
+// addNotifyMenu: Untermenü „Meldungen neben der Uhr“ (Haken = aktuelle Einstellung)
+func addNotifyMenu(m uintptr, c Config) {
+	sub, _, _ := pCreatePopupMenu.Call()
+	mode := NotifyMode(c)
+	for _, e := range []struct {
+		id   int
+		key  string
+		text string
+	}{{cmdNotifyAll, "all", "Alle Meldungen anzeigen"}, {cmdNotifyWarn, "warn", "Nur Warnungen und Fehler"}, {cmdNotifyOff, "off", "Keine Meldungen (nur Protokoll)"}} {
+		var f uint32 = MF_STRING
+		if e.key == mode {
+			f |= MF_CHECKED
+		}
+		addItem(sub, f, e.id, e.text)
+	}
+	pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16("Meldungen neben der Uhr"))))
 }

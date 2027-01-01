@@ -2,7 +2,8 @@
 //
 //	GET /config      -> {"ok":true,"config":{"gameMin":25,"siPort":5174,"studioToken":"…","deckToken":"…","nuligaUrl":"",
 //	                     "novaUrl":"…","hallConfigured":true,"apiConfigured":true}}
-//	GET /config/set?gameMin=14&studioToken=…&deckToken=…&siPort=5174&nuligaUrl=…&novaUrl=…
+//	GET /config/set?gameMin=14&studioToken=…&deckToken=…&siPort=5174&nuligaUrl=…&novaUrl=…&autoBlack=1&autoBlackMin=15
+//	                 (autoBlackLeft in /config: Sekunden bis „automatisch schwarz“, -1 = aus, 0 = geschaltet)
 //	                 nur die angegebenen Werte werden geändert (leerer Wert = löschen)
 package main
 
@@ -13,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var tokenRe = regexp.MustCompile(`^[A-Za-z0-9_-]{8,128}$`)
@@ -21,6 +23,7 @@ func configJSON(c Config) string {
 	b, _ := json.Marshal(map[string]any{
 		"gameMin": c.CustomMin, "siPort": c.SIPort, "studioToken": c.SIStudioToken, "deckToken": c.SIDeckToken,
 		"nuligaUrl": c.NuligaURL, "novaUrl": c.NovaURL, "startPreset": c.StartPreset, "startPresetName": c.StartPresetName,
+		"autoBlack": c.AutoBlack, "autoBlackMin": c.AutoBlackMin, "autoBlackLeft": autoBlackLeft(c, time.Now()),
 		"hallConfigured": c.HallURL != "" && c.HallToken != "", "apiConfigured": c.APIKey != "" && c.GameID != "",
 	})
 	return string(b)
@@ -74,6 +77,25 @@ func ApplyRemoteConfig(c Config, q url.Values) (Config, []string, error) {
 		}
 		c.StartPreset, c.StartPresetName = n, strings.TrimSpace(q.Get("startPresetName"))
 		changed = append(changed, "LED-Preset beim Spielstart")
+	}
+	if q.Has("autoBlack") {
+		switch strings.TrimSpace(q.Get("autoBlack")) {
+		case "1", "true", "on":
+			c.AutoBlack = true
+		case "0", "false", "off":
+			c.AutoBlack = false
+		default:
+			return c, nil, errors.New("autoBlack muss 0 oder 1 sein")
+		}
+		changed = append(changed, "LED-Wand automatisch schwarz")
+	}
+	if q.Has("autoBlackMin") {
+		n, err := strconv.Atoi(strings.TrimSpace(q.Get("autoBlackMin")))
+		if err != nil || n < 1 || n > 240 {
+			return c, nil, errors.New("autoBlackMin muss 1 bis 240 sein")
+		}
+		c.AutoBlackMin = n
+		changed = append(changed, "Zeit für automatisch schwarz")
 	}
 	if q.Has("novaUrl") {
 		v := strings.TrimSpace(q.Get("novaUrl"))

@@ -122,3 +122,42 @@ func autoBlackTick(c Config, black func(addr string) error, note func(msg string
 		}
 	}
 }
+
+// autoBlackLeft: Sekunden bis zum automatischen Schwarzschalten; -1 = aus/nicht eingerichtet, 0 = schon schwarz geschaltet
+func autoBlackLeft(c Config, now time.Time) int {
+	if !c.AutoBlack || strings.TrimSpace(c.NovaURL) == "" || c.AutoBlackMin <= 0 {
+		return -1
+	}
+	last, _ := lastClient()
+	autoBlack.Lock()
+	done := autoBlack.done && !last.After(autoBlack.doneAt)
+	autoBlack.Unlock()
+	if done {
+		return 0
+	}
+	left := time.Duration(c.AutoBlackMin)*time.Minute - now.Sub(last)
+	if left < time.Second {
+		return 0 // wird beim nächsten Durchlauf (alle 30 s) geschaltet
+	}
+	return int(left / time.Second)
+}
+
+// autoBlackText: Zeile für das Menü unter der Lautstärke, "" wenn die Funktion aus ist
+func autoBlackText(c Config, now time.Time) string {
+	left := autoBlackLeft(c, now)
+	switch {
+	case left < 0:
+		return ""
+	case left == 0:
+		autoBlack.Lock()
+		done, at := autoBlack.done, autoBlack.doneAt
+		autoBlack.Unlock()
+		if done {
+			return "LED-Wand automatisch schwarz geschaltet (" + hallAge(now.Sub(at)) + ")"
+		}
+		return "LED-Wand wird gleich automatisch schwarz (kein Tablet/ESP)"
+	case left < 60:
+		return fmt.Sprintf("LED-Wand schwarz in %d s (ohne Tablet/ESP, %d Min.)", left, c.AutoBlackMin)
+	}
+	return fmt.Sprintf("LED-Wand schwarz in %d:%02d Min. (ohne Tablet/ESP, %d Min.)", left/60, left%60, c.AutoBlackMin)
+}
