@@ -73,3 +73,42 @@ func curStage() (string, int) {
 	defer stage.Unlock()
 	return stage.key, stage.half
 }
+
+// StageNow: was gerade passiert, für die Statusanzeige in App und ESP
+func StageNow(c Config, key string, half int) string {
+	switch key {
+	case "scorein":
+		if c.APIMode() {
+			return "ScoreIn wird geprüft …"
+		}
+		return "ScoreIn wird neu gestartet …"
+	case "api":
+		return "Verbindung zur Studio-API …"
+	case "half":
+		if half > 0 && c.SetHalf {
+			return fmt.Sprintf("Spielzeit 2 × %d Min. wird eingetragen …", half)
+		}
+		return "Spiel wird gelesen …"
+	case "open":
+		return "Spielsteuerung wird geöffnet …"
+	case "reset":
+		return "Spiel wird zurückgesetzt …"
+	case "blackout":
+		return "Black-Out der Ausgaben wird aufgehoben …"
+	case "led":
+		return "LED-Wand wird eingeschaltet …"
+	case "hotkey":
+		return "Hotkey „" + c.HotkeyName + "“ wird ausgelöst …"
+	}
+	return ""
+}
+
+// StageIndex: Nummer des Schritts im Ablauf (1-basiert), 0 = nicht im Ablauf
+func StageIndex(plan []PlanStep, key string) int {
+	for i, s := range plan {
+		if s.Key == key {
+			return i + 1
+		}
+	}
+	return 0
+}

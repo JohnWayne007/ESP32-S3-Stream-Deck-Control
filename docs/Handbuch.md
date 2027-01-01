@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.2 · Tablet-App „ScoreIn Helper“ 5.5 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.2 · Tablet-App „ScoreIn Helper“ 5.6 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -536,7 +536,7 @@ Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am
 - **Lautstärke:** große Anzeige in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile unter der Navigation antippen = PC neu suchen.
 - **LED-Wand (Novastar VX400)** – unten auf der Seite „Lautstärke“ (ab App 4.8): genau die Presets, die auf dem VX400 gespeichert sind, mit ihren Namen vom Gerät (z. B. „HDMI IN“, „ScoreIN“, „Hallen PC“). Tippen lädt das Preset sofort; das laufende Preset ist **orange**, oben rechts steht **aktiv: …** (grün). Neue, umbenannte oder gelöschte Presets erscheinen nach spätestens 5 Sekunden. Ist der VX400 nicht erreichbar (z. B. zu Hause), steht dort **nicht erreichbar** und die zuletzt gelesenen Presets bleiben grau stehen. Daneben sitzt die Taste **Schwarz** (ab App 4.9): Sie blendet die LED-Wand ab (FTB, Fade to Black), ein zweiter Druck macht sie wieder hell. Solange die Wand schwarz ist, ist die Taste rot und oben steht „LED-Wand ist SCHWARZ“ – auch wenn am VX400 oder am Stream Deck geschaltet wurde. Geschaltet wird nur die LED-Wand selbst, nicht der Monitorausgang.
 - **Bild & Ton** (ab App 5.3, vorher „Lautstärke“) – drei Bereiche, jeder mit Status und einer Zeile Erklärung: **Lautstärke Hallen-PC** (Lautstärke der Audiowiedergabe am Hallen-PC, auch z. B. die Hallen-Hupe; Tasten Mute · – · + · 100 % und daneben als 5. Feld die tatsächliche Lautstärke in %), **LED-Wand** (Eingänge der großen Anzeige: Presets und Schwarz) und **Hallen-TV** (zeigt die Spielereignisse auf den beiden Bildschirmen in der Halle, begleitet von einem KI-Sprecher; eine Taste in der Größe der Lautstärke-Tasten: grün „Sprecher AN → ausschalten“, rot „Sprecher AUS → einschalten“).
-- **Spiel einstellen** (ab 5.3, Anordnung ab 5.5): sechs gleich große Tasten in zwei Reihen. Links die festen Spielzeiten 2 × 15 / 20 (oben) und 2 × 25 / 30 (unten), rechts mit orangem Rahmen **2 × N** (eigene Spielzeit) und darunter **Minuten wählen …** (1 bis 99 Minuten je Halbzeit für die Taste 2 × N). Darunter die Karte **Ablauf beim Spielstart**: Sie zeigt die Schritte, die der Helper am PC nach den Haken in seinen Einstellungen macht (ScoreIn prüfen, Spielzeit übernehmen, Spiel öffnen, zurücksetzen, Black-Out aufheben, LED-Wand, Hotkey). Während eines Starts: ✓ erledigt, ▶ läuft gerade, ○ kommt noch. Braucht den Helper ab 2.5.2.
+- **Spiel einstellen** (ab 5.3, Anordnung ab 5.5): sechs gleich große Tasten in zwei Reihen. Links die festen Spielzeiten 2 × 15 / 20 (oben) und 2 × 25 / 30 (unten), rechts mit orangem Rahmen **2 × N** (eigene Spielzeit) und darunter **Minuten wählen …** (1 bis 99 Minuten je Halbzeit für die Taste 2 × N). Darunter die Karte **Status am Hallen-PC**: Sie zeigt groß, was der Helper gerade macht, z. B. „▶ Schritt 5 von 8: Spiel wird zurückgesetzt …“, mit einem Balken je Schritt (grün erledigt, orange läuft, grau kommt noch; welche Schritte es gibt, bestimmen die Haken in den Helper-Einstellungen). Danach „✓ Spiel gestartet“ oder „✗ Start fehlgeschlagen“ mit der Meldung des Helpers. Auch ein Start vom Stream Deck oder aus dem Helper-Menü wird angezeigt. Braucht den Helper ab 2.5.2.
 - **ScoreIn Fernbedienung** steht ab 5.3 rechts neben „Spielsteuerung“ und fragt vor dem Öffnen nach („Achtung! … wirklich öffnen?“).
 - **Einstellungen** (ab 5.4 neu gegliedert, jeder Bereich als eigene Karte): Hallen-TV · Verbindung zum Hallen-PC · LED-Wand · ScoreIn-Webseiten · Verbindungen prüfen · Tablet & Anzeige · Helper-Skript · App-Update · Info. **Hallen-TV → Schaltflächen** (ab 5.3): alle zehn Schaltflächen der Service-Seite wie auf der Webseite angeordnet; Umschalter mit Zustand in Farbe und Worten, Reboot/Restart/Caches löschen mit Rückfrage, „Stand abfragen“.
   
@@ -711,7 +711,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.5.2.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.5.2 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `ScoreIn-Helper-5.5.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `ScoreIn-Helper-5.6.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
@@ -723,7 +723,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ ScoreIn-Helper-5.5.apk](../downloads/ScoreIn-Helper-5.5.apk)
+[⬇ ScoreIn-Helper-5.6.apk](../downloads/ScoreIn-Helper-5.6.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 

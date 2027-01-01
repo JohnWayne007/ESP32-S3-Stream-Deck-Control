@@ -345,3 +345,15 @@ func TestStartPlan(t *testing.T) {
 		t.Fatalf("cdp: %v", keys)
 	}
 }
+
+func TestStageNow(t *testing.T) {
+	c := DefaultConfig()
+	c.Mode, c.HotkeyID, c.HotkeyName = "api", "h", "Begrüßung"
+	if s := StageNow(c, "half", 20); s != "Spielzeit 2 × 20 Min. wird eingetragen …" {
+		t.Fatal(s)
+	}
+	p := StartPlan(c, 20)
+	if StageIndex(p, "reset") != 5 || StageIndex(p, "x") != 0 {
+		t.Fatal(StageIndex(p, "reset"))
+	}
+}

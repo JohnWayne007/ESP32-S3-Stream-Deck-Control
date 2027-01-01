@@ -421,12 +421,14 @@ func (s *scoreIn) Status() string {
 	windows := len(scoreInMainWindows(pids))
 	running := windows > 0
 	remote := len(pids) > 0 && CDPAvailable(c.CDPPort)
+	half := planHalf(s.state)
+	plan, sk := StartPlan(c, half), stageKey(s.state)
 	b, _ := json.Marshal(map[string]any{
 		"running": running, "remote": remote, "busy": s.state,
 		"processes": len(pids), "windows": windows,
 		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
 		"game": c.GameText(), "mode": c.Mode,
-		"plan": StartPlan(c, planHalf(s.state)), "stage": stageKey(s.state),
+		"plan": plan, "stage": sk, "stageText": StageNow(c, sk, half), "step": StageIndex(plan, sk), "steps": len(plan),
 	})
 	return string(b)
 }

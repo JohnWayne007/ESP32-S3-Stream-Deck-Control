@@ -69,8 +69,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private Button bTimeSet;
     private TextView tvGameTitle, tvGame;
     private LinearLayout planBox;
-    private java.util.List<String[]> plan = new java.util.ArrayList<>();
-    private String planStage = "";
+    private TextView tvStep;
+    private String stepText = "";
+    private int stepNo, stepCount;
+    private boolean pcBusy;                 // Start läuft am PC (auch von Stream Deck oder Menü ausgelöst)
     private boolean planDone;               // letzter Start abgeschlossen (alle Schritte ✓ bzw. Fehler)
     private int gameMin, gameShown = -1;      // laufender bzw. zuletzt angezeigter Auftrag (Index)
     private long gameT0;
@@ -462,19 +464,22 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             }
         }
 
-        // Statusanzeige: was der Helper am PC beim Spielstart macht
-        tvGame = Ui.text(this, "", tablet ? 18 : 15, Ui.MUTED, true);
-        tvGame.setMaxLines(4);
-        tvGame.setEllipsize(TextUtils.TruncateAt.END);
+        // Statusanzeige: welcher Schritt am PC gerade läuft
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.box(this, Ui.CARD, Ui.LINE));
-        card.setPadding(gap * 2, gap, gap * 2, gap * 2);
-        card.addView(Ui.text(this, "Ablauf beim Spielstart (am Hallen-PC)", tablet ? 18 : 15, Ui.TEXT, true));
-        planBox = new LinearLayout(this);
-        planBox.setOrientation(LinearLayout.VERTICAL);
-        planBox.setPadding(0, gap / 2, 0, gap / 2);
-        card.addView(planBox);
+        card.setPadding(gap * 2, gap * 2, gap * 2, gap * 2);
+        card.addView(Ui.text(this, "STATUS AM HALLEN-PC", tablet ? 14 : 12, Ui.MUTED, true));
+        tvStep = Ui.text(this, "", tablet ? 24 : 18, Ui.TEXT, true);
+        tvStep.setPadding(0, gap / 2, 0, gap / 2);
+        card.addView(tvStep);
+        planBox = new LinearLayout(this);                     // Fortschritt: ein Balken je Schritt
+        planBox.setOrientation(LinearLayout.HORIZONTAL);
+        card.addView(planBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 8)));
+        tvGame = Ui.text(this, "", tablet ? 16 : 14, Ui.MUTED, false);
+        tvGame.setMaxLines(4);
+        tvGame.setEllipsize(TextUtils.TruncateAt.END);
+        tvGame.setPadding(0, gap, 0, 0);
         card.addView(tvGame);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -705,6 +710,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             bTimeSet.setEnabled(!gameRunning);
             bTimeSet.setAlpha(gameRunning ? 0.4f : 1f);
         }
+        renderPlan();
     }
 
     private boolean resultOk;
@@ -715,7 +721,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (host.isEmpty() || gameRunning || !connected) return;
         gameRunning = true;
         planDone = false;
-        planStage = "";
+        stepText = ""; stepNo = 0; stepCount = 0;
         gameMin = idx;
         gameShown = idx;
         gameT0 = System.currentTimeMillis();
@@ -732,8 +738,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                     finishGame(false, r.isHelper ? HelperClient.explain(r) : r.error);
                     return;
                 }
-                setGameMsg("Spiel mit 2 × " + min + " Min. wird am PC gestartet …", Ui.ACCENT);
-                ui.postDelayed(gamePoller, 2000);
+                setGameMsg("Auftrag an den PC gesendet", Ui.MUTED);
+                ui.postDelayed(gamePoller, 300);
             });
         });
     }
@@ -760,7 +766,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                             finishGame(st.lastOk, st.last.isEmpty() ? (st.lastOk ? "gestartet" : "fehlgeschlagen") : st.last);
                             return;
                         }
-                        setGameMsg("ScoreIn startet … " + (System.currentTimeMillis() - gameT0) / 1000 + " s", Ui.ACCENT);
+                        setGameMsg("läuft seit " + (System.currentTimeMillis() - gameT0) / 1000 + " s", Ui.MUTED);
                     });
                 });
             }
@@ -768,45 +774,47 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         }
     };
 
-    /** Ablauf anzeigen: ✓ erledigt, ▶ läuft gerade, ○ kommt noch (ohne laufenden Start: was passieren wird). */
+    /** Status: der Schritt, der gerade läuft, groß; darunter ein Balken je Schritt. */
     private void renderPlan() {
-        if (planBox == null) return;
+        if (tvStep == null) return;
+        boolean running = gameRunning || pcBusy;
         planBox.removeAllViews();
-        boolean tablet = shortSide() >= 600;
-        if (plan.isEmpty()) {
-            planBox.addView(Ui.text(this, connected ? "Den Ablauf zeigt streamdeck-helper.exe ab Version 2.5.2."
-                    : "PC-Helper nicht erreichbar.", tablet ? 16 : 14, Ui.MUTED, false));
-            return;
-        }
-        if (!gameRunning && !planDone)
-            planBox.addView(Ui.text(this, "Nach einem Druck auf eine Spielzeit macht der Helper am PC:",
-                    tablet ? 15 : 13, Ui.MUTED, false));
-        int cur = -1;
-        for (int k = 0; k < plan.size(); k++) if (plan.get(k)[0].equals(planStage)) cur = k;
-        for (int k = 0; k < plan.size(); k++) {
-            String mark;
-            int color;
-            boolean bold = false;
-            if (gameRunning) {
-                if (cur < 0)        { mark = "○"; color = Ui.MUTED; }
-                else if (k < cur)   { mark = "✓"; color = Ui.OK; }
-                else if (k == cur)  { mark = "▶"; color = Ui.ACCENT; bold = true; }
-                else                { mark = "○"; color = Ui.MUTED; }
-            } else if (planDone) {
-                mark = resultOk ? "✓" : "•"; color = resultOk ? Ui.OK : Ui.MUTED;
-            } else {
-                mark = (k + 1) + "."; color = Ui.TEXT;
+        if (running) {
+            String s = stepText.isEmpty() ? "Spiel wird gestartet …" : stepText;
+            if (stepNo > 0 && stepCount > 0) s = "Schritt " + stepNo + " von " + stepCount + ":  " + s;
+            tvStep.setText("▶  " + s);
+            tvStep.setTextColor(Ui.ACCENT);
+            for (int k = 1; k <= stepCount; k++) {
+                View seg = new View(this);
+                int col = k < stepNo ? Ui.OK : k == stepNo ? Ui.ACCENT : Ui.LINE;
+                seg.setBackground(Ui.box(this, col, 0));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
+                planBox.addView(seg, lp);
             }
-            TextView tv = Ui.text(this, mark + "  " + plan.get(k)[1], tablet ? 16 : 14, color, bold);
-            tv.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 2));
-            planBox.addView(tv);
+            planBox.setVisibility(stepCount > 0 ? View.VISIBLE : View.GONE);
+        } else if (planDone) {
+            tvStep.setText(resultOk ? "✓  Spiel gestartet" : "✗  Start fehlgeschlagen");
+            tvStep.setTextColor(resultOk ? Ui.OK : Ui.BAD);
+            planBox.setVisibility(View.GONE);
+        } else {
+            tvStep.setText(connected ? "Bereit – eine Spielzeit drücken" : "PC-Helper nicht erreichbar");
+            tvStep.setTextColor(connected ? Ui.TEXT : Ui.MUTED);
+            planBox.setVisibility(View.GONE);
         }
     }
 
     private void takePlan(HelperClient.ScoreInStatus st) {
         if (!st.ok) return;
-        if (!st.plan.isEmpty() || !st.busy) plan = st.plan;
-        planStage = st.stage;
+        pcBusy = st.busy;
+        stepText = st.stageText;
+        stepNo = st.step;
+        stepCount = st.steps;
+        if (stepText.isEmpty() && !st.stage.isEmpty()) {     // Helper ohne stageText: Text aus dem Ablauf
+            for (int k = 0; k < st.plan.size(); k++)
+                if (st.plan.get(k)[0].equals(st.stage)) { stepText = st.plan.get(k)[1] + " …"; stepNo = k + 1; }
+            stepCount = st.plan.size();
+        }
         renderPlan();
     }
 
@@ -845,7 +853,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private void finishGame(boolean ok, String msg) {
         gameRunning = false;
         planDone = true;
-        planStage = "";
+        pcBusy = false;
         ui.postDelayed(() -> { if (!gameRunning) { planDone = false; renderPlan(); } }, GAME_SHOW_MS);
         ui.removeCallbacks(gamePoller);
         resultOk = ok;
@@ -866,15 +874,19 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         net.execute(() -> {
             HelperClient.ScoreInStatus st = HelperClient.scoreInStatus(host, port, key);
             ui.post(() -> {
-                if (!gameRunning) takePlan(st);
+                if (!gameRunning) {
+                    boolean was = pcBusy;
+                    takePlan(st);
+                    if (st.ok && st.busy) setGameMsg("am PC gestartet (Stream Deck oder Menü)", Ui.MUTED);
+                    else if (was && st.ok) setGameMsg((st.lastOk ? "✓ " : "✗ ") + st.last, st.lastOk ? Ui.OK : Ui.BAD);
+                }
                 if (st.ok) {
                     if (!st.game.isEmpty()) {
                         gameTitle = "ScoreIn mit Spiel „" + st.game + "“ starten";
                         tvGameTitle.setText(gameTitle);
                     }
-                    if (st.busy && !gameRunning) {           // z.B. vom Stream Deck oder Widget ausgelöst
-                        setGameMsg("ScoreIn wird gerade gestartet …", Ui.ACCENT);
-                    }
+                    if (st.busy && !gameRunning && visible)  // vom Stream Deck oder Menü ausgelöst: Schritte mitverfolgen
+                        ui.postDelayed(this::refreshGameInfo, GAME_POLL_MS);
                 } else if (st.error.contains("2.0")) {
                     setGameMsg("Für den Spielstart muss am PC streamdeck-helper.exe ab Version 2.0 laufen "
                             + "(das PowerShell-Skript kann das nicht).", Ui.MUTED);

@@ -98,7 +98,13 @@ public final class HelperClient {
         /** Ablauf beim Spielstart (Helper ab 2.5.2): je Schritt {key, text}; leer bei älterem Helper */
         public final java.util.List<String[]> plan = new java.util.ArrayList<>();
         public String stage = "";     // Schritt, der gerade läuft
+        public String stageText = ""; // z. B. "Spiel wird zurückgesetzt …"
+        public int step, steps;       // Schritt 3 von 7 (0 = unbekannt)
     }
+
+    private static final Pattern P_STAGETEXT = Pattern.compile("\"stageText\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+    private static final Pattern P_STEPNO = Pattern.compile("\"step\"\\s*:\\s*(\\d+)");
+    private static final Pattern P_STEPS = Pattern.compile("\"steps\"\\s*:\\s*(\\d+)");
 
     private static final Pattern P_PLAN = Pattern.compile("\"plan\"\\s*:\\s*\\[(.*?)\\]");
     private static final Pattern P_STEP = Pattern.compile(
@@ -138,6 +144,12 @@ public final class HelperClient {
         }
         m = P_STAGE.matcher(r.json);
         if (m.find()) st.stage = m.group(1);
+        m = P_STAGETEXT.matcher(r.json);
+        if (m.find()) st.stageText = unescape(m.group(1));
+        m = P_STEPNO.matcher(r.json);
+        if (m.find()) st.step = Integer.parseInt(m.group(1));
+        m = P_STEPS.matcher(r.json);
+        if (m.find()) st.steps = Integer.parseInt(m.group(1));
         return st;
     }
 

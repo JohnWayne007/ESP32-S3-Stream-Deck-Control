@@ -1,8 +1,8 @@
 {
-  "versionCode": 19,
-  "versionName": "5.5",
-  "apk": "ScoreIn-Helper-5.5.apk",
-  "size": 107622,
-  "sha256": "c32d221027f8a61751b745e217e8455ce28a3b45f9a957fbc72975a0a174d07e",
-  "notes": "Spiel einstellen: sechs gleich große Tasten (rechts eigene Spielzeit mit orangem Rahmen) und darunter der Ablauf beim Spielstart."
+  "versionCode": 20,
+  "versionName": "5.6",
+  "apk": "ScoreIn-Helper-5.6.apk",
+  "size": 108044,
+  "sha256": "f2bcc6571062927ffc46024696b79d417e861f23e49478a3e3c3fd72db23c1fd",
+  "notes": "Spiel einstellen: Status am Hallen-PC zeigt den Schritt, der gerade läuft (z. B. „Schritt 5 von 8: Spiel wird zurückgesetzt …“), mit Fortschrittsbalken."
 }
