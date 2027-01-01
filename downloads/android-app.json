@@ -1,8 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "5.7",
-  "apk": "ScoreIn-Helper-5.7.apk",
-  "size": 108698,
-  "sha256": "3374981467f979528b4d378545c0a5c95c40aafbfd56d026e3c3efdf0b619d6c",
-  "notes": "Spiel einstellen: Status kompakt (ohne Scrollen), Verbindung zum PC in der Status-Karte, Spielname wird beim Öffnen frisch aus dem Helper geholt."
+  "versionCode": 22,
+  "versionName": "5.8",
+  "apk": "ScoreIn-Helper-5.8.apk",
+  "size": 109857,
+  "sha256": "93f3a9bac2f48d1312f399965f016a318bb64034837208d8c4d6801de751d393",
+  "notes": "Spiel einstellen: alle Schritte des Spielstarts in Spalten, abgehakt wenn erledigt (✓), ✗ bei Fehler. Braucht Helper 2.5.3."
 }

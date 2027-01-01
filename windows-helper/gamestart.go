@@ -77,8 +77,10 @@ func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 		}
 		switch {
 		case err != nil:
+			markStep("blackout", "fail")
 			extra = append(extra, "Black-Out der Ausgaben nicht prüfbar ("+err.Error()+")")
 		case !r.OK:
+			markStep("blackout", "fail")
 			extra = append(extra, "Black-Out der Ausgaben nicht prüfbar (ScoreIn-Version?)")
 		case r.Cleared == 1:
 			extra = append(extra, "Black-Out einer Ausgabe ausgeschaltet")
@@ -92,7 +94,9 @@ func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 		switch {
 		case err != nil && strings.Contains(err.Error(), "nicht erreichbar"):
 			// z. B. zu Hause: VX400 nicht im Netz – kein Fehler für den Spielstart
+			markStep("led", "skip")
 		case err != nil:
+			markStep("led", "fail")
 			extra = append(extra, "LED-Wand: "+err.Error())
 		case changed:
 			extra = append(extra, "LED-Wand wieder hell (Schwarz aus)")
@@ -211,6 +215,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	if c.GameReset && opened {
 		setStage("reset")
 		if resetFail = resetGame(h); resetFail != "" {
+			markStep("reset", "fail")
 			extra = append(extra, resetFail)
 		} else {
 			extra = append(extra, "Spiel zurückgesetzt")
@@ -220,10 +225,12 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	if c.HotkeyOn && c.HotkeyID != "" {
 		setStage("hotkey")
 		if !st.Has("control") {
+			markStep("hotkey", "fail")
 			extra = append(extra, "Hotkey nicht ausgelöst: dem API-Schlüssel fehlt das Recht „control“")
 		} else {
 			h.Sleep(1500 * time.Millisecond) // Spielsteuerung fertig aufbauen lassen
 			if err := api.TriggerHotkey(c.HotkeyID); err != nil {
+				markStep("hotkey", "fail")
 				extra = append(extra, "Hotkey „"+c.HotkeyName+"“: "+err.Error())
 			} else {
 				extra = append(extra, "Hotkey „"+c.HotkeyName+"“ ausgelöst")
@@ -237,6 +244,12 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 		msg += " (Spielzeit nicht geändert)"
 	}
 	ok = (half2 == want || !c.SetHalf) && opened && resetFail == ""
+	if c.SetHalf && half2 != want {
+		markStep("half", "fail")
+	}
+	if !opened {
+		markStep("open", "fail")
+	}
 	if c.SetHalf && half2 != want {
 		msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", label, half2, half)
 	}

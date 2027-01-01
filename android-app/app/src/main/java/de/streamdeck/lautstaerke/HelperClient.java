@@ -100,7 +100,12 @@ public final class HelperClient {
         public String stage = "";     // Schritt, der gerade läuft
         public String stageText = ""; // z. B. "Spiel wird zurückgesetzt …"
         public int step, steps;       // Schritt 3 von 7 (0 = unbekannt)
+        /** Ergebnis je Schritt des letzten Starts (Helper ab 2.5.3): ok, fail, skip */
+        public final java.util.Map<String, String> results = new java.util.HashMap<>();
     }
+
+    private static final Pattern P_RESULTS = Pattern.compile("\"results\"\\s*:\\s*\\{([^}]*)\\}");
+    private static final Pattern P_RES = Pattern.compile("\"([a-z]+)\"\\s*:\\s*\"([a-z]+)\"");
 
     private static final Pattern P_STAGETEXT = Pattern.compile("\"stageText\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
     private static final Pattern P_STEPNO = Pattern.compile("\"step\"\\s*:\\s*(\\d+)");
@@ -150,6 +155,11 @@ public final class HelperClient {
         if (m.find()) st.step = Integer.parseInt(m.group(1));
         m = P_STEPS.matcher(r.json);
         if (m.find()) st.steps = Integer.parseInt(m.group(1));
+        m = P_RESULTS.matcher(r.json);
+        if (m.find()) {
+            Matcher e = P_RES.matcher(m.group(1));
+            while (e.find()) st.results.put(e.group(1), e.group(2));
+        }
         return st;
     }
 

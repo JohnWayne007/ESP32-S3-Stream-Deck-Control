@@ -54,18 +54,69 @@ var stage struct {
 	sync.Mutex
 	key  string
 	half int
+	res  map[string]string // Ergebnis je Schritt des letzten Starts: ok, fail, skip
 }
 
+// setStage: nächster Schritt beginnt; der vorige gilt als erledigt, wenn er nicht als Fehler markiert ist.
 func setStage(k string) {
 	stage.Lock()
+	defer stage.Unlock()
+	if stage.res == nil {
+		stage.res = map[string]string{}
+	}
+	if stage.key != "" && stage.res[stage.key] == "" {
+		stage.res[stage.key] = "ok"
+	}
 	stage.key = k
+}
+
+// markStep: Ergebnis eines Schritts ausdrücklich setzen (fail bzw. skip).
+func markStep(k, v string) {
+	stage.Lock()
+	defer stage.Unlock()
+	if stage.res == nil {
+		stage.res = map[string]string{}
+	}
+	stage.res[k] = v
+}
+
+// setStageHalf: neuer Start – Ergebnisse des letzten Starts löschen.
+func setStageHalf(h int) {
+	stage.Lock()
+	stage.half, stage.key, stage.res = h, "", map[string]string{}
 	stage.Unlock()
 }
 
-func setStageHalf(h int) {
+// finishStages: Start beendet. Der laufende Schritt ist gescheitert, wenn der Start
+// fehlschlug und noch kein Schritt als Fehler markiert ist.
+func finishStages(ok bool) {
 	stage.Lock()
-	stage.half = h
-	stage.Unlock()
+	defer stage.Unlock()
+	if stage.res == nil {
+		stage.res = map[string]string{}
+	}
+	if stage.key != "" && stage.res[stage.key] == "" {
+		failed := false
+		for _, v := range stage.res {
+			failed = failed || v == "fail"
+		}
+		if ok || failed {
+			stage.res[stage.key] = "ok"
+		} else {
+			stage.res[stage.key] = "fail"
+		}
+	}
+	stage.key = ""
+}
+
+func stageResults() map[string]string {
+	stage.Lock()
+	defer stage.Unlock()
+	m := map[string]string{}
+	for k, v := range stage.res {
+		m[k] = v
+	}
+	return m
 }
 
 func curStage() (string, int) {

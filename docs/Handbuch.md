@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.2 · Tablet-App „ScoreIn Helper“ 5.7 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.3 · Tablet-App „ScoreIn Helper“ 5.8 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -394,7 +394,7 @@ Für die Lautstärke-Tasten (und ab Version 2.0 für die Spielstart-Tasten) läu
 
 #### 8a. Windows-Programm (streamdeck-helper.exe)
 
-1. `streamdeck-helper-2.5.2.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
+1. `streamdeck-helper-2.5.3.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z.B. `C:\StreamDeck\`.
 2. Doppelklick. Beim allerersten Start warnt Windows evtl. „Der Computer wurde durch Windows geschützt“ (das Programm ist nicht signiert) → **Weitere Informationen** → **Trotzdem ausführen**.
 3. Das Programm fragt einmalig:
    - **Mit Windows starten?** → *Ja* (startet dann bei jeder Anmeldung automatisch).
@@ -435,7 +435,7 @@ Dauer: ca. 5–15 Sekunden, nach einem PC-Neustart bis ca. 40 Sekunden. Ergebnis
 
 > ⚠️ Ein Spielstart beendet ein laufendes ScoreIn sofort – nicht während eines laufenden Spiels drücken. Am besten ScoreIn künftig nur noch über den Helper (oder Taste 25–28) starten, dann ist es immer fernsteuerbar.
 
-**Hallen-TV (ab Version 2.4):** Im Einstellungsfenster links unten der Bereich *Hallen-TV* für das „Handball Display System“: Adresse (Standard `https://handballtv.mbtec.de`) und **Token**. Der Token wird verschlüsselt gespeichert (nur dieser Windows-Benutzer kann ihn lesen) und nie angezeigt; Feld leer lassen = gespeicherten Token behalten. **Prüfen** fragt das Hallen-TV und zeigt, ob der Sprecher an oder aus ist. Damit kann die Tablet-App (ab 5.0) den Sprecher abschalten: Der Helper sendet „Sprecher Off“ (`POST /play_service_action`) und liest den Zustand (`GET /api/toggle_status?source=service`), beides mit `Authorization: Bearer …`. Ab 2.5 stehen im Untermenü alle zehn Schaltflächen der Service-Seite. Ab 2.5.2 nennt jede Umschalter-Zeile den Zustand und was ein Klick tut, z. B. „● Sprecher: AN (grün) → ausschalten“, „○ Musik: AUS (rot) → einschalten“, „● Auto Off: AKTIV (grün) → deaktivieren“; oben steht, wie alt der Stand ist (Aktualisierung alle 30 s). Caches löschen, Restart Videodj, Restart Desktop und Reboot fragen vorher nach; TV On/TV Off senden direkt; für App und ESP `GET /halltv/press?id=…` (folgenreiche nur mit `&confirm=1`) und `GET /scorein/focus` (ScoreIn nach vorne, Spielsteuerung öffnen). Ab 2.4.1 gibt es am Symbol das Untermenü **Hallen-TV** mit dem Zustand („Sprecher ist AN/AUS (vor … s)“) und den Punkten **Sprecher an** / **Sprecher aus** (Haken = aktueller Zustand). Der Knopf „Sprecher Off“ am Hallen-TV ist ein Umschalter; der Helper drückt ihn nur, wenn der Zustand nicht schon stimmt, und prüft danach. Befehle für App und ESP: `GET /halltv/status?key=…`, `GET /halltv/sprecher-off?key=…` und `GET /halltv/sprecher-on?key=…` → `{"ok":true,"halltv":{"speaker":"on"|"off",…}}`.
+**Hallen-TV (ab Version 2.4):** Im Einstellungsfenster links unten der Bereich *Hallen-TV* für das „Handball Display System“: Adresse (Standard `https://handballtv.mbtec.de`) und **Token**. Der Token wird verschlüsselt gespeichert (nur dieser Windows-Benutzer kann ihn lesen) und nie angezeigt; Feld leer lassen = gespeicherten Token behalten. **Prüfen** fragt das Hallen-TV und zeigt, ob der Sprecher an oder aus ist. Damit kann die Tablet-App (ab 5.0) den Sprecher abschalten: Der Helper sendet „Sprecher Off“ (`POST /play_service_action`) und liest den Zustand (`GET /api/toggle_status?source=service`), beides mit `Authorization: Bearer …`. Ab 2.5.2 hat das Einstellungsfenster einen senkrechten Teiler zwischen den Spalten, und alle Texte sind vollständig lesbar. Für die Tablet-App liefert `/scorein/status` zusätzlich `plan` (Schritte beim Spielstart nach den Haken), `stage`/`stageText`/`step`/`steps` (laufender Schritt) und ab 2.5.3 `results` (je Schritt `ok`, `fail` oder `skip`). Ab 2.5 stehen im Untermenü alle zehn Schaltflächen der Service-Seite. Ab 2.5.1 nennt jede Umschalter-Zeile den Zustand und was ein Klick tut, z. B. „● Sprecher: AN (grün) → ausschalten“, „○ Musik: AUS (rot) → einschalten“, „● Auto Off: AKTIV (grün) → deaktivieren“; oben steht, wie alt der Stand ist (Aktualisierung alle 30 s). Caches löschen, Restart Videodj, Restart Desktop und Reboot fragen vorher nach; TV On/TV Off senden direkt; für App und ESP `GET /halltv/press?id=…` (folgenreiche nur mit `&confirm=1`) und `GET /scorein/focus` (ScoreIn nach vorne, Spielsteuerung öffnen). Ab 2.4.1 gibt es am Symbol das Untermenü **Hallen-TV** mit dem Zustand („Sprecher ist AN/AUS (vor … s)“) und den Punkten **Sprecher an** / **Sprecher aus** (Haken = aktueller Zustand). Der Knopf „Sprecher Off“ am Hallen-TV ist ein Umschalter; der Helper drückt ihn nur, wenn der Zustand nicht schon stimmt, und prüft danach. Befehle für App und ESP: `GET /halltv/status?key=…`, `GET /halltv/sprecher-off?key=…` und `GET /halltv/sprecher-on?key=…` → `{"ok":true,"halltv":{"speaker":"on"|"off",…}}`.
 
 **ScoreIn-Steuerung einstellen (ab Version 2.1, ab 2.2 direkt im Einstellungsfenster):** Im Einstellungsfenster des Helpers steht rechts der Bereich *ScoreIn-Steuerung* (auch über Menü *ScoreIn* → *ScoreIn-Steuerung einstellen …*). „Spiele und Hotkeys laden“ füllt die Auswahllisten aus ScoreIn:
 
@@ -536,7 +536,7 @@ Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am
 - **Lautstärke:** große Anzeige in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile unter der Navigation antippen = PC neu suchen.
 - **LED-Wand (Novastar VX400)** – unten auf der Seite „Lautstärke“ (ab App 4.8): genau die Presets, die auf dem VX400 gespeichert sind, mit ihren Namen vom Gerät (z. B. „HDMI IN“, „ScoreIN“, „Hallen PC“). Tippen lädt das Preset sofort; das laufende Preset ist **orange**, oben rechts steht **aktiv: …** (grün). Neue, umbenannte oder gelöschte Presets erscheinen nach spätestens 5 Sekunden. Ist der VX400 nicht erreichbar (z. B. zu Hause), steht dort **nicht erreichbar** und die zuletzt gelesenen Presets bleiben grau stehen. Daneben sitzt die Taste **Schwarz** (ab App 4.9): Sie blendet die LED-Wand ab (FTB, Fade to Black), ein zweiter Druck macht sie wieder hell. Solange die Wand schwarz ist, ist die Taste rot und oben steht „LED-Wand ist SCHWARZ“ – auch wenn am VX400 oder am Stream Deck geschaltet wurde. Geschaltet wird nur die LED-Wand selbst, nicht der Monitorausgang.
 - **Bild & Ton** (ab App 5.3, vorher „Lautstärke“) – drei Bereiche, jeder mit Status und einer Zeile Erklärung: **Lautstärke Hallen-PC** (Lautstärke der Audiowiedergabe am Hallen-PC, auch z. B. die Hallen-Hupe; Tasten Mute · – · + · 100 % und daneben als 5. Feld die tatsächliche Lautstärke in %), **LED-Wand** (Eingänge der großen Anzeige: Presets und Schwarz) und **Hallen-TV** (zeigt die Spielereignisse auf den beiden Bildschirmen in der Halle, begleitet von einem KI-Sprecher; eine Taste in der Größe der Lautstärke-Tasten: grün „Sprecher AN → ausschalten“, rot „Sprecher AUS → einschalten“).
-- **Spiel einstellen** (ab 5.3, Anordnung ab 5.5): sechs gleich große Tasten in zwei Reihen. Links die festen Spielzeiten 2 × 15 / 20 (oben) und 2 × 25 / 30 (unten), rechts mit orangem Rahmen **2 × N** (eigene Spielzeit) und darunter **Minuten wählen …** (1 bis 99 Minuten je Halbzeit für die Taste 2 × N). Darunter die Karte **Status am Hallen-PC**: Sie zeigt groß, was der Helper gerade macht, z. B. „▶ Schritt 5 von 8: Spiel wird zurückgesetzt …“, mit einem Balken je Schritt (grün erledigt, orange läuft, grau kommt noch; welche Schritte es gibt, bestimmen die Haken in den Helper-Einstellungen). Danach „✓ Spiel gestartet“ oder „✗ Start fehlgeschlagen“ mit der Meldung des Helpers. Auch ein Start vom Stream Deck oder aus dem Helper-Menü wird angezeigt. Braucht den Helper ab 2.5.2.
+- **Spiel einstellen** (ab 5.3, Anordnung ab 5.5): sechs gleich große Tasten in zwei Reihen. Links die festen Spielzeiten 2 × 15 / 20 (oben) und 2 × 25 / 30 (unten), rechts mit orangem Rahmen **2 × N** (eigene Spielzeit) und darunter **Minuten wählen …** (1 bis 99 Minuten je Halbzeit für die Taste 2 × N). Darunter die kompakte Karte **Status am Hallen-PC**: oben klein die Verbindung zum PC, dann eine Zeile mit dem laufenden Schritt („▶ 5/8 Spiel wird zurückgesetzt …“) bzw. dem Ergebnis, darunter alle Schritte in vier Spalten (welche es gibt, bestimmen die Haken in den Helper-Einstellungen): ✓ erledigt, ✗ fehlgeschlagen, ▶ läuft gerade, – übersprungen (z. B. LED-Wand nicht im Netz), ○ kommt noch. Auch ein Start vom Stream Deck oder aus dem Helper-Menü wird angezeigt. Haken je Schritt ab Helper 2.5.3. Der Spielname im Titel kommt aus dem Helper und wird bei jedem Öffnen aktualisiert.
 - **ScoreIn Fernbedienung** steht ab 5.3 rechts neben „Spielsteuerung“ und fragt vor dem Öffnen nach („Achtung! … wirklich öffnen?“).
 - **Einstellungen** (ab 5.4 neu gegliedert, jeder Bereich als eigene Karte): Hallen-TV · Verbindung zum Hallen-PC · LED-Wand · ScoreIn-Webseiten · Verbindungen prüfen · Tablet & Anzeige · Helper-Skript · App-Update · Info. **Hallen-TV → Schaltflächen** (ab 5.3): alle zehn Schaltflächen der Service-Seite wie auf der Webseite angeordnet; Umschalter mit Zustand in Farbe und Worten, Reboot/Restart/Caches löschen mit Rückfrage, „Stand abfragen“.
   
@@ -709,9 +709,9 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 |---|---|
 | `streamdeck-dock-firmware-2.12.0.bin` | **fertige Firmware 2.12.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 17.12.2026, SHA-256 `b6a9617d…43430463`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
 | `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
-| `streamdeck-helper-2.5.2.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.5.2 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
+| `streamdeck-helper-2.5.3.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.5.3 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `ScoreIn-Helper-5.7.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `ScoreIn-Helper-5.8.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
@@ -719,17 +719,17 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Firmware: firmware/](../firmware/)
 
-[⬇ streamdeck-helper-2.5.2.zip](../downloads/streamdeck-helper-2.5.2.zip)
+[⬇ streamdeck-helper-2.5.3.zip](../downloads/streamdeck-helper-2.5.3.zip)
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ ScoreIn-Helper-5.7.apk](../downloads/ScoreIn-Helper-5.7.apk)
+[⬇ ScoreIn-Helper-5.8.apk](../downloads/ScoreIn-Helper-5.8.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.5.2 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
+**Was passt zusammen:** Firmware 2.12.0 + Windows-Helper 2.5.3 (+ optional App 4.9 und nuLiga-Import 1.9) für alle Funktionen. Lautstärke-Tasten und App-Lautstärke gehen auch mit älteren Ständen und mit dem PowerShell-Skript; die Spielstart-Tasten (Stream Deck 25–28, Webinterface, App) brauchen den Helper 2.0.
 
 **Versionsstand:**
 

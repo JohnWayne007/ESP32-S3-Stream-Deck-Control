@@ -256,6 +256,7 @@ func (s *scoreIn) finish(ok bool, msg string) {
 	s.mu.Lock()
 	s.state, s.last, s.lastOK, s.lastAt = "", msg, ok, time.Now()
 	s.mu.Unlock()
+	finishStages(ok)
 	logf("ScoreIn: %s", msg)
 	kind := uint32(NIIF_INFO)
 	if !ok {
@@ -385,11 +386,19 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 			} else if !okHalf {
 				msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", r.Label, r.Half, half)
 			}
+			if c.SetHalf {
+				if okHalf {
+					markStep("half", "ok")
+				} else {
+					markStep("half", "fail")
+				}
+			}
 			time.Sleep(2 * time.Second) // Spielsteuerung und Ausgaben fertig laden lassen
 			var extra []string
 			if c.GameReset {
 				setStage("reset")
 				if f := resetGame(winHost{c}); f != "" {
+					markStep("reset", "fail")
 					extra, okHalf = append(extra, f), false
 				} else {
 					extra = append(extra, "Spiel zurückgesetzt")
@@ -429,6 +438,7 @@ func (s *scoreIn) Status() string {
 		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
 		"game": c.GameText(), "mode": c.Mode,
 		"plan": plan, "stage": sk, "stageText": StageNow(c, sk, half), "step": StageIndex(plan, sk), "steps": len(plan),
+		"results": stageResults(),
 	})
 	return string(b)
 }

@@ -72,7 +72,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private TextView tvStep, tvPc;
     private String stepText = "";
     private int stepNo, stepCount;
-    private boolean pcBusy;                 // Start läuft am PC (auch von Stream Deck oder Menü ausgelöst)
+    private boolean pcBusy;
+    private java.util.List<String[]> plan = new java.util.ArrayList<>();
+    private java.util.Map<String, String> results = new java.util.HashMap<>();
+    private String stageKey = "";                 // Start läuft am PC (auch von Stream Deck oder Menü ausgelöst)
     private boolean planDone;               // letzter Start abgeschlossen (alle Schritte ✓ bzw. Fehler)
     private int gameMin, gameShown = -1;      // laufender bzw. zuletzt angezeigter Auftrag (Index)
     private long gameT0;
@@ -479,9 +482,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         tvStep.setSingleLine(true);
         tvStep.setEllipsize(TextUtils.TruncateAt.END);
         card.addView(tvStep);
-        planBox = new LinearLayout(this);                     // Fortschritt: ein Balken je Schritt
-        planBox.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 4));
+        planBox = new LinearLayout(this);                     // Schritte in Spalten, mit Haken
+        planBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         bp.setMargins(0, gap / 2, 0, 0);
         card.addView(planBox, bp);
         tvPc = Ui.text(this, "", tablet ? 13 : 12, Ui.MUTED, false);          // Verbindung zum PC
@@ -790,33 +794,67 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         }
     };
 
-    /** Status: der Schritt, der gerade läuft, groß; darunter ein Balken je Schritt. */
+    /** Kurzname eines Schritts für das Raster (sonst der Text des Helpers). */
+    private String shortStep(String[] s) {
+        switch (s[0]) {
+            case "scorein": return "ScoreIn bereit";
+            case "api": return "Studio-API";
+            case "half": return "Spielzeit setzen";
+            case "open": return "Spiel öffnen";
+            case "reset": return "Zurücksetzen";
+            case "blackout": return "Black-Out aus";
+            case "led": return "LED-Wand hell";
+            case "hotkey": return "Hotkey";
+            default: return s[1];
+        }
+    }
+
+    /** Status: Schritte in Spalten (✓ erledigt, ✗ Fehler, ▶ läuft, – übersprungen, ○ offen),
+     *  darunter eine Zeile mit dem laufenden Schritt bzw. dem Ergebnis. */
     private void renderPlan() {
         if (tvStep == null) return;
         boolean running = gameRunning || pcBusy;
+        boolean tablet = shortSide() >= 600;
+        boolean showRes = running || planDone;
         planBox.removeAllViews();
+        int cols = tablet ? 4 : 2;
+        LinearLayout row = null;
+        for (int k = 0; k < plan.size(); k++) {
+            if (k % cols == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                planBox.addView(row);
+            }
+            String key = plan.get(k)[0], r = showRes ? results.get(key) : null;
+            String mark = "○";
+            int col = Ui.MUTED;
+            boolean bold = false;
+            if ("ok".equals(r))        { mark = "✓"; col = Ui.OK; }
+            else if ("fail".equals(r)) { mark = "✗"; col = Ui.BAD; bold = true; }
+            else if ("skip".equals(r)) { mark = "–"; col = Ui.MUTED; }
+            else if (running && key.equals(stageKey)) { mark = "▶"; col = Ui.ACCENT; bold = true; }
+            else if (planDone && !running) { mark = "–"; }
+            TextView tv = Ui.text(this, mark + " " + shortStep(plan.get(k)), tablet ? 14 : 12, col, bold);
+            tv.setSingleLine(true);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setPadding(0, Ui.dp(this, 1), Ui.dp(this, 6), Ui.dp(this, 1));
+            row.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        }
+        if (row != null) for (int k = plan.size() % cols; k > 0 && k < cols; k++)   // letzte Zeile auffüllen
+            row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        planBox.setVisibility(plan.isEmpty() ? View.GONE : View.VISIBLE);
         if (running) {
             String s = stepText.isEmpty() ? "Spiel wird gestartet …" : stepText;
             if (stepNo > 0 && stepCount > 0) s = stepNo + "/" + stepCount + "  " + s;
             tvStep.setText("▶  " + s);
             tvStep.setTextColor(Ui.ACCENT);
-            for (int k = 1; k <= stepCount; k++) {
-                View seg = new View(this);
-                int col = k < stepNo ? Ui.OK : k == stepNo ? Ui.ACCENT : Ui.LINE;
-                seg.setBackground(Ui.box(this, col, 0));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                lp.setMargins(Ui.dp(this, 2), 0, Ui.dp(this, 2), 0);
-                planBox.addView(seg, lp);
-            }
-            planBox.setVisibility(stepCount > 0 ? View.VISIBLE : View.GONE);
         } else if (planDone) {
             tvStep.setText(resultOk ? "✓  Spiel gestartet" : "✗  Start fehlgeschlagen");
             tvStep.setTextColor(resultOk ? Ui.OK : Ui.BAD);
-            planBox.setVisibility(View.GONE);
         } else {
-            tvStep.setText(connected ? "Status am Hallen-PC: bereit" : "Status: PC-Helper nicht erreichbar");
+            tvStep.setText(connected ? (plan.isEmpty() ? "Bereit" : "Bereit – diese Schritte macht der PC beim Start:")
+                    : "PC-Helper nicht erreichbar");
             tvStep.setTextColor(connected ? Ui.TEXT : Ui.MUTED);
-            planBox.setVisibility(View.GONE);
         }
     }
 
@@ -829,6 +867,9 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private void takePlan(HelperClient.ScoreInStatus st) {
         if (!st.ok) return;
         pcBusy = st.busy;
+        if (!st.plan.isEmpty()) plan = st.plan;
+        results = st.results;
+        stageKey = st.stage;
         stepText = st.stageText;
         stepNo = st.step;
         stepCount = st.steps;
@@ -836,6 +877,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             for (int k = 0; k < st.plan.size(); k++)
                 if (st.plan.get(k)[0].equals(st.stage)) { stepText = st.plan.get(k)[1] + " …"; stepNo = k + 1; }
             stepCount = st.plan.size();
+        }
+        if (results.isEmpty() && st.busy && stepNo > 0) {   // Helper ohne Einzelergebnisse: frühere Schritte gelten als erledigt
+            results = new java.util.HashMap<>();
+            for (int k = 0; k < stepNo - 1 && k < plan.size(); k++) results.put(plan.get(k)[0], "ok");
         }
         renderPlan();
     }
@@ -882,6 +927,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         resultUntil = System.currentTimeMillis() + GAME_SHOW_MS;
         setGameMsg(ok ? "✓ " + msg + " – am Stream Deck Taste 8 drücken" : "✗ " + msg, ok ? Ui.OK : Ui.BAD);
         widgetGame(ok ? WidgetState.G_DONE : WidgetState.G_ERROR, gameMin, ok ? "✓ " + msg : "✗ " + msg);
+        refreshGameInfo();                          // Endergebnis je Schritt holen
         if (ok) reloadWebPagesSoon();
         renderGames();
         ui.postDelayed(this::renderGames, GAME_SHOW_MS + 100);

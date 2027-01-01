@@ -357,3 +357,23 @@ func TestStageNow(t *testing.T) {
 		t.Fatal(StageIndex(p, "reset"))
 	}
 }
+
+func TestStageResults(t *testing.T) {
+	setStageHalf(20)
+	setStage("scorein")
+	setStage("open")
+	setStage("reset")
+	markStep("reset", "fail")
+	setStage("hotkey")
+	finishStages(false)
+	r := stageResults()
+	if r["scorein"] != "ok" || r["open"] != "ok" || r["reset"] != "fail" || r["hotkey"] != "ok" {
+		t.Fatalf("%v", r)
+	}
+	setStageHalf(20)
+	setStage("scorein")
+	finishStages(false)
+	if stageResults()["scorein"] != "fail" {
+		t.Fatal(stageResults())
+	}
+}
