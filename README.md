@@ -17,9 +17,10 @@ angeschlossen – auch wenn der PC weit weg steht (z. B. Videowand-PC und Kampfg
 
 | Ordner | Was | Technik |
 |---|---|---|
-| [`firmware/`](firmware/) | **ESP32-S3-Firmware** „Stream Deck Network Dock“ (Version 2.12.0) | ESP-IDF 6.1, C |
-| [`windows-helper/`](windows-helper/) | **Stream-Deck-Helper für Windows** (`streamdeck-helper.exe`, Version 2.0) – regelt die PC-Lautstärke, hält das bevorzugte Ausgabegerät, startet ScoreIn mit Spiel | Go, nur Standardbibliothek |
-| [`android-app/`](android-app/) | **Tablet-App „ScoreIn Helper“** (Version 6.3) – Tabs: Bild & Ton (mit Presets der LED-Wand), Spiel einstellen, ScoreIn Fernbedienung, Spielsteuerung, NuLiga Import, Einstellungen; Widget; Update von GitHub | Java, Android 8+ |
+| [`firmware/`](firmware/) | **ESP32-S3-Firmware** „Stream Deck Network Dock“ (Version 3.0.0, Quellen; fertige `.bin` derzeit 2.12.0) | ESP-IDF 6.1, C |
+| [`windows-helper/`](windows-helper/) | **Stream-Deck-Helper für Windows** (`streamdeck-helper.exe`, Version 3.0.0) – zentrale Stelle für App und ESP: PC-Lautstärke, Ausgabegerät, ScoreIn-Spielstart über die Studio-API, LED-Wand (Novastar), Hallen-TV, gemeinsame Einstellungen | Go, nur Standardbibliothek |
+| [`android-app/`](android-app/) | **Tablet-App „ScoreIn Helper“** (Version 7.0) – Tabs: Bild & Ton (mit Presets der LED-Wand), Spiel einstellen, ScoreIn Fernbedienung, Spielsteuerung, NuLiga Import, Einstellungen; Widget; Update von GitHub | Java, Android 8+ |
+| [`docs/Release-3.0.md`](docs/Release-3.0.md) | **Release 3.0** – was neu ist, was zusammenpasst | |
 | [`docs/Handbuch.md`](docs/Handbuch.md) | **Handbuch** mit Screenshots: Einrichtung, Bedienung, Webinterface, Fehlersuche | |
 
 Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
@@ -27,8 +28,8 @@ Fertige Dateien zum direkten Herunterladen liegen in [`downloads/`](downloads/):
 | Datei | Inhalt |
 |---|---|
 | [`streamdeck-dock-firmware-2.12.0.bin`](downloads/streamdeck-dock-firmware-2.12.0.bin) | Firmware 2.12.0 für das Update über WLAN (Webinterface → Firmware-Update) |
-| [`streamdeck-helper-2.9.0.zip`](downloads/streamdeck-helper-2.9.0.zip) | Windows-Programm `streamdeck-helper.exe` 2.9.0 – entpacken und starten |
-| [`ScoreIn-Helper-6.3.apk`](downloads/ScoreIn-Helper-6.3.apk) | Android-App „ScoreIn Helper“ 6.3 (Android 8+) |
+| [`streamdeck-helper-3.0.0.zip`](downloads/streamdeck-helper-3.0.0.zip) | Windows-Programm `streamdeck-helper.exe` 3.0.0 – entpacken und starten |
+| [`ScoreIn-Helper-7.0.apk`](downloads/ScoreIn-Helper-7.0.apk) | Android-App „ScoreIn Helper“ 7.0 (Android 8+) |
 | [`ScoreIn-nuLiga-1.9.zip`](downloads/ScoreIn-nuLiga-1.9.zip) | nuLiga-Import 1.9 für den ScoreIn-PC – legt Spiele aus nuLiga direkt in ScoreIn an; Webseite auf Port 8777 (Handbuch Kapitel 15). Eigenes Programm, nicht Teil der MIT-Quellen |
 | [`android-app.json`](downloads/android-app.json) | Versionsangabe, nach der die App selbst nach Updates sucht |
 | [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt) | Prüfsummen |

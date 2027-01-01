@@ -14,6 +14,9 @@ direkt per IP – **am PC muss nichts installiert werden**.
 - mDNS-Dienst `_elg._tcp` (dt=215) → ScoreIn findet das Dock automatisch
 
 
+## Neu in 3.0.0 (Release 3.0)
+- Versionssprung zum Release 3.0; Inhalt wie 2.15.0 (siehe unten und [docs/Release-3.0.md](../docs/Release-3.0.md)).
+
 ## Neu in 2.15.0
 - LED-Wand (Tasten 17–24) über den PC-Helper (ab 2.7): Der ESP spricht den VX400 nicht mehr selbst an; die Adresse steht im Helper.
 - Eigene Spielzeit (Taste „2 × N“) wird im Helper gespeichert und mit der Tablet-App geteilt.

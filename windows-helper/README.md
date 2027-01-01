@@ -4,6 +4,9 @@ Windows-Programm statt des PowerShell-Skripts `streamdeck-helper.ps1`: regelt di
 Windows-Lautstärke auf Befehl des ESP32-Stream-Deck-Docks (Tasten 9–13) und der
 Tablet-App „Stream-Deck Lautstärke“. Gleiche Befehle, gleicher Port (Standard 8765).
 
+## Version 3.0.0 (Release 3.0)
+Zentrale Stelle für Tablet-App und ESP – siehe [docs/Release-3.0.md](../docs/Release-3.0.md).
+
 ## Bedienung
 - Doppelklick auf `streamdeck-helper.exe` – keine Installation, kein PowerShell, kein .NET.
 - Symbol neben der Uhr: blau = bereit, rot = stumm, grau = Problem (Port belegt, kein Schlüssel,

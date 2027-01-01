@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "6.3",
-  "apk": "ScoreIn-Helper-6.3.apk",
+  "versionCode": 31,
+  "versionName": "7.0",
+  "apk": "ScoreIn-Helper-7.0.apk",
   "size": 138540,
-  "sha256": "4ed21d79a0336985975172f7c9f6f79a5ba6268cb0198a8490ea55ba0835ff42",
-  "notes": "Neues Widget: Bild der Hallenanzeige – ein Tippen öffnet die App."
+  "sha256": "2de6a2c3bace2fa436ccd79696535ffb8cf77f34aec10b10ec92d7ee61e23222",
+  "notes": "Release 3.0: alles über den PC-Helper 3.0 (LED-Wand, gemeinsame Einstellungen, Spielstart mit Haken je Schritt, Sicherheitsabfrage bei laufender Uhr). Bitte zuerst den Helper am PC aktualisieren."
 }
