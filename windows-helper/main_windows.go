@@ -113,6 +113,7 @@ func main() {
 	go func() { // Hallen-TV-Zustand aktuell halten (für das Menü am Symbol)
 		for {
 			hallRefresh(true)
+			novaRefresh()
 			time.Sleep(30 * time.Second)
 		}
 	}()
@@ -400,12 +401,8 @@ func showMenu() {
 	addItem(m, MF_GRAYED, 1, head)
 	addItem(m, MF_GRAYED, 2, stateText())
 	addItem(m, MF_SEPARATOR, 0, "")
-	addItem(m, MF_STRING, cmdMute, "Stumm an/aus")
-	addItem(m, MF_STRING, cmdDown, fmt.Sprintf("Leiser (−%d %%)", c.Step))
-	addItem(m, MF_STRING, cmdUp, fmt.Sprintf("Lauter (+%d %%)", c.Step))
-	addItem(m, MF_STRING, cmdMax, "100 %")
 	addOutputMenu(m)
-	addScoreInMenu(m)
+	addNovaMenu(m)
 	addHallMenu(m)
 	addItem(m, MF_SEPARATOR, 0, "")
 	addItem(m, MF_STRING, cmdSettings, "Einstellungen …")
@@ -583,7 +580,7 @@ func onCommand(cmd int) {
 	case cmdOutNone:
 		setPreferredOutput(nil)
 	default:
-		if scoreInMenuCommand(cmd) || hallMenuCommand(cmd) {
+		if scoreInMenuCommand(cmd) || hallMenuCommand(cmd) || novaMenuCommand(cmd) {
 			return
 		}
 		if i := cmd - cmdOutFirst; cmd >= cmdOutFirst && i < len(menuDevices) {

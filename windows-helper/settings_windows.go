@@ -132,7 +132,6 @@ func showSettings(hint string) {
 	edPort = edit(strconv.Itoa(c.Port), ex, yy, 70, ES_NUMBER)
 	label("Schrittweite (%)", ex+90, yy+4, 110, 20)
 	edStep = edit(strconv.Itoa(c.Step), ex+204, yy, 50, ES_NUMBER)
-	label("für leiser / lauter", ex+262, yy+4, 90, 20)
 	yy += 32
 	label("Erlaubte Geräte", lx, yy+4, 140, 20)
 	edAllowed = edit(strings.Join(c.Allowed, ", "), ex, yy, 344, 0)
@@ -149,7 +148,7 @@ func showSettings(hint string) {
 	cbOut = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|0x00200000, 0, ex, yy, 344, 240, idOutput) // CBS_DROPDOWNLIST, WS_VSCROLL
 	fillOutputs(c)
 	yy += 28
-	label("Wechselt jemand in Windows das Gerät, schaltet der Helper zurück.", ex, yy, 344, 20)
+	label("Wechselt jemand das Gerät, stellt der Helper zurück.", ex, yy, 344, 20)
 	yy += 24
 	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
 	yy += 10
