@@ -66,7 +66,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private static final int[] GAME_MIN = { 15, 20, 25, 30 };
     private static final int GAME_POLL_MS = 1000, GAME_TIMEOUT_MS = 150000, GAME_SHOW_MS = 20000;
     private final Button[] bGame = new Button[GAME_MIN.length + 1];   // dazu: eigene Spielzeit
-    private Button bTimeSet;
+    private MinuteWheel bTimeSet;           // Drehrad für die eigene Spielzeit (Taste „2 × N“)
     private TextView tvGameTitle, tvGame;
     private LinearLayout planBox;
     private TextView tvStep, tvPc;
@@ -472,13 +472,30 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
             for (int i : r) {
                 final int idx = i;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.setMargins(gap, gap, gap, gap);
+                if (i > GAME_MIN.length) {                      // Drehrad statt „Minuten wählen …“
+                    bTimeSet = new MinuteWheel(this);
+                    bTimeSet.setValue(prefs.customMin());
+                    bTimeSet.setListener(new MinuteWheel.Listener() {
+                        @Override public void changed(int v) { prefs.setCustomMin(v); renderGames(); }
+                        @Override public void released(int v) {
+                            prefs.setCustomMin(v);
+                            renderGames();
+                            HelperSync.push(MainActivity.this, c -> { if (!c.ok) Toast.makeText(MainActivity.this,
+                                    "Spielzeit nicht im PC-Helper gespeichert: " + c.error, Toast.LENGTH_LONG).show(); },
+                                    "gameMin", Integer.toString(v));   // gilt dann auch für das Stream Deck
+                        }
+                        @Override public void tapped() { askCustomMinutes(); }
+                    });
+                    line.addView(bTimeSet, lp);
+                    continue;
+                }
                 Button b = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
                 b.setPadding(gap, gap, gap, gap);
                 b.setMaxLines(2);
-                if (i <= GAME_MIN.length) { bGame[i] = b; b.setOnClickListener(v -> startGame(idx)); }
-                else { bTimeSet = b; b.setText("Minuten\nwählen …"); b.setOnClickListener(v -> askCustomMinutes()); }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                lp.setMargins(gap, gap, gap, gap);
+                bGame[i] = b;
+                b.setOnClickListener(v -> startGame(idx));
                 line.addView(b, lp);
             }
         }
@@ -741,7 +758,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             b.setAlpha(enabled || (gameRunning && i == gameMin) || (showResult && i == gameShown) ? 1f : 0.4f);
         }
         if (bTimeSet != null) {
-            Ui.recolor(bTimeSet, Ui.TEAL);
+            bTimeSet.setValue(prefs.customMin());
             bTimeSet.setEnabled(!gameRunning);
             bTimeSet.setAlpha(gameRunning ? 0.4f : 1f);
         }

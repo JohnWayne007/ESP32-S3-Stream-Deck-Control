@@ -163,9 +163,10 @@
       <button type="button" class="si" data-min="30">2 × 30 Min.</button>
     </div>
     <p class="hint" id="siState"></p>
-    <p class="hint">Braucht <span class="mono">streamdeck-helper.exe</span> ab Version 2.0 am ScoreIn-PC: Läuft ScoreIn,
-      wird es beendet und neu gestartet, dann die Spielzeit des Spiels „Heim gegen Gast“ gesetzt und das Spiel geöffnet
-      (welches Spiel, stellt man im Helper ein). Danach am Stream Deck Taste 8 drücken.</p>
+    <p class="hint">Der PC-Helper (ab 3.0) startet das im Helper eingestellte Spiel über die Studio-API von ScoreIn:
+      laufende Spieluhr anhalten, Spielzeit setzen, Spiel öffnen, zurücksetzen, Black-Out aus, LED-Wand hell, Preset und
+      Hotkey – je nach Haken in den Helper-Einstellungen. Eine eigene Spielzeit gibt es am Stream Deck mit den Tasten
+      30 „2 × N“ und 31 „Eigene Spielzeit festlegen“ (Ziffernblock, 1–99 Minuten); sie gilt auch in der Tablet-App.</p>
   </section>
 
   <section class="card">
@@ -187,9 +188,8 @@
     <p class="hint">Die Tasten 17–23 in der Statusanzeige zeigen die Presets, die auf dem VX400 gespeichert sind, mit ihren
       Namen vom Gerät (bis zu 7). Taste 24 „Schwarz“ blendet die LED-Wand ab (FTB) und mit einem zweiten Druck wieder auf;
       solange sie schwarz ist, ist die Taste rot. Drücken lädt das Preset auf die LED-Wand; das laufende ist orange. Neue, umbenannte oder
-      gelöschte Presets erscheinen nach spätestens 5 Sekunden. Der ESP spricht den VX400 über die Schnittstelle seiner
-      Weboberfläche an. Ab Firmware 2.15 fragt der ESP die LED-Wand über den PC-Helper (ab 2.7) ab und steuert sie über
-      ihn – der ESP verbindet sich nur noch mit dem Helper.</p>
+      gelöschte Presets erscheinen nach spätestens 5 Sekunden. Der ESP fragt die LED-Wand über den PC-Helper ab und
+      steuert sie über ihn – er verbindet sich nur noch mit dem Helper (Firmware ab 3.0, Helper ab 3.0).</p>
   </section>
 
   <section class="card">

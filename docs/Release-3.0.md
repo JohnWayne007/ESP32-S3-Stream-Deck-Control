@@ -18,7 +18,7 @@
 
 ## Tablet-App 7.0
 
-- Seiten „Bild & Ton“ (Lautstärke, LED-Wand, Hallen-TV) und „Spiel einstellen“ (sechs Tasten, aktuelle Spielzeit grün umrandet, Status mit Haken je Schritt, **Sicherheitsabfrage bei laufender Spieluhr**), alles ohne Scrollen.
+- Seiten „Bild & Ton“ (Lautstärke, LED-Wand, Hallen-TV) und „Spiel einstellen“ (sechs Tasten, aktuelle Spielzeit grün umrandet, Status mit Haken je Schritt, **Sicherheitsabfrage bei laufender Spieluhr**, **Drehrad** für die eigene Spielzeit 2 × N), alles ohne Scrollen.
 - Alles über den Helper; Einstellungen zeigen die Werte aus dem Helper. Abschnitt „Helper-Skript“ entfernt.
 - **Widget:** Bild der Hallenanzeige, ein Tippen öffnet die App.
 
