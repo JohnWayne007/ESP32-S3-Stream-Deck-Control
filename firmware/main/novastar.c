@@ -209,14 +209,14 @@ static void do_request(const char *cmd, int tmo_s, int kind)   // kind: 0 Stand,
         s_st.result = ok && cmd_ok ? 1 : -1;
         s_st.result_idx = s_st.loading;
         s_st.loading = -1;
-        if (s_st.result < 0) snprintf(s_st.state, sizeof(s_st.state), "Preset nicht geladen: %s", err);
+        if (s_st.result < 0) snprintf(s_st.state, sizeof(s_st.state), "Preset nicht geladen: %.90s", err);   // gekürzt: passt sicher in state
         s_result_t = esp_timer_get_time();
         unlock();
     } else if (kind == 2) {
         lock();
         s_st.black_busy = false;
         s_st.black_result = ok && cmd_ok ? 1 : -1;
-        if (s_st.black_result < 0) snprintf(s_st.black_err, sizeof(s_st.black_err), "%s", err);
+        if (s_st.black_result < 0) snprintf(s_st.black_err, sizeof(s_st.black_err), "%.90s", err);
         s_black_t = esp_timer_get_time();
         unlock();
     }
