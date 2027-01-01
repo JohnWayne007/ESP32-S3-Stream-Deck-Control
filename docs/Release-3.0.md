@@ -1,6 +1,6 @@
 # Release 3.0 – der PC-Helper ist die zentrale Stelle
 
-**Stand 01.01.2027** · Windows-Helper **3.0.0** · Tablet-App „ScoreIn Helper“ **7.0** · ESP-Firmware **3.0.0** (Quellen; `.bin` folgt nach dem Bau) · nuLiga-Import 1.9 (unverändert)
+**Stand 01.01.2027** · Windows-Helper **3.0.0** · Tablet-App „ScoreIn Helper“ **7.0** · ESP-Firmware **3.0.0** (fertige `.bin`, gebaut mit ESP-IDF 6.1.1) · nuLiga-Import 1.9 (unverändert)
 
 ## Was sich grundsätzlich ändert
 
