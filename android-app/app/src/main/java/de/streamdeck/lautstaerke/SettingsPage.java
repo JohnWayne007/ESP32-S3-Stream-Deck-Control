@@ -354,15 +354,15 @@ final class SettingsPage {
         e.setTextColor(Ui.MUTED);
     }
 
-    private static String masked(String url, String token) {
+    private static String masked(String url, String token) {   // Tokens sind in ScoreIn ohnehin sichtbar: Klartext
         if (token == null || token.isEmpty()) return url + "  (Token fehlt – im PC-Helper eintragen)";
-        return url.replace(token, "●●●●●●  (im PC-Helper hinterlegt)");
+        return url;
     }
 
     private void showUrls() {
         Prefs p = new Prefs(a);
         String host = p.siHost();
-        // Schlüssel nur verdeckt anzeigen (sie stehen im PC-Helper)
+        // Adressen mit Schlüssel, wie sie im PC-Helper stehen
         if (eRemote.getText().toString().trim().isEmpty())
             eRemote.setText(masked(ScoreInLinks.studioShown(host, p.siPort(), p.siStudioToken()), p.siStudioToken()));
         if (eDeckUrl.getText().toString().trim().isEmpty())

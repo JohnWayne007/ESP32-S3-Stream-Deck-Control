@@ -123,13 +123,6 @@ func showSettings(hint string) {
 	c := srv.Config()
 	const lx, ex = 16, 160
 	yy := 14
-	label("ESP-Adresse", lx, yy+4, 140, 20)
-	edEsp = edit(c.EspAddr, ex, yy, 186, 0)
-	sendMsg(edEsp, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("IP von Taste 3"))))
-	btnEsp = button("Vom ESP importieren", 354, yy-2, 150, idFromEsp, 0)
-	yy += 32
-	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
-	yy += 10
 	label("Schlüssel", lx, yy+4, 140, 20)
 	edKey = edit(c.Key, ex, yy, 262, 0)
 	sendMsg(edKey, EM_SETLIMITTEXT, 63, 0)
@@ -177,15 +170,15 @@ func showSettings(hint string) {
 	yy += 24
 	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
 	yy += 8
-	label("ScoreIn-Webseiten für die Tablet-App (Link aus ScoreIn einfügen oder nur den Token; „-“ löscht)", lx, yy, 488, 20)
+	label("ScoreIn-Webseiten für die Tablet-App (Link aus ScoreIn oder Token)", lx, yy, 488, 20)
 	yy += 22
 	label("Fernbedienung", lx, yy+4, 140, 20)
-	edStudio = edit("", ex, yy, 344, ES_PASSWORD)
-	sendMsg(edStudio, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(tokenCue(c.SIStudioToken, "http://PC:5174/?studioToken=…")))))
+	edStudio = edit(c.SIStudioToken, ex, yy, 344, 0)
+	sendMsg(edStudio, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("http://PC:5174/?studioToken=…  oder Token"))))
 	yy += 30
 	label("Spielsteuerung", lx, yy+4, 140, 20)
-	edDeck = edit("", ex, yy, 344, ES_PASSWORD)
-	sendMsg(edDeck, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(tokenCue(c.SIDeckToken, "http://PC:5174/#/deck?token=…")))))
+	edDeck = edit(c.SIDeckToken, ex, yy, 344, 0)
+	sendMsg(edDeck, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("http://PC:5174/#/deck?token=…  oder Token"))))
 	yy += 30
 	label("NuLiga-Adresse", lx, yy+4, 140, 20)
 	edNuliga = edit(c.NuligaURL, ex, yy, 344, 0)
@@ -200,17 +193,12 @@ func showSettings(hint string) {
 	ctl("STATIC", "", SS_ETCHEDVERT, 0, 521, 12, 2, ch-76, 0)
 	ctl("STATIC", "", SS_ETCHEDHORZ, 0, 16, ch-58, cw-32, 2, 0)
 	buildScoreInColumn(c)
-	button("Aus Datei importieren …", 16, ch-44, 180, idFromFile, 0)
 	button("Speichern", cw-210, ch-44, 94, idSave, BS_DEFPUSHBUTTON)
 	button("Abbrechen", cw-110, ch-44, 94, idCancel, 0)
 
 	pShowWindow.Call(settingsHwnd, SW_SHOW)
 	pSetForegroundWindow.Call(settingsHwnd)
-	if c.Key == "" {
-		pSetFocus.Call(edEsp)
-	} else {
-		pSetFocus.Call(edKey)
-	}
+	pSetFocus.Call(edKey)
 }
 
 const (
@@ -269,7 +257,6 @@ func readForm() (Config, error) {
 	c.Port, c.Step = port, step
 	c.Allowed = SplitIPs(windowText(edAllowed))
 	c.AllowAll = sendMsg(chkAll, BM_GETCHECK, 0, 0) == 1
-	c.EspAddr = strings.TrimSpace(windowText(edEsp))
 	if i := int(sendMsg(cbOut, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(outChoices) {
 		c.OutID, c.OutName = outChoices[i].ID, outChoices[i].Name
 	}
@@ -757,11 +744,4 @@ func fillPresetCombo() {
 		}
 	}
 	sendMsg(cbPreset, CB_SETCURSEL, uintptr(sel), 0)
-}
-
-func tokenCue(saved, example string) string {
-	if saved != "" {
-		return "gespeichert – leer lassen zum Behalten"
-	}
-	return example
 }

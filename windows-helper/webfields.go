@@ -14,13 +14,10 @@ var (
 )
 
 // parseWebToken: aus einem eingefügten ScoreIn-Link oder einem reinen Token den Token (und ggf. Port) lesen.
-// "" = Feld leer (behalten), "-" = löschen.
+// Das Feld zeigt den gespeicherten Token; leer (oder "-") = löschen.
 func parseWebToken(in string, deck bool) (tok string, port int, del bool, err error) {
 	in = strings.TrimSpace(in)
-	if in == "" {
-		return "", 0, false, nil
-	}
-	if in == "-" {
+	if in == "" || in == "-" {
 		return "", 0, true, nil
 	}
 	if strings.Contains(in, "://") {
@@ -53,7 +50,7 @@ func applyWebFields(c Config, studio, deck, nuliga string) (Config, error) {
 	}
 	if del {
 		c.SIStudioToken = ""
-	} else if t != "" {
+	} else {
 		c.SIStudioToken = t
 	}
 	if p > 0 {
@@ -65,7 +62,7 @@ func applyWebFields(c Config, studio, deck, nuliga string) (Config, error) {
 	}
 	if del {
 		c.SIDeckToken = ""
-	} else if t != "" {
+	} else {
 		c.SIDeckToken = t
 	}
 	if p > 0 {

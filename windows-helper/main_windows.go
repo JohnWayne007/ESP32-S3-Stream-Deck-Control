@@ -117,8 +117,8 @@ func main() {
 		}
 	}()
 	if cfg.Key == "" {
-		// noch nicht eingerichtet: Einstellungen beim ESP holen (Helper-Skript im Webinterface)
-		importFromESP(true)
+		// noch nicht eingerichtet: Einstellungen öffnen (Schlüssel wie im ESP und in der Tablet-App)
+		showSettings("Bitte den Schlüssel eintragen (derselbe wie im ESP und in der Tablet-App) und speichern.")
 	}
 	pSetTimer.Call(trayHwnd, idTimerState, 2000, 0)
 	refreshState()
@@ -409,8 +409,6 @@ func showMenu() {
 	addHallMenu(m)
 	addItem(m, MF_SEPARATOR, 0, "")
 	addItem(m, MF_STRING, cmdSettings, "Einstellungen …")
-	addItem(m, MF_STRING, cmdImportEsp, "Einstellungen vom ESP importieren")
-	addItem(m, MF_STRING, cmdImportFile, "Einstellungen aus Skript-Datei importieren …")
 	var chk uint32
 	if AutostartPath() != "" {
 		chk = MF_CHECKED

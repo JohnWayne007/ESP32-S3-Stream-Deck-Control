@@ -79,7 +79,7 @@ func TestWebFields(t *testing.T) {
 	if err != nil || c.SIStudioToken != "AbCdEfGh123" || c.SIDeckToken != "tok_deck_1234" || c.SIPort != 5180 {
 		t.Fatalf("%v %+v", err, c)
 	}
-	c, err = applyWebFields(c, "", "-", "http://pc:8777/")
+	c, err = applyWebFields(c, "AbCdEfGh123", "", "http://pc:8777/")
 	if err != nil || c.SIStudioToken != "AbCdEfGh123" || c.SIDeckToken != "" || c.NuligaURL != "http://pc:8777/" {
 		t.Fatalf("%v %+v", err, c)
 	}

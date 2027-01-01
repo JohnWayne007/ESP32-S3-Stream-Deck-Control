@@ -63,6 +63,10 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 6.2
+
+- ScoreIn-Webseiten mit Token im Klartext (die Tokens sind in ScoreIn ohnehin sichtbar).
+
 ## Neu in 6.1
 
 - ScoreIn-Webseiten (Fernbedienung, Spielsteuerung, NuLiga) und Adresse der LED-Wand werden nur noch im PC-Helper eingetragen; die App zeigt sie an (Schlüssel verdeckt). Ein aus ScoreIn geteilter Link wird in den Helper übernommen.

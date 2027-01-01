@@ -18,6 +18,7 @@ direkt per IP – **am PC muss nichts installiert werden**.
 - LED-Wand (Tasten 17–24) über den PC-Helper (ab 2.7): Der ESP spricht den VX400 nicht mehr selbst an; die Adresse steht im Helper.
 - Eigene Spielzeit (Taste „2 × N“) wird im Helper gespeichert und mit der Tablet-App geteilt.
 - Verbindung nur noch zum Helper (und ScoreIn verbindet sich wie bisher mit dem Dock).
+- Weboberfläche: Download und Anleitung des alten PowerShell-Helper-Skripts entfernt (ersetzt durch `streamdeck-helper.exe`).
 
 ## 1. Hardware
 

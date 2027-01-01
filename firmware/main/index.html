@@ -141,22 +141,20 @@
       <button type="button" class="vol" data-cmd="max">100 %</button>
     </div>
     <form id="hlForm" autocomplete="off">
-      <label for="hlKey">Schlüssel (gleich wie <span class="mono">$Key</span> im Helper-Skript)</label>
+      <label for="hlKey">Schlüssel (derselbe wie im PC-Helper)</label>
       <input id="hlKey" placeholder="z.B. Halle-2026" spellcheck="false">
       <label for="hlPort">Port</label>
       <input id="hlPort" placeholder="8765" inputmode="numeric">
       <div class="row">
         <button class="primary" type="submit">Speichern</button>
-        <a href="/helper.ps1"><button type="button">Helper-Skript herunterladen</button></a>
       </div>
       <div class="msg" id="hlMsg"></div>
     </form>
     <p class="hint">Die Tasten 9–13 in der Statusanzeige steuern die Lautstärke des PCs, auf dem ScoreIn läuft:
-      9 Mute, 10 leiser, 11 Anzeige in %, 12 lauter, 13 auf 100 %. Dafür läuft auf dem PC das Helper-Skript
-      – einfach hier herunterladen: Schlüssel, Port und die IP dieses ESP sind darin schon eingetragen, die
-      Anleitung zum Einrichten steht oben im Skript. Ist noch kein Schlüssel gespeichert, wird beim Herunterladen
-      einer erzeugt. Die PC-Adresse übernimmt der ESP aus der ScoreIn-Verbindung.
-      Nach Änderung von Schlüssel oder Port das Skript neu herunterladen.</p>
+      9 Mute, 10 leiser, 11 Anzeige in %, 12 lauter, 13 auf 100 %. Dafür läuft auf dem PC der
+      <b>PC-Helper</b> (<span class="mono">streamdeck-helper.exe</span>); Schlüssel und Port müssen dort gleich sein, und die
+      IP dieses ESP muss im Helper erlaubt sein. Alle weiteren Einstellungen (LED-Wand, Hallen-TV, ScoreIn) stehen im
+      Helper. Die PC-Adresse übernimmt der ESP aus der ScoreIn-Verbindung.</p>
     <h3 class="sub">ScoreIn mit Spiel starten (Tasten 25–28)</h3>
     <div class="btns">
       <button type="button" class="si" data-min="15">2 × 15 Min.</button>
