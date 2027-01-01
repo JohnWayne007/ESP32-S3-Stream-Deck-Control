@@ -20,9 +20,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Startbildschirm-Widget: Lautstärke-Anzeige, Mute / – / + / 100 % und
- * „ScoreIn mit Spiel starten“ (2 × 15/20/25/30 Min.). Ist das Widget niedrig,
- * wird nur die Lautstärke gezeigt.
+ * Startbildschirm-Widget: ab 6.3 nur noch das Bild der Hallenanzeige mit „Hier geht's zur Hallenanzeige!“ –
+ * ein Tippen öffnet die App. (Lautstärke und Spielstart gibt es nur noch in der App.)
  */
 public class VolumeWidget extends AppWidgetProvider {
 
@@ -179,7 +178,17 @@ public class VolumeWidget extends AppWidgetProvider {
         return o.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
     }
 
+    /** Ab 6.3: nur das Bild der Hallenanzeige; ein Tippen öffnet die App (kein Spielstart mehr aus dem Widget). */
     static RemoteViews build(Context c, AppWidgetManager m, int id, WidgetState w) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_hall);
+        Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        v.setOnClickPendingIntent(R.id.w_hall, PendingIntent.getActivity(c, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        return v;
+    }
+
+    /** bis 6.2: Lautstärke und Spielstart (nicht mehr benutzt) */
+    static RemoteViews buildVolume(Context c, AppWidgetManager m, int id, WidgetState w) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_volume);
         Prefs p = new Prefs(c);
         long now = System.currentTimeMillis();

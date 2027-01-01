@@ -203,6 +203,7 @@ final class SettingsPage {
         cFull = check(col, "Vollbild – Android-Leisten ausblenden (vom Bildschirmrand wischen zeigt sie kurz)", prefs.fullscreen());
         cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
                 prefs.widgetConfirm());
+        cWidgetConfirm.setVisibility(View.GONE);   // ab 6.3 startet das Widget kein Spiel mehr
 
 
         // --- App-Update ---

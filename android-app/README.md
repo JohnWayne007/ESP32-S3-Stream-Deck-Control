@@ -63,6 +63,10 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 6.3
+
+- Widget: nur noch das Bild der Hallenanzeige mit „Hier geht's zur Hallenanzeige!“ – ein Tippen öffnet die App. Lautstärke und Spielstart gibt es nur noch in der App (damit nichts versehentlich auf dem Startbildschirm ausgelöst wird).
+
 ## Neu in 6.2
 
 - ScoreIn-Webseiten mit Token im Klartext (die Tokens sind in ScoreIn ohnehin sichtbar).

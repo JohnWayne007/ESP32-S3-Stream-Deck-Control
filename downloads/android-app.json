@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "6.2",
-  "apk": "ScoreIn-Helper-6.2.apk",
-  "size": 114545,
-  "sha256": "bbb930ba31f9673ac2ea6c5a9941ce2da1438ce6635af31c387b2a3347186d91",
-  "notes": "ScoreIn-Webseiten werden mit Token im Klartext angezeigt (Werte aus dem PC-Helper)."
+  "versionCode": 30,
+  "versionName": "6.3",
+  "apk": "ScoreIn-Helper-6.3.apk",
+  "size": 138540,
+  "sha256": "4ed21d79a0336985975172f7c9f6f79a5ba6268cb0198a8490ea55ba0835ff42",
+  "notes": "Neues Widget: Bild der Hallenanzeige – ein Tippen öffnet die App."
 }
