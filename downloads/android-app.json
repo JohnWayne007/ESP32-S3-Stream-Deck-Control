@@ -1,8 +1,8 @@
 {
-  "versionCode": 18,
-  "versionName": "5.4",
-  "apk": "ScoreIn-Helper-5.4.apk",
-  "size": 106216,
-  "sha256": "defa0ef47dea804bf3d3528e266b610b1797cd62a21c3f8dfbc5a2a67506f5af",
-  "notes": "Spiel einstellen 2×3 Tasten, Einstellungen neu gegliedert"
+  "versionCode": 19,
+  "versionName": "5.5",
+  "apk": "ScoreIn-Helper-5.5.apk",
+  "size": 107622,
+  "sha256": "c32d221027f8a61751b745e217e8455ce28a3b45f9a957fbc72975a0a174d07e",
+  "notes": "Spiel einstellen: sechs gleich große Tasten (rechts eigene Spielzeit mit orangem Rahmen) und darunter der Ablauf beim Spielstart."
 }

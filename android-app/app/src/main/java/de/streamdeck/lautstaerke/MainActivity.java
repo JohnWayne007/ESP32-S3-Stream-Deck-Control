@@ -64,13 +64,14 @@ public class MainActivity extends Activity implements SettingsPage.Host {
 
     // ScoreIn mit Spiel starten
     private static final int[] GAME_MIN = { 15, 20, 25, 30 };
-    // Abstufungen zum Grün der Spielzeit-Tasten: eigene Spielzeit heller, „Minuten wählen“ dunkler
-    private static final int TEAL_LIGHT = android.graphics.Color.parseColor("#1A9A94");
-    private static final int TEAL_DARK = android.graphics.Color.parseColor("#0A4A4A");
     private static final int GAME_POLL_MS = 1000, GAME_TIMEOUT_MS = 150000, GAME_SHOW_MS = 20000;
     private final Button[] bGame = new Button[GAME_MIN.length + 1];   // dazu: eigene Spielzeit
     private Button bTimeSet;
     private TextView tvGameTitle, tvGame;
+    private LinearLayout planBox;
+    private java.util.List<String[]> plan = new java.util.ArrayList<>();
+    private String planStage = "";
+    private boolean planDone;               // letzter Start abgeschlossen (alle Schritte ✓ bzw. Fehler)
     private int gameMin, gameShown = -1;      // laufender bzw. zuletzt angezeigter Auftrag (Index)
     private long gameT0;
     private boolean gameRunning, connected;
@@ -440,40 +441,50 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         tvGameTitle.setGravity(Gravity.CENTER);
         tvGameTitle.setMaxLines(2);
         root.addView(tvGameTitle);
-        TextView hint = Ui.text(this, "ScoreIn wird dabei am PC neu gestartet und das Spiel mit der gewählten Spielzeit geöffnet.",
-                tablet ? 17 : 14, Ui.MUTED, false);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, gap, 0, gap * 2);
-        root.addView(hint);
+        root.addView(new View(this), new LinearLayout.LayoutParams(1, gap));
 
-        int perLine = 3;                                      // zwei Reihen mit je drei Tasten
-        LinearLayout line = null;
-        for (int i = 0; i <= GAME_MIN.length + 1; i++) {
-            if (i % perLine == 0) {
-                line = new LinearLayout(this);
-                line.setOrientation(LinearLayout.HORIZONTAL);
-                root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH)));
+        // zwei Reihen mit je drei gleich großen Tasten: links die festen Spielzeiten, rechts die eigene
+        int[][] rows = { { 0, 1, GAME_MIN.length }, { 2, 3, GAME_MIN.length + 1 } };
+        for (int[] r : rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH)));
+            for (int i : r) {
+                final int idx = i;
+                Button b = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
+                b.setPadding(gap, gap, gap, gap);
+                b.setMaxLines(2);
+                if (i <= GAME_MIN.length) { bGame[i] = b; b.setOnClickListener(v -> startGame(idx)); }
+                else { bTimeSet = b; b.setText("Minuten\nwählen …"); b.setOnClickListener(v -> askCustomMinutes()); }
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                lp.setMargins(gap, gap, gap, gap);
+                line.addView(b, lp);
             }
-            final int idx = i;
-            Button b = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
-            b.setPadding(gap, gap, gap, gap);
-            b.setMaxLines(2);
-            if (i <= GAME_MIN.length) { bGame[i] = b; b.setOnClickListener(v -> startGame(idx)); }
-            else { bTimeSet = b; b.setText("◀ Minuten\nwählen …"); b.setOnClickListener(v -> askCustomMinutes()); }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-            lp.setMargins(gap, gap, gap, gap);
-            // eigene Spielzeit und „Minuten wählen“ rücken zusammen: erkennbar als Paar
-            if (i == GAME_MIN.length) lp.rightMargin = Ui.dp(this, 1);
-            if (i == GAME_MIN.length + 1) lp.leftMargin = Ui.dp(this, 1);
-            line.addView(b, lp);
         }
-        tvGame = Ui.text(this, "", tablet ? 20 : 16, Ui.MUTED, false);
-        tvGame.setGravity(Gravity.CENTER);
+
+        // Statusanzeige: was der Helper am PC beim Spielstart macht
+        tvGame = Ui.text(this, "", tablet ? 18 : 15, Ui.MUTED, true);
         tvGame.setMaxLines(4);
         tvGame.setEllipsize(TextUtils.TruncateAt.END);
-        tvGame.setPadding(gap, gap * 2, gap, 0);
-        root.addView(tvGame);
-        return centered(root, 900);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.box(this, Ui.CARD, Ui.LINE));
+        card.setPadding(gap * 2, gap, gap * 2, gap * 2);
+        card.addView(Ui.text(this, "Ablauf beim Spielstart (am Hallen-PC)", tablet ? 18 : 15, Ui.TEXT, true));
+        planBox = new LinearLayout(this);
+        planBox.setOrientation(LinearLayout.VERTICAL);
+        planBox.setPadding(0, gap / 2, 0, gap / 2);
+        card.addView(planBox);
+        card.addView(tvGame);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        cp.setMargins(gap, gap * 2, gap, 0);
+        root.addView(card, cp);
+        renderPlan();
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(root);
+        return centered(sv, 900);
     }
 
     /** Nach dem Neuaufbau den letzten Stand wieder anzeigen. */
@@ -672,7 +683,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             Button b = bGame[i];
             int m = gameMinutes(i);
             String label = "2 × " + m + "\nMin.";
-            int bg = i == GAME_MIN.length ? TEAL_LIGHT : Ui.TEAL, fg = Ui.TEXT;
+            int bg = Ui.TEAL, fg = Ui.TEXT;
             boolean enabled = connected && !gameRunning;
             if (gameRunning && i == gameMin) {
                 bg = Ui.YELLOW; fg = Ui.DARK;
@@ -684,12 +695,13 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             }
             b.setText(label);
             b.setTextColor(fg);
-            Ui.recolor(b, bg);
+            if (i == GAME_MIN.length) b.setBackground(Ui.framed(this, bg, Ui.ACCENT, 3));   // eigene Spielzeit
+            else Ui.recolor(b, bg);
             b.setEnabled(enabled);
             b.setAlpha(enabled || (gameRunning && i == gameMin) || (showResult && i == gameShown) ? 1f : 0.4f);
         }
         if (bTimeSet != null) {
-            Ui.recolor(bTimeSet, TEAL_DARK);
+            bTimeSet.setBackground(Ui.framed(this, Ui.TEAL, Ui.ACCENT, 3));
             bTimeSet.setEnabled(!gameRunning);
             bTimeSet.setAlpha(gameRunning ? 0.4f : 1f);
         }
@@ -702,6 +714,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         final String host = prefs.host();
         if (host.isEmpty() || gameRunning || !connected) return;
         gameRunning = true;
+        planDone = false;
+        planStage = "";
         gameMin = idx;
         gameShown = idx;
         gameT0 = System.currentTimeMillis();
@@ -718,7 +732,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                     finishGame(false, r.isHelper ? HelperClient.explain(r) : r.error);
                     return;
                 }
-                setGameMsg("ScoreIn wird neu gestartet und das Spiel mit 2 × " + min + " Min. geöffnet …", Ui.ACCENT);
+                setGameMsg("Spiel mit 2 × " + min + " Min. wird am PC gestartet …", Ui.ACCENT);
                 ui.postDelayed(gamePoller, 2000);
             });
         });
@@ -741,6 +755,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                     gamePollBusy.set(false);
                     ui.post(() -> {
                         if (!gameRunning) return;
+                        takePlan(st);
                         if (st.ok && !st.busy) {
                             finishGame(st.lastOk, st.last.isEmpty() ? (st.lastOk ? "gestartet" : "fehlgeschlagen") : st.last);
                             return;
@@ -752,6 +767,48 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             ui.postDelayed(this, GAME_POLL_MS);
         }
     };
+
+    /** Ablauf anzeigen: ✓ erledigt, ▶ läuft gerade, ○ kommt noch (ohne laufenden Start: was passieren wird). */
+    private void renderPlan() {
+        if (planBox == null) return;
+        planBox.removeAllViews();
+        boolean tablet = shortSide() >= 600;
+        if (plan.isEmpty()) {
+            planBox.addView(Ui.text(this, connected ? "Den Ablauf zeigt streamdeck-helper.exe ab Version 2.5.2."
+                    : "PC-Helper nicht erreichbar.", tablet ? 16 : 14, Ui.MUTED, false));
+            return;
+        }
+        if (!gameRunning && !planDone)
+            planBox.addView(Ui.text(this, "Nach einem Druck auf eine Spielzeit macht der Helper am PC:",
+                    tablet ? 15 : 13, Ui.MUTED, false));
+        int cur = -1;
+        for (int k = 0; k < plan.size(); k++) if (plan.get(k)[0].equals(planStage)) cur = k;
+        for (int k = 0; k < plan.size(); k++) {
+            String mark;
+            int color;
+            boolean bold = false;
+            if (gameRunning) {
+                if (cur < 0)        { mark = "○"; color = Ui.MUTED; }
+                else if (k < cur)   { mark = "✓"; color = Ui.OK; }
+                else if (k == cur)  { mark = "▶"; color = Ui.ACCENT; bold = true; }
+                else                { mark = "○"; color = Ui.MUTED; }
+            } else if (planDone) {
+                mark = resultOk ? "✓" : "•"; color = resultOk ? Ui.OK : Ui.MUTED;
+            } else {
+                mark = (k + 1) + "."; color = Ui.TEXT;
+            }
+            TextView tv = Ui.text(this, mark + "  " + plan.get(k)[1], tablet ? 16 : 14, color, bold);
+            tv.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 2));
+            planBox.addView(tv);
+        }
+    }
+
+    private void takePlan(HelperClient.ScoreInStatus st) {
+        if (!st.ok) return;
+        if (!st.plan.isEmpty() || !st.busy) plan = st.plan;
+        planStage = st.stage;
+        renderPlan();
+    }
 
     /** Minuten je Halbzeit für Taste idx (0–3 fest, 4 = eigene Spielzeit). */
     private int gameMinutes(int idx) {
@@ -787,6 +844,9 @@ public class MainActivity extends Activity implements SettingsPage.Host {
 
     private void finishGame(boolean ok, String msg) {
         gameRunning = false;
+        planDone = true;
+        planStage = "";
+        ui.postDelayed(() -> { if (!gameRunning) { planDone = false; renderPlan(); } }, GAME_SHOW_MS);
         ui.removeCallbacks(gamePoller);
         resultOk = ok;
         resultUntil = System.currentTimeMillis() + GAME_SHOW_MS;
@@ -806,6 +866,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         net.execute(() -> {
             HelperClient.ScoreInStatus st = HelperClient.scoreInStatus(host, port, key);
             ui.post(() -> {
+                if (!gameRunning) takePlan(st);
                 if (st.ok) {
                     if (!st.game.isEmpty()) {
                         gameTitle = "ScoreIn mit Spiel „" + st.game + "“ starten";

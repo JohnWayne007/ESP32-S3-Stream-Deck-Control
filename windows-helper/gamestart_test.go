@@ -324,3 +324,24 @@ func TestAPIStartResetLocked(t *testing.T) {
 		t.Fatalf("ok=%v %s", ok, msg)
 	}
 }
+
+func TestStartPlan(t *testing.T) {
+	c := DefaultConfig()
+	c.Mode, c.GameID, c.GameHome, c.GameAway, c.HotkeyID, c.HotkeyName = "api", "g", "A", "B", "h", "Begrüßung"
+	var keys []string
+	for _, s := range StartPlan(c, 20) {
+		keys = append(keys, s.Key)
+	}
+	want := "scorein api half open reset blackout led hotkey"
+	if strings.Join(keys, " ") != want {
+		t.Fatalf("%v", keys)
+	}
+	c.SetHalf, c.GameReset, c.HotkeyOn, c.Mode = false, false, false, "cdp"
+	keys = nil
+	for _, s := range StartPlan(c, 0) {
+		keys = append(keys, s.Key)
+	}
+	if strings.Join(keys, " ") != "scorein open blackout led" {
+		t.Fatalf("cdp: %v", keys)
+	}
+}

@@ -347,12 +347,15 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 	if err := s.begin("starting"); err != nil {
 		return err
 	}
+	setStageHalf(half)
 	go func() {
+		defer setStage("")
 		if c.APIMode() {
 			msg, ok := RunAPIStart(winHost{c}, c, half, novaUnblack)
 			s.finish(ok, msg)
 			return
 		}
+		setStage("scorein")
 		if err := freshStart(c); err != nil {
 			s.finish(false, err.Error())
 			return
@@ -365,6 +368,7 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 		if !c.SetHalf {
 			setHalf = 0
 		}
+		setStage("open")
 		raw, err := CDPEvaluate(c.CDPPort, GameScriptID(c.GameID, c.GameHome, c.GameAway, setHalf), 20*time.Second)
 		if err != nil {
 			s.finish(false, "Spiel starten fehlgeschlagen: "+err.Error())
@@ -384,6 +388,7 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 			time.Sleep(2 * time.Second) // Spielsteuerung und Ausgaben fertig laden lassen
 			var extra []string
 			if c.GameReset {
+				setStage("reset")
 				if f := resetGame(winHost{c}); f != "" {
 					extra, okHalf = append(extra, f), false
 				} else {
@@ -421,6 +426,7 @@ func (s *scoreIn) Status() string {
 		"processes": len(pids), "windows": windows,
 		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
 		"game": c.GameText(), "mode": c.Mode,
+		"plan": StartPlan(c, planHalf(s.state)), "stage": stageKey(s.state),
 	})
 	return string(b)
 }
@@ -487,4 +493,20 @@ func (s *scoreIn) Focus() (string, error) {
 		msg += " (Spielsteuerung bitte selbst öffnen – Fernsteuer-Port nicht offen)"
 	}
 	return msg, nil
+}
+
+func planHalf(state string) int {
+	if state == "" {
+		return 0
+	}
+	_, h := curStage()
+	return h
+}
+
+func stageKey(state string) string {
+	if state == "" {
+		return ""
+	}
+	k, _ := curStage()
+	return k
 }

@@ -41,6 +41,13 @@ final class Ui {
         return d;
     }
 
+    /** Fläche mit kräftigem farbigem Rahmen (z. B. orange für „eigene Spielzeit“). */
+    static GradientDrawable framed(Context c, int color, int frame, int widthDp) {
+        GradientDrawable d = box(c, color, 0);
+        d.setStroke(dp(c, widthDp), frame);
+        return d;
+    }
+
     static TextView text(Context c, String s, float sp, int color, boolean bold) {
         TextView t = new TextView(c);
         t.setText(s);

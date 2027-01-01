@@ -110,7 +110,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 960, 600
+	const cw, ch = 1020, 630
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -185,6 +185,9 @@ func showSettings(hint string) {
 		status = fmt.Sprintf("Einstellungsdatei: %s", cfgPath)
 	}
 	stStatus = label(status, lx, yy, 488, 40)
+	// senkrechter Teiler zwischen den Spalten, waagerechter über den Tasten
+	ctl("STATIC", "", SS_ETCHEDVERT, 0, 521, 12, 2, ch-76, 0)
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, 16, ch-58, cw-32, 2, 0)
 	buildScoreInColumn(c)
 	button("Aus Datei importieren …", 16, ch-44, 180, idFromFile, 0)
 	button("Speichern", cw-210, ch-44, 94, idSave, BS_DEFPUSHBUTTON)
@@ -437,13 +440,14 @@ func checkbox(text string, x, y, w, id int, on bool) uintptr {
 
 // buildScoreInColumn: rechte Spalte des Einstellungsfensters
 func buildScoreInColumn(c Config) {
-	const x0, lw, ex2, w2 = 540, 120, 664, 280
-	yy := 16
-	label("ScoreIn-Steuerung – für „ScoreIn mit Spiel starten“ (Stream Deck, Tablet-App, Menü)", x0, yy, 404, 20)
-	yy += 26
-	rbCDP = ctl("BUTTON", "Fernsteuer-Port (bisher) – ScoreIn startet für jedes Spiel neu", WS_TABSTOP|WS_GROUP|BS_AUTORADIO, 0, x0, yy, 404, 22, idModeCDP)
+	// Spalte von x 540 bis 1004; Texte so breit bzw. zweizeilig, dass nichts abgeschnitten wird
+	const x0, fw, lw, ex2, w2 = 540, 464, 120, 664, 340
+	yy := 14
+	label("ScoreIn-Steuerung\r\nfür „ScoreIn mit Spiel starten“ (Stream Deck, Tablet-App, Menü)", x0, yy, fw, 38)
+	yy += 44
+	rbCDP = ctl("BUTTON", "Fernsteuer-Port (bisher) – ScoreIn startet für jedes Spiel neu", WS_TABSTOP|WS_GROUP|BS_AUTORADIO, 0, x0, yy, fw, 22, idModeCDP)
 	yy += 24
-	rbAPI = ctl("BUTTON", "Studio-API (ScoreIn ab 3.1, Add-on) – ohne Neustart, mit Hotkey", BS_AUTORADIO, 0, x0, yy, 404, 22, idModeAPI)
+	rbAPI = ctl("BUTTON", "Studio-API (ScoreIn ab 3.1, Add-on) – ohne Neustart, mit Hotkey", BS_AUTORADIO, 0, x0, yy, fw, 22, idModeAPI)
 	if c.APIMode() {
 		sendMsg(rbAPI, BM_SETCHECK, 1, 0)
 	} else {
@@ -464,30 +468,35 @@ func buildScoreInColumn(c Config) {
 	label("Spiel", x0, yy+4, lw, 20)
 	cbGame = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|WS_VSCROLL, 0, ex2, yy, w2, 320, idGame)
 	yy += 32
-	btnLoadSI = button("Spiele und Hotkeys laden", x0, yy, 170, idLoadSI, 0)
-	stSI = label("", x0+180, yy-2, 224, 34)
-	yy += 38
-	ctl("STATIC", "", SS_ETCHEDHORZ, 0, x0, yy, 404, 2, 0)
+	btnLoadSI = button("Spiele und Hotkeys laden", x0, yy, 176, idLoadSI, 0)
+	stSI = label("", x0+186, yy-3, fw-186, 38)
+	yy += 42
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, x0, yy, fw, 2, 0)
 	yy += 10
-	label("Ablauf beim Spielstart – in dieser Reihenfolge, Haken = wird gemacht:", x0, yy, 404, 20)
+	label("Ablauf beim Spielstart – in dieser Reihenfolge, Haken = wird gemacht:", x0, yy, fw, 20)
 	yy += 24
-	chkHalf = checkbox("1. Spielzeit vom Stream Deck ins Spiel übernehmen", x0, yy, 404, 0, c.SetHalf)
+	chkHalf = checkbox("1. Spielzeit vom Stream Deck ins Spiel übernehmen", x0, yy, fw, 0, c.SetHalf)
 	yy += 26
-	open := checkbox("2. Spiel in der Spielsteuerung öffnen (immer)", x0, yy, 404, 0, true)
+	open := checkbox("2. Spiel in der Spielsteuerung öffnen (immer)", x0, yy, fw, 0, true)
 	pEnableWindow.Call(open, 0)
 	yy += 26
-	chkReset = checkbox("3. Spiel zurücksetzen (Stand, Uhr, Ereignisse auf Anfang)", x0, yy, 404, 0, c.GameReset)
+	chkReset = checkbox("3. Spiel zurücksetzen (Stand, Uhr, Ereignisse auf Anfang)", x0, yy, fw, 0, c.GameReset)
 	yy += 26
-	chkBlack = checkbox("4. Black-Out der ScoreIn-Ausgaben aufheben", x0, yy, 404, 0, c.ClearBlackout)
+	chkBlack = checkbox("4. Black-Out der ScoreIn-Ausgaben aufheben", x0, yy, fw, 0, c.ClearBlackout)
 	yy += 26
-	chkLED = checkbox("5. LED-Wand: „Schwarz“ aus", x0, yy+1, lw, 0, c.LedUnblack)
+	// 5 und 6: Text in voller Länge, Eingabe eingerückt darunter
+	chkLED = checkbox("5. LED-Wand: „Schwarz“ aus (Novastar VX400)", x0, yy, fw, 0, c.LedUnblack)
+	yy += 24
+	label("Adresse", x0+22, yy+4, 80, 20)
 	edNova = edit(c.NovaURL, ex2, yy, w2, 0)
-	sendMsg(edNova, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("Adresse Novastar VX400"))))
-	yy += 30
-	chkHotkey = checkbox("6. Hotkey auslösen", x0, yy+1, lw, idHotkeyOn, c.HotkeyOn)
+	sendMsg(edNova, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("z. B. http://10.20.10.76:19999"))))
+	yy += 32
+	chkHotkey = checkbox("6. Hotkey in ScoreIn auslösen", x0, yy, fw, idHotkeyOn, c.HotkeyOn)
+	yy += 24
+	label("Hotkey", x0+22, yy+4, 80, 20)
 	cbHotkey = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|WS_VSCROLL, 0, ex2, yy, w2, 320, idHotkey)
-	yy += 28
-	label("Zurücksetzen geht nur bei angehaltener Uhr. Hotkey nur mit Studio-API.", x0, yy, 404, 20)
+	yy += 32
+	label("Zurücksetzen geht nur bei angehaltener Uhr. Hotkey nur mit Studio-API.", x0, yy, fw, 20)
 
 	// gespeicherte Auswahl anzeigen, bis die Listen geladen sind
 	gameChoices, hotkeyChoices = nil, nil

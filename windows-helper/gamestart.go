@@ -69,6 +69,7 @@ func resetGame(h ScoreInHost) string {
 func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 	var extra []string
 	if c.ClearBlackout {
+		setStage("blackout")
 		raw, err := h.Eval(BlackoutOffScript, 10*time.Second)
 		var r BlackoutResult
 		if err == nil {
@@ -86,6 +87,7 @@ func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 		}
 	}
 	if c.LedUnblack && strings.TrimSpace(c.NovaURL) != "" && led != nil {
+		setStage("led")
 		changed, err := led(c.NovaURL)
 		switch {
 		case err != nil && strings.Contains(err.Error(), "nicht erreichbar"):
@@ -121,6 +123,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	api := NewStudioAPI(c.APIURL, c.APIKey)
 
 	// 1. Fernsteuer-Port (zum Öffnen des Spiels)
+	setStage("scorein")
 	started := false
 	if !h.CDPAvailable() {
 		if h.Running() {
@@ -134,6 +137,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 			return err.Error(), false
 		}
 	}
+	setStage("api")
 	wait := 3 * time.Second
 	if started {
 		wait = 60 * time.Second
@@ -147,6 +151,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	}
 
 	// 2. Spiel und Spielzeit
+	setStage("half")
 	g, err := api.Game(c.GameID)
 	var ae *APIError
 	if errors.As(err, &ae) && ae.Status == 404 {
@@ -186,6 +191,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	}
 
 	// 3. Spielsteuerung öffnen – immer mit der gespeicherten Spiel-ID
+	setStage("open")
 	h.Log("API-Start: Spielzeit jetzt %s, öffne #/spiele/%s", g.HalfMinutes(), c.GameID)
 	if _, err := h.Eval(OpenGameScript(c.GameID), 10*time.Second); err != nil {
 		return "Spiel öffnen: " + err.Error(), false
@@ -203,6 +209,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	var extra []string
 	resetFail := ""
 	if c.GameReset && opened {
+		setStage("reset")
 		if resetFail = resetGame(h); resetFail != "" {
 			extra = append(extra, resetFail)
 		} else {
@@ -211,6 +218,7 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 	}
 	extra = append(extra, afterOpen(h, c, led)...)
 	if c.HotkeyOn && c.HotkeyID != "" {
+		setStage("hotkey")
 		if !st.Has("control") {
 			extra = append(extra, "Hotkey nicht ausgelöst: dem API-Schlüssel fehlt das Recht „control“")
 		} else {

@@ -63,6 +63,11 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.5
+
+- **Spiel einstellen:** sechs gleich große Tasten. Links 2 × 15/20/25/30, rechts mit orangem Rahmen „2 × N“ und „Minuten wählen …“.
+- Darunter die Karte **Ablauf beim Spielstart**: zeigt, was der Helper am PC nach einem Druck auf eine Spielzeit macht (nach den Haken in seinen Einstellungen), während des Starts mit ✓ / ▶ / ○. Braucht `streamdeck-helper.exe` ab 2.5.2.
+
 ## Neu in 5.4
 
 - Bild & Ton: Taste „Sprecher“ so groß wie die Lautstärke-Tasten; Erklärung zum Hallen-TV neu formuliert.

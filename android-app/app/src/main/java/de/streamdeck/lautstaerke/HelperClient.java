@@ -95,7 +95,15 @@ public final class HelperClient {
         public String last = "";      // Meldung des letzten Auftrags
         public String game = "";      // eingestelltes Spiel, z.B. "Heim gegen Gast"
         public String error = "";
+        /** Ablauf beim Spielstart (Helper ab 2.5.2): je Schritt {key, text}; leer bei älterem Helper */
+        public final java.util.List<String[]> plan = new java.util.ArrayList<>();
+        public String stage = "";     // Schritt, der gerade läuft
     }
+
+    private static final Pattern P_PLAN = Pattern.compile("\"plan\"\\s*:\\s*\\[(.*?)\\]");
+    private static final Pattern P_STEP = Pattern.compile(
+            "\\{\"key\":\"([a-z]+)\",\"text\":\"((?:[^\"\\\\]|\\\\.)*)\"\\}");
+    private static final Pattern P_STAGE = Pattern.compile("\"stage\"\\s*:\\s*\"([a-z]*)\"");
 
     private static final Pattern P_BUSY = Pattern.compile("\"busy\"\\s*:\\s*\"([^\"]*)\"");
     private static final Pattern P_LAST = Pattern.compile("\"last\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
@@ -123,6 +131,13 @@ public final class HelperClient {
         if (m.find()) st.game = unescape(m.group(1));
         m = P_LASTOK.matcher(r.json);
         st.lastOk = m.find() && m.group(1).equals("true");
+        m = P_PLAN.matcher(r.json);
+        if (m.find()) {
+            Matcher s = P_STEP.matcher(m.group(1));
+            while (s.find()) st.plan.add(new String[] { s.group(1), unescape(s.group(2)) });
+        }
+        m = P_STAGE.matcher(r.json);
+        if (m.find()) st.stage = m.group(1);
         return st;
     }
 
