@@ -102,7 +102,10 @@ public final class HelperClient {
         public int step, steps;       // Schritt 3 von 7 (0 = unbekannt)
         /** Ergebnis je Schritt des letzten Starts (Helper ab 2.5.3): ok, fail, skip */
         public final java.util.Map<String, String> results = new java.util.HashMap<>();
+        public int gameHalf;          // Minuten je Halbzeit des eingestellten Spiels (Helper ab 2.5.5; 0 = unbekannt)
     }
+
+    private static final Pattern P_GAMEHALF = Pattern.compile("\"gameHalf\"\\s*:\\s*(\\d+)");
 
     private static final Pattern P_RESULTS = Pattern.compile("\"results\"\\s*:\\s*\\{([^}]*)\\}");
     private static final Pattern P_RES = Pattern.compile("\"([a-z]+)\"\\s*:\\s*\"([a-z]+)\"");
@@ -155,6 +158,8 @@ public final class HelperClient {
         if (m.find()) st.step = Integer.parseInt(m.group(1));
         m = P_STEPS.matcher(r.json);
         if (m.find()) st.steps = Integer.parseInt(m.group(1));
+        m = P_GAMEHALF.matcher(r.json);
+        if (m.find()) st.gameHalf = Integer.parseInt(m.group(1));
         m = P_RESULTS.matcher(r.json);
         if (m.find()) {
             Matcher e = P_RES.matcher(m.group(1));

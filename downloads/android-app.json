@@ -1,8 +1,8 @@
 {
-  "versionCode": 23,
-  "versionName": "5.9",
-  "apk": "ScoreIn-Helper-5.9.apk",
-  "size": 109853,
-  "sha256": "2a13c8898215c79cbc665d1122a3d0daeafb0745f34969e05f10ab51446c0bbb",
-  "notes": "Spiel einstellen: nicht positiv erledigte Schritte rot (✗), Hotkey mit Namen der Vorlage, Meldung ohne „Taste 8 drücken“."
+  "versionCode": 24,
+  "versionName": "5.10",
+  "apk": "ScoreIn-Helper-5.10.apk",
+  "size": 110402,
+  "sha256": "7f62282454a2a3481e9cc3aeb2aaea669f0f9ebc199dc2c337f10e822a302cee",
+  "notes": "Spiel einstellen: Taste mit der Spielzeit des eingestellten Spiels hellgrün umrandet; gibt es die Zeit nicht, übernimmt „2 × N“ sie. Nur „2 × N“ orange umrandet."
 }

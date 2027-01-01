@@ -5,7 +5,9 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"sync"
+	"time"
 )
 
 type PlanStep struct {
@@ -90,6 +92,9 @@ func setStageHalf(h int) {
 // finishStages: Start beendet. Der laufende Schritt ist gescheitert, wenn der Start
 // fehlschlug und noch kein Schritt als Fehler markiert ist.
 func finishStages(ok bool) {
+	gameHalfCache.Lock()
+	gameHalfCache.at = time.Time{} // Spielzeit kann sich geändert haben
+	gameHalfCache.Unlock()
 	stage.Lock()
 	defer stage.Unlock()
 	if stage.res == nil {
@@ -162,4 +167,34 @@ func StageIndex(plan []PlanStep, key string) int {
 		}
 	}
 	return 0
+}
+
+// Spielzeit des eingestellten Spiels (Minuten je Halbzeit laut Studio-API), 5 s zwischengespeichert.
+var gameHalfCache struct {
+	sync.Mutex
+	id  string
+	val int
+	at  time.Time
+}
+
+// GameHalf: 0 = unbekannt (kein API-Modus, kein Spiel, API nicht erreichbar)
+func GameHalf(c Config) int {
+	if !c.APIMode() || c.GameID == "" || c.APIKey == "" {
+		return 0
+	}
+	gameHalfCache.Lock()
+	defer gameHalfCache.Unlock()
+	if gameHalfCache.id == c.GameID && time.Since(gameHalfCache.at) < 5*time.Second {
+		return gameHalfCache.val
+	}
+	api := NewStudioAPI(c.APIURL, c.APIKey)
+	api.Client.Timeout = 1500 * time.Millisecond
+	v := 0
+	if g, err := api.Game(c.GameID); err == nil {
+		if f, err := strconv.ParseFloat(g.HalfMinutes(), 64); err == nil && f > 0 {
+			v = int(f + 0.5)
+		}
+	}
+	gameHalfCache.id, gameHalfCache.val, gameHalfCache.at = c.GameID, v, time.Now()
+	return v
 }

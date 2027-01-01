@@ -423,9 +423,10 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 }
 
 func (s *scoreIn) Status() string {
+	c := srv.Config()
+	gh := GameHalf(c) // vor der Sperre: fragt ggf. die Studio-API
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	c := srv.Config()
 	pids := scoreInPIDs()
 	windows := len(scoreInMainWindows(pids))
 	running := windows > 0
@@ -438,7 +439,7 @@ func (s *scoreIn) Status() string {
 		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
 		"game": c.GameText(), "mode": c.Mode,
 		"plan": plan, "stage": sk, "stageText": StageNow(c, sk, half), "step": StageIndex(plan, sk), "steps": len(plan),
-		"results": stageResults(),
+		"results": stageResults(), "gameHalf": gh,
 	})
 	return string(b)
 }

@@ -720,13 +720,14 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             }
             b.setText(label);
             b.setTextColor(fg);
-            if (i == GAME_MIN.length) b.setBackground(Ui.framed(this, bg, Ui.ACCENT, 3));   // eigene Spielzeit
+            if (i == curMatch()) b.setBackground(Ui.framed(this, bg, LIGHT_GREEN, 4));     // so ist das Spiel eingestellt
+            else if (i == GAME_MIN.length) b.setBackground(Ui.framed(this, bg, Ui.ACCENT, 3));   // einstellbare Spielzeit
             else Ui.recolor(b, bg);
             b.setEnabled(enabled);
             b.setAlpha(enabled || (gameRunning && i == gameMin) || (showResult && i == gameShown) ? 1f : 0.4f);
         }
         if (bTimeSet != null) {
-            bTimeSet.setBackground(Ui.framed(this, Ui.TEAL, Ui.ACCENT, 3));
+            Ui.recolor(bTimeSet, Ui.TEAL);
             bTimeSet.setEnabled(!gameRunning);
             bTimeSet.setAlpha(gameRunning ? 0.4f : 1f);
         }
@@ -869,6 +870,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private void takePlan(HelperClient.ScoreInStatus st) {
         if (!st.ok) return;
         pcBusy = st.busy;
+        if (!st.busy && st.gameHalf > 0 && st.gameHalf != curHalf) { takePlanHalf = st.gameHalf; ui.post(() -> takeGameHalf(takePlanHalf)); }
         if (!st.plan.isEmpty()) plan = st.plan;
         results = st.results;
         stageKey = st.stage;
@@ -888,6 +890,27 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     }
 
     /** Minuten je Halbzeit für Taste idx (0–3 fest, 4 = eigene Spielzeit). */
+    /** Helles Grün: Rahmen der Taste, die der Spielzeit des eingestellten Spiels entspricht. */
+    private static final int LIGHT_GREEN = android.graphics.Color.parseColor("#8EF0A8");
+    private int curHalf, takePlanHalf;                    // Minuten je Halbzeit des eingestellten Spiels (0 = unbekannt)
+
+    /** Taste, die dem eingestellten Spiel entspricht (feste Zeiten zuerst), sonst -1. */
+    private int curMatch() {
+        if (curHalf <= 0) return -1;
+        for (int i = 0; i <= GAME_MIN.length; i++) if (gameMinutes(i) == curHalf) return i;
+        return -1;
+    }
+
+    /** Spielzeit des Spiels übernehmen; gibt es sie nicht als Taste, bekommt die einstellbare Taste diese Zeit. */
+    private void takeGameHalf(int half) {
+        if (half <= 0 || half > 99) return;
+        curHalf = half;
+        boolean preset = false;
+        for (int m : GAME_MIN) preset |= m == half;
+        if (!preset && prefs.customMin() != half) prefs.setCustomMin(half);
+        renderGames();
+    }
+
     private int gameMinutes(int idx) {
         return idx < GAME_MIN.length ? GAME_MIN[idx] : prefs.customMin();
     }
