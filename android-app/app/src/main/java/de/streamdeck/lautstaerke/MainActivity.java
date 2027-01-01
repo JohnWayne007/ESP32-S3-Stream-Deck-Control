@@ -273,7 +273,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         for (int k = 0; k < TAB_CLOSE; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
         statusBox.setVisibility(i == TAB_VOLUME || i == TAB_GAME ? View.VISIBLE : View.GONE);
         tvStatus.setVisibility(View.GONE);   // „Bild & Ton“ zeigt den Stand im Bereich, „Spiel einstellen“ in der Status-Karte
-        if (i == TAB_GAME && !gameRunning) refreshGameInfo();   // Spielname immer frisch aus dem Helper
+        if (i == TAB_GAME && !gameRunning) {                    // Spielname und eigene Spielzeit frisch aus dem Helper
+            refreshGameInfo();
+            HelperSync.pull(this, c -> { if (c.ok) renderGames(); });
+        }
         for (int k = 0; k < TAB_CLOSE; k++) {     // gewählt: orange; sonst dunkle Taste mit Rand
             tabButtons[k].setBackground(k == i ? Ui.box(this, Ui.ACCENT, 0) : Ui.box(this, Ui.GREY, Ui.MUTED));
             tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.TEXT);
@@ -646,7 +649,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             bMute.setText(r.muted ? "Ton an" : "Mute");
             boolean wasConnected = connected;
             setButtonsEnabled(true);
-            if (!wasConnected && !gameRunning) refreshGameInfo();
+            if (!wasConnected && !gameRunning) {
+                refreshGameInfo();
+                HelperSync.pull(this, c -> { if (c.ok) renderGames(); });   // Einstellungen aus dem Helper
+            }
             return;
         }
         failures++;
@@ -738,7 +744,31 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private boolean resultOk;
     private long resultUntil;
 
+    /** Taste gedrückt: läuft die Spieluhr, erst nachfragen (der Helper würde sie anhalten). */
     private void startGame(int idx) {
+        final String host = prefs.host();
+        if (host.isEmpty() || gameRunning || !connected || clockAsk) return;
+        clockAsk = true;
+        final int port = prefs.port();
+        final String key = prefs.key();
+        net.execute(() -> {
+            HelperClient.ScoreInStatus st = HelperClient.scoreInStatus(host, port, key);
+            ui.post(() -> {
+                clockAsk = false;
+                if (!st.ok || !st.clockRunning) { startGameNow(idx); return; }
+                new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                        .setTitle("Die Spieluhr läuft!")
+                        .setMessage("In ScoreIn läuft gerade ein Spiel. Der Start hält die Uhr an, setzt das Spiel "
+                                + (st.game.isEmpty() ? "" : "„" + st.game + "“ ") + "auf 2 × " + gameMinutes(idx)
+                                + " Minuten und – je nach Einstellung im Helper – zurück.\n\nWirklich starten?")
+                        .setPositiveButton("Uhr anhalten und starten", (d, w) -> startGameNow(idx))
+                        .setNegativeButton("Abbrechen", null)
+                        .show();
+            });
+        });
+    }
+
+    private void startGameNow(int idx) {
         final String host = prefs.host();
         if (host.isEmpty() || gameRunning || !connected) return;
         gameRunning = true;
@@ -807,6 +837,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             case "reset": return "Zurücksetzen";
             case "blackout": return "Black-Out aus";
             case "led": return "LED-Wand hell";
+            case "preset": return "LED-Preset";
             case "hotkey": {                                   // Hotkey (Name der im Helper gewählten Vorlage)
                 int a = s[1].indexOf('„'), b = s[1].indexOf('“', a + 1);
                 return a >= 0 && b > a ? "Hotkey (" + s[1].substring(a + 1, b) + ")" : "Hotkey";
@@ -894,7 +925,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     /** Minuten je Halbzeit für Taste idx (0–3 fest, 4 = eigene Spielzeit). */
     /** Helles Grün: Rahmen der Taste, die der Spielzeit des eingestellten Spiels entspricht. */
     private static final int LIGHT_GREEN = android.graphics.Color.parseColor("#8EF0A8");
-    private int curHalf, takePlanHalf;                    // Minuten je Halbzeit des eingestellten Spiels (0 = unbekannt)
+    private int curHalf, takePlanHalf;
+    private boolean clockAsk;               // Abfrage „läuft die Uhr?“ unterwegs                    // Minuten je Halbzeit des eingestellten Spiels (0 = unbekannt)
 
     /** Taste, die dem eingestellten Spiel entspricht (feste Zeiten zuerst), sonst -1. */
     private int curMatch() {
@@ -909,7 +941,10 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         curHalf = half;
         boolean preset = false;
         for (int m : GAME_MIN) preset |= m == half;
-        if (!preset && prefs.customMin() != half) prefs.setCustomMin(half);
+        if (!preset && prefs.customMin() != half) {
+            prefs.setCustomMin(half);
+            HelperSync.push(this, null, "gameMin", Integer.toString(half));
+        }
         renderGames();
     }
 
@@ -938,6 +973,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                     if (m < 1 || m > 99) return;
                     prefs.setCustomMin(m);
                     renderGames();
+                    HelperSync.push(this, c -> { if (!c.ok) Toast.makeText(this, "Spielzeit nicht im PC-Helper gespeichert: " + c.error, Toast.LENGTH_LONG).show(); },
+                            "gameMin", Integer.toString(m));   // gilt dann auch für das Stream Deck
                     Toast.makeText(this, "Eigene Spielzeit: 2 × " + m + " Minuten", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Abbrechen", null)

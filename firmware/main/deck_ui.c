@@ -149,17 +149,21 @@ static void set_page(ui_page_t p)
 
 static int pad_value(void) { return s_pad[0] ? atoi(s_pad) : 0; }
 
-static void save_custom_min(int m)
+// eigene Spielzeit merken (NVS als Kopie); push = auch in den PC-Helper schreiben (gilt dann für die Tablet-App)
+static void store_custom_min(int m, bool push)
 {
     s_custom_min = m;
+    if (push) cfg_gamemin_push(m);
     nvs_handle_t h;
     if (nvs_open("cfg", NVS_READWRITE, &h) == ESP_OK) {
         nvs_set_u8(h, "gamemin", (uint8_t)m);
         nvs_commit(h);
         nvs_close(h);
     }
-    ESP_LOGI(TAG, "eigene Spielzeit: 2 x %d Min", m);
+    ESP_LOGI(TAG, "eigene Spielzeit: 2 x %d Min%s", m, push ? "" : " (aus dem Helper)");
 }
+
+static void save_custom_min(int m) { store_custom_min(m, true); }
 
 // Seite „Hallen-TV“: Schaltflächen drücken; folgenreiche erst beim zweiten Druck
 static void hall_page_input(const bool *pressed)
@@ -633,6 +637,10 @@ static void ui_task(void *arg)
             }
         }
         if (s_mode == UI_UNSUPPORTED) continue;
+
+        // eigene Spielzeit aus dem PC-Helper übernehmen (z. B. in der Tablet-App geändert)
+        int rm = cfg_gamemin_remote();
+        if (rm >= 1 && rm <= 99 && rm != s_custom_min && s_page != PG_TIME) store_custom_min(rm, false);
 
         cora_status_t d;
         cora_server_get_status(&d);

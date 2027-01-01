@@ -70,6 +70,7 @@ public final class HelperClient {
                 return r;
             }
             r.isHelper = json.contains("\"volume\"") || json.contains("\"scorein\"") || json.contains("\"halltv\"") || json.contains("\"started\"")
+                    || json.contains("\"nova\"") || json.contains("\"config\"")
                     || json.contains("Schluessel") || json.contains("nicht erlaubt") || json.contains("unbekannter Befehl");
             r.ok = m.group(1).equals("true");
             Matcher v = P_VOL.matcher(json);
@@ -87,6 +88,95 @@ public final class HelperClient {
         return r;
     }
 
+    // ---------------------------------------------------------------- LED-Wand über den Helper (ab 2.7)
+
+    /** Stand der LED-Wand (Presets, Schwarz) – der Helper fragt den VX400 ab. */
+    public static Novastar.Result novaStatus(String host, int port, String key) {
+        return nova(send(host, port, key, "nova/status", 1500, 8000));
+    }
+
+    public static Novastar.Result novaPreset(String host, int port, String key, int serial) {
+        return nova(send(host, port, key, "nova/preset?serial=" + serial, 1500, 14000));
+    }
+
+    public static Novastar.Result novaBlack(String host, int port, String key, boolean on) {
+        return nova(send(host, port, key, "nova/black?on=" + (on ? 1 : 0), 1500, 14000));
+    }
+
+    private static Novastar.Result nova(Result r) {
+        Novastar.Result n = new Novastar.Result();
+        if (!r.reachable || !r.isHelper) { n.error = r.reachable ? "Helper ab 2.7 nötig" : "PC-Helper nicht erreichbar"; return n; }
+        try {
+            Object root = Novastar.Json.parse(r.json);
+            Object nv = Novastar.path(root, "nova");
+            if (!(nv instanceof java.util.Map)) { n.error = r.error.isEmpty() ? "Helper ab 2.7 nötig" : r.error; return n; }
+            boolean reach = Boolean.TRUE.equals(Novastar.path(nv, "reachable"));
+            n.configured = Boolean.TRUE.equals(Novastar.path(nv, "configured"));
+            n.host = Novastar.str(Novastar.path(nv, "host"));
+            n.black = Novastar.num(Novastar.path(nv, "black"));
+            Object list = Novastar.path(nv, "presets");
+            if (list instanceof java.util.List) for (Object o : (java.util.List<?>) list) {
+                Novastar.Preset p = new Novastar.Preset();
+                p.serial = Novastar.num(Novastar.path(o, "serial"));
+                p.guid = Novastar.str(Novastar.path(o, "guid"));
+                p.name = Novastar.str(Novastar.path(o, "name"));
+                p.active = Boolean.TRUE.equals(Novastar.path(o, "active"));
+                if (!p.guid.isEmpty()) n.presets.add(p);
+            }
+            String err = Novastar.str(Novastar.path(root, "error"));
+            if (err.isEmpty()) err = Novastar.str(Novastar.path(nv, "error"));
+            n.ok = r.ok && reach;
+            n.error = n.ok ? "" : (err.isEmpty() ? "LED-Wand nicht erreichbar" : err);
+            n.listValid = reach || !n.presets.isEmpty();
+        } catch (Exception e) {
+            n.error = "Antwort des Helpers unlesbar";
+        }
+        return n;
+    }
+
+    // ---------------------------------------------------------------- Einstellungen im Helper (ab 2.7)
+
+    /** Einstellungen, die der Helper für App und ESP speichert. */
+    public static final class Config {
+        public boolean ok;
+        public String error = "";
+        public int gameMin, siPort;
+        public String studioToken = "", deckToken = "", nuligaUrl = "", novaUrl = "";
+        public boolean hallConfigured;
+    }
+
+    public static Config config(String host, int port, String key) {
+        return parseConfig(send(host, port, key, "config", 1500, 3000));
+    }
+
+    /** Nur die übergebenen Werte ändern: Paare Name, Wert (leerer Wert = löschen). */
+    public static Config setConfig(String host, int port, String key, String... kv) {
+        StringBuilder q = new StringBuilder("config/set");
+        for (int i = 0; i + 1 < kv.length; i += 2) q.append(i == 0 ? '?' : '&').append(kv[i]).append('=').append(enc(kv[i + 1]));
+        return parseConfig(send(host, port, key, q.toString(), 1500, 4000));
+    }
+
+    private static Config parseConfig(Result r) {
+        Config c = new Config();
+        if (!r.reachable) { c.error = "PC-Helper nicht erreichbar"; return c; }
+        try {
+            Object root = Novastar.Json.parse(r.json);
+            Object cf = Novastar.path(root, "config");
+            if (!(cf instanceof java.util.Map)) { c.error = r.error.isEmpty() || "unbekannter Befehl".equals(r.error) ? "Helper ab 2.7 nötig" : r.error; return c; }
+            c.gameMin = Novastar.num(Novastar.path(cf, "gameMin"));
+            c.siPort = Novastar.num(Novastar.path(cf, "siPort"));
+            c.studioToken = Novastar.str(Novastar.path(cf, "studioToken"));
+            c.deckToken = Novastar.str(Novastar.path(cf, "deckToken"));
+            c.nuligaUrl = Novastar.str(Novastar.path(cf, "nuligaUrl"));
+            c.novaUrl = Novastar.str(Novastar.path(cf, "novaUrl"));
+            c.hallConfigured = Boolean.TRUE.equals(Novastar.path(cf, "hallConfigured"));
+            c.ok = true;
+        } catch (Exception e) {
+            c.error = "Antwort des Helpers unlesbar";
+        }
+        return c;
+    }
+
     /** Zustand eines ScoreIn-Starts beim Helper. */
     public static final class ScoreInStatus {
         public boolean ok;            // Abfrage erfolgreich
@@ -102,6 +192,7 @@ public final class HelperClient {
         public int step, steps;       // Schritt 3 von 7 (0 = unbekannt)
         /** Ergebnis je Schritt des letzten Starts (Helper ab 2.5.3): ok, fail, skip */
         public final java.util.Map<String, String> results = new java.util.HashMap<>();
+        public boolean clockRunning;  // Spieluhr läuft (Helper ab 2.7)
         public int gameHalf;          // Minuten je Halbzeit des eingestellten Spiels (Helper ab 2.5.5; 0 = unbekannt)
     }
 
@@ -158,6 +249,7 @@ public final class HelperClient {
         if (m.find()) st.step = Integer.parseInt(m.group(1));
         m = P_STEPS.matcher(r.json);
         if (m.find()) st.steps = Integer.parseInt(m.group(1));
+        st.clockRunning = r.json.contains("\"clockRunning\":true");
         m = P_GAMEHALF.matcher(r.json);
         if (m.find()) st.gameHalf = Integer.parseInt(m.group(1));
         m = P_RESULTS.matcher(r.json);

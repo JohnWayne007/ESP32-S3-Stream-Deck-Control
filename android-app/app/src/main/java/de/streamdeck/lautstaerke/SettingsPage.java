@@ -154,12 +154,11 @@ final class SettingsPage {
         col.addView(keyRow);
         // --- LED-Wand (Novastar VX400) ---
         col = card(root, "LED-Wand (Novastar VX400)");
-        col.addView(hint("Die Presets des VX400 auf der Seite „Bild & Ton“ anzeigen und per Taste laden. Die App liest "
-                + "die Presets mit ihren Namen direkt vom Gerät – neue, umbenannte oder gelöschte Presets erscheinen "
-                + "automatisch. Als Adresse genügt die Adresse der Novastar-Weboberfläche oder nur die IP. "
-                + "Funktioniert nur im selben Netz wie der VX400 (Halle)."));
+        col.addView(hint("Die Presets des VX400 auf der Seite „Bild & Ton“ anzeigen und per Taste laden. Der PC-Helper "
+                + "(ab 2.7) liest die Presets mit ihren Namen vom Gerät und steuert es – die App spricht nur mit dem Helper. "
+                + "Die Adresse wird im PC-Helper gespeichert; als Adresse genügt die der Novastar-Weboberfläche oder nur die IP."));
         cNova = check(col, "Presets der LED-Wand auf der Seite „Bild & Ton“ anzeigen", prefs.novaOn());
-        eNovaUrl = field(col, "Adresse der Novastar (Weboberfläche oder IP)", prefs.novaUrl(),
+        eNovaUrl = field(col, "Adresse der Novastar (Weboberfläche oder IP) – wird im PC-Helper gespeichert", prefs.novaUrl(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, Novastar.DEFAULT_URL);
         Button bNovaWeb = Ui.button(a, "Novastar-Weboberfläche öffnen", 17, Ui.GREY, Ui.TEXT);
         bNovaWeb.setOnClickListener(v -> {
@@ -173,7 +172,8 @@ final class SettingsPage {
 
         // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“, „Spielsteuerung“, „NuLiga Import“) ---
         col = card(root, "ScoreIn-Webseiten (vollständige Adressen)");
-        col.addView(hint("Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
+        col.addView(hint("Die Schlüssel (Token) und die NuLiga-Adresse werden im PC-Helper gespeichert (ab 2.7) und gelten damit für alle Tablets. "
+                + "Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
                 + "Bei Fernbedienung und Spielsteuerung fehlt dann nur noch der Token am Ende. Am einfachsten: den "
                 + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder den Token "
                 + "hier am Ende der Adresse einfügen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
@@ -269,7 +269,17 @@ final class SettingsPage {
         col.addView(tvMsg);
 
         Button bStore = Ui.button(a, "Speichern", 18, Ui.ACCENT, Ui.BG);
-        bStore.setOnClickListener(v -> { if (store()) { toast("Gespeichert"); msg("Gespeichert.", Ui.OK); host.settingsSaved(); } });
+        bStore.setOnClickListener(v -> {
+            if (!store()) return;
+            host.settingsSaved();
+            msg("Gespeichert – übertrage in den PC-Helper …", Ui.ACCENT);
+            Prefs p = new Prefs(a);
+            HelperSync.push(a, c -> {
+                if (c.ok) { toast("Gespeichert"); msg("Gespeichert (im PC-Helper).", Ui.OK); }
+                else msg("In der App gespeichert, aber nicht im PC-Helper: " + c.error, Ui.BAD);
+            }, "studioToken", p.siStudioToken(), "deckToken", p.siDeckToken(), "siPort", Integer.toString(p.siPort()),
+                    "nuligaUrl", p.nuligaUrl(), "novaUrl", p.novaUrlRaw());
+        });
         LinearLayout.LayoutParams stp = rowParams();
         stp.height = Ui.dp(a, 56);
         stp.topMargin = Ui.dp(a, 18);
@@ -394,6 +404,15 @@ final class SettingsPage {
     }
 
     void onResume() {
+        HelperSync.pull(a, c -> {
+            if (!c.ok || eRemote == null) return;
+            prefs = new Prefs(a);
+            eRemote.setText("");
+            eDeckUrl.setText("");
+            eNuliga.setText("");
+            if (!c.novaUrl.isEmpty()) eNovaUrl.setText(c.novaUrl);
+            showUrls();
+        });
         if (hallButtons != null) hallButtons.refresh();
         fillAuto();
         hideKey();
@@ -469,15 +488,15 @@ final class SettingsPage {
                 b.append(nc >= 200 && nc < 400 ? "✓ " : "✗ ").append("NuLiga Import: ").append(nu)
                         .append(nc >= 200 && nc < 400 ? "" : " – " + (nc < 0 ? "nicht erreichbar" : "HTTP " + nc)).append('\n');
             }
-            if (p.novaOn()) {
-                String nh = p.novaHost();
-                Novastar.Result nr = Novastar.presets(p.novaUrl());
+            if (p.novaOn() && !h.isEmpty()) {
+                Novastar.Result nr = HelperClient.novaStatus(h, p.port(), p.key());
+                String nh = nr.host;
                 if (nr.ok) {
                     Novastar.Preset act = nr.active();
                     b.append("✓ LED-Wand (Novastar) ").append(nh).append(" – ").append(nr.presets.size()).append(" Presets")
                             .append(act != null ? ", aktiv: " + act.name : "").append('\n');
                 } else {
-                    b.append("✗ LED-Wand (Novastar) ").append(nh.isEmpty() ? "– Adresse fehlt" : nh + " – " + nr.error).append('\n');
+                    b.append("✗ LED-Wand (Novastar, über den Helper) ").append(nh.isEmpty() ? "– " + nr.error : nh + " – " + nr.error).append('\n');
                 }
             }
             for (String ip : Discovery.splitList(p.extraAllowed())) {

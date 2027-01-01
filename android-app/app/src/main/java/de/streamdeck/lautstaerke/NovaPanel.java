@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * mit ihren Namen, markiert das laufende und lädt ein Preset per Taste.
  * Ist der VX400 nicht erreichbar, bleiben die zuletzt gelesenen Presets grau stehen.
  * Dazu kommt die Taste „Schwarz“ (FTB): LED-Wand abblenden und mit einem zweiten Druck wieder hell.
+ * Ab 5.13 läuft alles über den PC-Helper (ab 2.7): Er kennt die Adresse des VX400 und steuert ihn.
  */
 final class NovaPanel {
     private static final int POLL_MS = 5000;
@@ -42,6 +43,8 @@ final class NovaPanel {
     private boolean reachable, everRead;
     private String lastError = "";
     private String loadingGuid = null;
+    private String host = "";            // IP des VX400 laut Helper
+    private boolean configured = true;
     private int black = -1;               // LED-Wand schwarz: 1 ja, 0 nein, -1 unbekannt
     private boolean blackBusy;
     private Button bBlack;
@@ -102,9 +105,10 @@ final class NovaPanel {
 
     private void refresh() {
         if (loadingGuid != null || blackBusy || !busy.compareAndSet(false, true)) return;
-        final String url = prefs.novaUrl();
+        final String h = prefs.host(), k = prefs.key();
+        final int pt = prefs.port();
         ex.execute(() -> {
-            Novastar.Result r = Novastar.presets(url);
+            Novastar.Result r = HelperClient.novaStatus(h, pt, k);
             busy.set(false);
             ui.post(() -> take(r));
         });
@@ -113,6 +117,8 @@ final class NovaPanel {
     private void take(Novastar.Result r) {
         reachable = r.ok;
         lastError = r.error;
+        if (!r.host.isEmpty()) host = r.host;
+        configured = r.configured || r.ok;
         if (r.ok) {
             everRead = true;
             presets = r.presets;
@@ -129,9 +135,10 @@ final class NovaPanel {
         final boolean on = black != 1;
         blackBusy = true;
         render();
-        final String url = prefs.novaUrl();
+        final String h = prefs.host(), k = prefs.key();
+        final int pt = prefs.port();
         ex.execute(() -> {
-            Novastar.Result r = Novastar.setBlack(url, on);
+            Novastar.Result r = HelperClient.novaBlack(h, pt, k, on);
             ui.post(() -> {
                 blackBusy = false;
                 if (r.ok) take(r);
@@ -147,10 +154,11 @@ final class NovaPanel {
         if (loadingGuid != null || blackBusy || !reachable) return;
         loadingGuid = p.guid;
         render();
-        final String url = prefs.novaUrl();
+        final String h = prefs.host(), k = prefs.key();
+        final int pt = prefs.port();
         ex.execute(() -> {
-            Novastar.Result r = Novastar.apply(url, p);
-            Novastar.Result after = r.ok ? Novastar.presets(url) : null;
+            Novastar.Result r = HelperClient.novaPreset(h, pt, k, p.serial);
+            Novastar.Result after = r.ok ? r : null;
             ui.post(() -> {
                 loadingGuid = null;
                 if (!r.ok) Toast.makeText(a, "„" + p.name + "“ nicht geladen: " + r.error, Toast.LENGTH_LONG).show();
@@ -163,9 +171,8 @@ final class NovaPanel {
         if (tvState == null) return;
         Novastar.Preset act = null;
         for (Novastar.Preset p : presets) if (p.active) act = p;
-        String host = prefs.novaHost();
-        if (host.isEmpty()) {
-            setState("Adresse fehlt – in den Einstellungen eintragen", Ui.BAD);
+        if (!configured) {
+            setState("Adresse des VX400 fehlt – in den Einstellungen (wird im PC-Helper gespeichert)", Ui.BAD);
         } else if (loadingGuid != null) {
             setState("lade " + nameOf(loadingGuid) + " …", Ui.ACCENT);
         } else if (blackBusy) {
@@ -173,8 +180,9 @@ final class NovaPanel {
         } else if (reachable && black == 1) {
             setState("LED-Wand ist SCHWARZ" + (act != null ? " · Preset: " + act.name : ""), Ui.BAD);
         } else if (!reachable) {
-            if (lastError.isEmpty() && !everRead) setState("verbinde mit " + host + " …", Ui.MUTED);
-            else setState("nicht erreichbar (" + host + ") – " + shortErr(), Ui.BAD);
+            if (lastError.isEmpty() && !everRead) setState("frage den PC-Helper …", Ui.MUTED);
+            else if (shortErr().contains("nicht erreichbar")) setState(shortErr(), Ui.BAD);
+            else setState("nicht erreichbar" + (host.isEmpty() ? "" : " (" + host + ")") + " – " + shortErr(), Ui.BAD);
         } else if (presets.isEmpty()) {
             setState("keine Presets auf dem VX400 gespeichert", Ui.TEXT);
         } else if (act != null) {

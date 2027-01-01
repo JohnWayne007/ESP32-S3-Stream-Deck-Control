@@ -43,6 +43,13 @@ func StartPlan(c Config, half int) []PlanStep {
 	if c.LedUnblack {
 		p = append(p, PlanStep{"led", "LED-Wand: „Schwarz“ aus"})
 	}
+	if c.StartPreset > 0 {
+		name := c.StartPresetName
+		if name == "" {
+			name = fmt.Sprintf("Preset %d", c.StartPreset)
+		}
+		p = append(p, PlanStep{"preset", "LED-Wand: „" + name + "“ laden (falls nicht aktiv)"})
+	}
 	if c.HotkeyOn && c.HotkeyID != "" {
 		p = append(p, PlanStep{"hotkey", "Hotkey „" + c.HotkeyName + "“ auslösen"})
 	}
@@ -149,6 +156,8 @@ func StageNow(c Config, key string, half int) string {
 		return "Black-Out der Ausgaben wird aufgehoben …"
 	case "led":
 		return "LED-Wand wird eingeschaltet …"
+	case "preset":
+		return "LED-Wand: Preset wird geladen …"
 	case "hotkey":
 		return "Hotkey „" + c.HotkeyName + "“ wird ausgelöst …"
 	}
@@ -171,6 +180,29 @@ var gameHalfCache struct {
 	id  string
 	val int
 	at  time.Time
+}
+
+// ClockRunning: läuft in der Spielsteuerung gerade eine Spieluhr? (2 s zwischengespeichert)
+var clockCache struct {
+	sync.Mutex
+	val bool
+	at  time.Time
+}
+
+func ClockRunning(c Config) bool {
+	if c.APIKey == "" {
+		return false
+	}
+	clockCache.Lock()
+	defer clockCache.Unlock()
+	if time.Since(clockCache.at) < 2*time.Second {
+		return clockCache.val
+	}
+	api := NewStudioAPI(c.APIURL, c.APIKey)
+	api.Client.Timeout = 1500 * time.Millisecond
+	l, err := api.Live()
+	clockCache.val, clockCache.at = err == nil && l.Running(), time.Now()
+	return clockCache.val
 }
 
 // GameHalf: 0 = unbekannt (kein API-Modus, kein Spiel, API nicht erreichbar)

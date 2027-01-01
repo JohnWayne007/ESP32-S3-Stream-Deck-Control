@@ -28,6 +28,7 @@ const (
 const (
 	wmScoreInLists = WM_APP + 21
 	wmHallResult   = WM_APP + 22
+	wmNovaPresets  = WM_APP + 23
 )
 
 // Bereich „Hallen-TV“ (linke Spalte)
@@ -379,6 +380,9 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 		pEnableWindow.Call(btnHallTest, 1)
 		setText(stHall, hallRes)
 		return 0
+	case wmNovaPresets:
+		fillPresetCombo()
+		return 0
 	case WM_CLOSE:
 		closeSettings()
 		return 0
@@ -474,6 +478,12 @@ func buildScoreInColumn(c Config) {
 	label("Adresse", x0+22, yy+4, 80, 20)
 	edNova = edit(c.NovaURL, ex2, yy, w2, 0)
 	sendMsg(edNova, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("z. B. http://10.20.10.76:19999"))))
+	yy += 30
+	label("Preset beim Start", x0+22, yy+4, 130, 20)
+	cbPreset = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|WS_VSCROLL, 0, ex2, yy, w2, 320, 0)
+	presetSel, presetSelName = c.StartPreset, c.StartPresetName
+	fillPresetCombo()
+	loadPresets(c.NovaURL)
 	yy += 32
 	chkHotkey = checkbox("6. Hotkey in ScoreIn auslösen", x0, yy, fw, idHotkeyOn, c.HotkeyOn)
 	yy += 24
@@ -635,6 +645,10 @@ func readScoreInForm() ScoreInForm {
 		HotkeyOn:      sendMsg(chkHotkey, BM_GETCHECK, 0, 0) == 1,
 		ClearBlackout: sendMsg(chkBlack, BM_GETCHECK, 0, 0) == 1, LedUnblack: sendMsg(chkLED, BM_GETCHECK, 0, 0) == 1,
 		NovaURL: windowText(edNova)}
+	f.StartPreset, f.StartPresetName = presetSel, presetSelName
+	if i := int(sendMsg(cbPreset, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(presetItems) {
+		f.StartPreset, f.StartPresetName = presetItems[i].Serial, presetItems[i].Name
+	}
 	if i := int(sendMsg(cbGame, CB_GETCURSEL, 0, 0)); i > 0 && i-1 < len(gameChoices) {
 		g := gameChoices[i-1]
 		f.GameID, f.GameLabel, f.Home, f.Away = g.ID, strings.TrimSuffix(g.Label, "  (nicht mehr in der Liste)"), g.Home, g.Away
@@ -669,4 +683,62 @@ func testHall() {
 		logf("Hallen-TV prüfen: %s", hallRes)
 		postMsg(settingsHwnd, wmHallResult, 0, 0)
 	}()
+}
+
+// Preset der LED-Wand, das beim Spielstart geladen wird (falls nicht aktiv)
+var (
+	cbPreset      uintptr
+	presetItems   []NovaPreset // Einträge der Auswahl (Serial 0 = keins)
+	presetSel     int
+	presetSelName string
+	presetFound   []NovaPreset
+	presetErr     string
+)
+
+func loadPresets(addr string) {
+	go func() {
+		s := NovaStatus(addr, 3*time.Second)
+		presetFound, presetErr = s.Presets, s.Error
+		if s.Reachable {
+			presetErr = ""
+		}
+		postMsg(settingsHwnd, wmNovaPresets, 0, 0)
+	}()
+}
+
+func fillPresetCombo() {
+	if cbPreset == 0 {
+		return
+	}
+	if i := int(sendMsg(cbPreset, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(presetItems) {
+		presetSel, presetSelName = presetItems[i].Serial, presetItems[i].Name
+	}
+	sendMsg(cbPreset, CB_RESETCONTENT, 0, 0)
+	presetItems = []NovaPreset{{Serial: 0, Name: ""}}
+	comboAdd(cbPreset, "– keins (Preset nicht ändern) –")
+	seen := false
+	for _, p := range presetFound {
+		presetItems = append(presetItems, p)
+		comboAdd(cbPreset, fmt.Sprintf("%d · %s", p.Serial, p.Name))
+		seen = seen || p.Serial == presetSel
+	}
+	if presetSel > 0 && !seen {
+		name := presetSelName
+		if name == "" {
+			name = fmt.Sprintf("Preset %d", presetSel)
+		}
+		presetItems = append(presetItems, NovaPreset{Serial: presetSel, Name: presetSelName})
+		note := "  (LED-Wand nicht erreichbar)"
+		if presetErr == "" && len(presetFound) > 0 {
+			note = "  (nicht mehr am VX400)"
+		}
+		comboAdd(cbPreset, fmt.Sprintf("%d · %s%s", presetSel, name, note))
+	}
+	sel := 0
+	for i, p := range presetItems {
+		if p.Serial == presetSel && presetSel > 0 {
+			sel = i
+		}
+	}
+	sendMsg(cbPreset, CB_SETCURSEL, uintptr(sel), 0)
 }

@@ -31,6 +31,14 @@ func fakeVX400(t *testing.T, mode string) (*httptest.Server, *map[string]int, *[
 		switch r.URL.Path {
 		case "/unico/v1/preset":
 			io.WriteString(w, `{"code":0,"data":{"list":[{"guid":"p1","serial":2,"name":"HDMI IN","screens":[{"guid":"wall"}]}]}}`)
+		case "/unico/v1/preset/apply":
+			var b struct {
+				Serial   int    `json:"serial"`
+				PresetID string `json:"presetId"`
+			}
+			json.NewDecoder(r.Body).Decode(&b)
+			log = append(log, "apply "+b.PresetID)
+			io.WriteString(w, `{"code":0}`)
 		case "/unico/v1/screen/list-detail":
 			b, _ := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"list": []any{
 				map[string]any{"screenIdObj": map[string]any{"guid": "mvr", "type": 8}, "name": "MVR ", "ftb": map[string]any{"enable": ftb["mvr"], "time": 500}},

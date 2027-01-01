@@ -57,6 +57,9 @@ final class Novastar {
         int black = -1;
         List<String> wall = new ArrayList<>();
         int ftbTime;
+        boolean configured;       // über den Helper: Adresse im Helper eingetragen
+        String host = "";         // über den Helper: IP des VX400
+        boolean listValid;        // Preset-Liste gültig (auch wenn gerade nicht erreichbar)
 
         Preset active() {
             for (Preset p : presets) if (p.active) return p;

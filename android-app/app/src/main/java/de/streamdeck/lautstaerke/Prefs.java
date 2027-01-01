@@ -56,6 +56,12 @@ final class Prefs {
     /** Adresse der Weboberfläche (oder nur die IP) */
     String novaUrl()           { return sp.getString("nova_url", Novastar.DEFAULT_URL); }
     String novaHost()          { return Novastar.host(novaUrl()); }
+    /** gespeicherte Adresse ohne Vorgabe (für die Übertragung in den Helper) */
+    String novaUrlRaw()        { return sp.getString("nova_url", ""); }
+    void setNovaUrlCopy(String u) { sp.edit().putString("nova_url", u).apply(); }
+    /** Werte aus der App wurden in den Helper (ab 2.7) übertragen */
+    boolean migrated()         { return sp.getBoolean("helper_migrated", false); }
+    void setMigrated()         { sp.edit().putBoolean("helper_migrated", true).apply(); }
     void saveNova(boolean on, String url) {
         sp.edit().putBoolean("nova_on", on).putString("nova_url", url).remove("nova_port").remove("nova_count")
                 .remove("nova_names").remove("nova_last").apply();

@@ -35,6 +35,25 @@ type LEDUnblack func(addr string) (changed bool, err error)
 
 func novaUnblack(addr string) (bool, error) { return novaUnblackTrace(addr, nil) }
 
+// ledPreset lädt beim Spielstart das eingestellte Preset, falls es nicht schon läuft (in Tests ersetzbar).
+// changed = es wurde geladen.
+var ledPreset = func(addr string, serial int) (name string, changed bool, err error) {
+	s := NovaStatus(addr, 0)
+	if !s.Reachable {
+		return "", false, errors.New(nz(s.Error, "LED-Wand nicht erreichbar"))
+	}
+	for _, p := range s.Presets {
+		if p.Serial == serial {
+			if p.Active {
+				return p.Name, false, nil
+			}
+			_, err := NovaApply(addr, serial)
+			return p.Name, err == nil, err
+		}
+	}
+	return "", false, fmt.Errorf("Preset %d gibt es am VX400 nicht", serial)
+}
+
 func novaUnblackTrace(addr string, trace func(string)) (bool, error) {
 	n, err := NewNovastar(addr)
 	if err != nil {
@@ -101,6 +120,21 @@ func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 			extra = append(extra, "LED-Wand: "+err.Error())
 		case changed:
 			extra = append(extra, "LED-Wand wieder hell (Schwarz aus)")
+		}
+	}
+	if c.StartPreset > 0 && strings.TrimSpace(c.NovaURL) != "" && led != nil {
+		setStage("preset")
+		name, changed, err := ledPreset(c.NovaURL, c.StartPreset)
+		switch {
+		case err != nil:
+			markStep("preset", "fail")
+			if strings.Contains(err.Error(), "nicht erreichbar") {
+				extra = append(extra, "LED-Preset nicht geladen: LED-Wand nicht erreichbar")
+			} else {
+				extra = append(extra, "LED-Preset: "+err.Error())
+			}
+		case changed:
+			extra = append(extra, "LED-Wand: Preset „"+name+"“ geladen")
 		}
 	}
 	return extra

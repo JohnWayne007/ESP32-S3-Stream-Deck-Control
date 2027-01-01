@@ -85,6 +85,12 @@ func main() {
 	srv = NewServer(audio)
 	srv.Log = logf
 	srv.ScoreIn = scorein
+	srv.Save = func(c Config) error {
+		if err := SaveConfig(c); err != nil {
+			return err
+		}
+		return srv.Apply(c)
+	}
 	srv.OnCommand = func(cmd, peer string, vol int, muted bool) {
 		stateMu.Lock()
 		lastVol, lastMuted, lastErr = vol, muted, ""

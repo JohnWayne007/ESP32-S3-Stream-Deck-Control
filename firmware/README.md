@@ -13,6 +13,12 @@ direkt per IP – **am PC muss nichts installiert werden**.
 - Port **5344**: das angeschlossene Stream Deck (Tasten, Bilder, Helligkeit)
 - mDNS-Dienst `_elg._tcp` (dt=215) → ScoreIn findet das Dock automatisch
 
+
+## Neu in 2.15.0
+- LED-Wand (Tasten 17–24) über den PC-Helper (ab 2.7): Der ESP spricht den VX400 nicht mehr selbst an; die Adresse steht im Helper.
+- Eigene Spielzeit (Taste „2 × N“) wird im Helper gespeichert und mit der Tablet-App geteilt.
+- Verbindung nur noch zum Helper (und ScoreIn verbindet sich wie bisher mit dem Dock).
+
 ## 1. Hardware
 
 - ESP32-S3-Board mit nativem USB (GPIO19 = D-, GPIO20 = D+).

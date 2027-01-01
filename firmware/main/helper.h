@@ -65,6 +65,10 @@ void helper_get_status(helper_status_t *out);
 // Befehl an den Helper: "mute", "down", "up", "max" (wird im Hintergrund gesendet)
 void helper_cmd(const char *cmd);
 
+// Beliebige Anfrage an den Helper (GET /<cmd>&key=…); body zeigt in resp auf den JSON-Text.
+// Blockiert bis tmo_s Sekunden – nur aus Hintergrund-Tasks aufrufen.
+bool helper_request(const char *cmd, char *resp, size_t resplen, char **body, char *err, size_t errlen, int tmo_s);
+
 // Einstellungen (NVS "helper"): Schlüssel und Port
 bool helper_set_config(const char *key, int port, char *err, size_t errlen);
 void helper_get_config(char *key, size_t keylen, int *port);

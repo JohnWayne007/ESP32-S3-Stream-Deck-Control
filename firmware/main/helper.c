@@ -115,6 +115,23 @@ bool helper_set_config(const char *key, int port, char *err, size_t errlen)
     return true;
 }
 
+static bool http_get_t(const char *ip, int port, const char *key, const char *cmd,
+                       char *resp, size_t resplen, char **body, char *err, size_t errlen, int tmo_s);
+
+bool helper_request(const char *cmd, char *resp, size_t resplen, char **body, char *err, size_t errlen, int tmo_s)
+{
+    char ip[16], key[64];
+    int port;
+    lock();
+    snprintf(ip, sizeof(ip), "%s", s_ip);
+    snprintf(key, sizeof(key), "%s", s_key);
+    port = s_port;
+    unlock();
+    if (!key[0]) { snprintf(err, errlen, "PC-Helper nicht eingerichtet (Schlüssel fehlt)"); return false; }
+    if (!ip[0]) { snprintf(err, errlen, "PC-IP noch unbekannt (ScoreIn verbinden)"); return false; }
+    return http_get_t(ip, port, key, cmd, resp, resplen, body, err, errlen, tmo_s);
+}
+
 void helper_get_config(char *key, size_t keylen, int *port)
 {
     lock();

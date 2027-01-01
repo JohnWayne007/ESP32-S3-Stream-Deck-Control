@@ -178,8 +178,8 @@
     <div class="row"><button type="button" id="nvBlack" disabled>Schwarz</button></div>
     <form id="nvForm" autocomplete="off">
       <label class="chk"><input type="checkbox" id="nvOn"> <span><b>LED-Wand anzeigen</b> – Presets (Tasten 17–23) und „Schwarz“ (Taste 24) auf dem Stream Deck und hier</span></label>
-      <label for="nvUrl">Adresse des VX400 (Weboberfläche oder nur die IP)</label>
-      <input id="nvUrl" placeholder="http://10.20.10.76:19999/web/unico/unicos/index.html" spellcheck="false">
+      <label for="nvUrl">Adresse des VX400 – wird im PC-Helper eingestellt (Einstellungen → Schritt 5)</label>
+      <input id="nvUrl" readonly placeholder="noch nicht vom PC-Helper gemeldet" spellcheck="false">
       <div class="row">
         <button class="primary" type="submit">Speichern</button>
         <a id="nvWeb" href="#" target="_blank" rel="noopener"><button type="button">Novastar-Weboberfläche öffnen</button></a>
@@ -190,7 +190,8 @@
       Namen vom Gerät (bis zu 7). Taste 24 „Schwarz“ blendet die LED-Wand ab (FTB) und mit einem zweiten Druck wieder auf;
       solange sie schwarz ist, ist die Taste rot. Drücken lädt das Preset auf die LED-Wand; das laufende ist orange. Neue, umbenannte oder
       gelöschte Presets erscheinen nach spätestens 5 Sekunden. Der ESP spricht den VX400 über die Schnittstelle seiner
-      Weboberfläche an (Port 19999) – er muss dafür im selben Netz sein. Ein Passwort ist nicht nötig.</p>
+      Weboberfläche an. Ab Firmware 2.15 fragt der ESP die LED-Wand über den PC-Helper (ab 2.7) ab und steuert sie über
+      ihn – der ESP verbindet sich nur noch mit dem Helper.</p>
   </section>
 
   <section class="card">
@@ -637,10 +638,11 @@ pollHl();
 
 // --- LED-Wand (Novastar VX400) ---
 let nvTouched = false;
-['nvUrl', 'nvOn'].forEach(id => $(id).addEventListener('input', () => nvTouched = true));
+['nvOn'].forEach(id => $(id).addEventListener('input', () => nvTouched = true));
 function nvWebUrl(u) { u = (u || '').trim(); if (!u) return '#'; return /^https?:\/\//i.test(u) ? u : 'http://' + u; }
 function renderNv(n) {
-  if (!nvTouched && document.activeElement !== $('nvUrl')) { $('nvUrl').value = n.url || ''; $('nvOn').checked = !!n.enabled; }
+  $('nvUrl').value = n.url || '';
+  if (!nvTouched) $('nvOn').checked = !!n.enabled;
   $('nvWeb').href = nvWebUrl($('nvUrl').value);
   let cls = '', title = 'Ausgeschaltet';
   const act = (n.presets || []).find(p => p.active);
@@ -695,7 +697,7 @@ $('nvForm').onsubmit = async ev => {
   ev.preventDefault();
   const msg = $('nvMsg');
   try {
-    const r = await post('/api/novastar', new URLSearchParams({ on: $('nvOn').checked ? '1' : '0', url: $('nvUrl').value.trim() }).toString());
+    const r = await post('/api/novastar', new URLSearchParams({ on: $('nvOn').checked ? '1' : '0' }).toString());
     if (!r.ok) throw new Error(r.error);
     nvTouched = false; msg.className = 'msg ok'; msg.textContent = 'Gespeichert.';
     setTimeout(pollNv, 1500);

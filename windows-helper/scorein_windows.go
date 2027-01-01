@@ -359,6 +359,7 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 func (s *scoreIn) Status() string {
 	c := srv.Config()
 	gh := GameHalf(c) // vor der Sperre: fragt ggf. die Studio-API
+	clock := ClockRunning(c)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	pids := scoreInPIDs()
@@ -373,7 +374,7 @@ func (s *scoreIn) Status() string {
 		"last": s.last, "lastOk": s.lastOK, "lastAt": s.lastAt.Format(time.RFC3339),
 		"game": c.GameText(), "mode": c.Mode,
 		"plan": plan, "stage": sk, "stageText": StageNow(c, sk, half), "step": StageIndex(plan, sk), "steps": len(plan),
-		"results": stageResults(), "gameHalf": gh,
+		"results": stageResults(), "gameHalf": gh, "clockRunning": clock,
 	})
 	return string(b)
 }

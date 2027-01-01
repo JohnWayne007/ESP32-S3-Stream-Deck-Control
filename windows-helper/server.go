@@ -38,7 +38,8 @@ type Server struct {
 	ScoreIn ScoreInControl
 	// Rückmeldung an die Oberfläche (Symbol aktualisieren, Protokoll)
 	OnCommand func(cmd, peer string, vol int, muted bool)
-	HallWait  func(i int) // Pause zwischen den Abfragen nach einem Hallen-TV-Befehl
+	HallWait  func(i int)          // Pause zwischen den Abfragen nach einem Hallen-TV-Befehl
+	Save      func(c Config) error // Einstellungen speichern und übernehmen (für /config/set)
 	Log       func(format string, a ...any)
 }
 
@@ -186,8 +187,8 @@ func (s *Server) handle(conn net.Conn) {
 	rawPath, rawQuery, _ := strings.Cut(target, "?")
 	path := strings.ToLower(strings.Trim(rawPath, "/"))
 	q, _ := url.ParseQuery(rawQuery)
-	if strings.HasPrefix(path, "halltv") {
-		conn.SetDeadline(time.Now().Add(15 * time.Second)) // Hallen-TV liegt im Internet
+	if strings.HasPrefix(path, "halltv") || strings.HasPrefix(path, "nova/") {
+		conn.SetDeadline(time.Now().Add(15 * time.Second)) // Hallen-TV liegt im Internet, VX400 schaltet langsam
 	}
 	code, body := s.Command(path, q, host)
 	reply(conn, code, body)
@@ -209,6 +210,12 @@ func (s *Server) Command(path string, q url.Values, peer string) (string, string
 	}
 	if strings.HasPrefix(path, "halltv") {
 		return s.hallCommand(path, q, c, peer)
+	}
+	if strings.HasPrefix(path, "nova/") {
+		return s.novaCommand(path, q, c, peer)
+	}
+	if path == "config" || path == "config/set" {
+		return s.configCommand(path, q, c, peer)
 	}
 	a := s.audio
 	var err error

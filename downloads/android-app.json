@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "5.12",
-  "apk": "ScoreIn-Helper-5.12.apk",
-  "size": 111475,
-  "sha256": "2f06712a5d848661f4b603c882276ba4327cf50443741f5986f2d8d234de12b1",
-  "notes": "Spiel einstellen passt ohne Scrollen auf den Bildschirm."
+  "versionCode": 27,
+  "versionName": "6.0",
+  "apk": "ScoreIn-Helper-6.0.apk",
+  "size": 116148,
+  "sha256": "47ff9d582dcef731f8ce9967091eecbd54026b2d16cd26e771ed11d56de4d3b8",
+  "notes": "Alles über den PC-Helper (ab 2.7): LED-Wand, gemeinsame Einstellungen; Sicherheitsabfrage bei laufender Spieluhr. Bitte zuerst den Helper 2.7 am PC installieren."
 }

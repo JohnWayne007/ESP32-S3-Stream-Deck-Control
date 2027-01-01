@@ -63,6 +63,13 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 6.0 – alles über den PC-Helper (ab 2.7)
+
+- **LED-Wand:** Presets und „Schwarz“ laufen über den Helper; die App spricht den VX400 nicht mehr selbst an.
+- **Einstellungen im Helper:** eigene Spielzeit (gemeinsam mit dem Stream Deck), Schlüssel der ScoreIn-Webseiten, NuLiga-Adresse und Adresse der LED-Wand werden im Helper gespeichert; die Einstellungsseite liest und schreibt sie dort. Bisherige Werte der App werden beim ersten Kontakt einmal übertragen. Auf dem Tablet bleiben nur Verbindung zum Helper, Anzeige und Update.
+- **Sicherheitsabfrage:** Läuft in ScoreIn die Spieluhr, fragt „Spiel einstellen“ vor dem Start nach.
+- Neuer Schritt im Status: „LED-Preset“ (Preset beim Start, im Helper einstellbar).
+
 ## Neu in 5.12
 
 - Spiel einstellen passt ohne Scrollen auf den Bildschirm: Die sechs Tasten teilen sich die Höhe, die die Status-Karte übrig lässt; Schritte in fünf Spalten.

@@ -413,3 +413,29 @@ func TestAPIStartStopsRunningClock(t *testing.T) {
 		t.Fatalf("%v", stageResults())
 	}
 }
+
+func TestStartPresetStep(t *testing.T) {
+	fs := newFakeStudio()
+	srv := httptest.NewServer(fs)
+	defer srv.Close()
+	h := &fakeHost{cdp: true, running: true, studio: fs}
+	c := apiCfg(srv.URL)
+	c.HotkeyID, c.NovaURL, c.StartPreset, c.StartPresetName = "", "10.0.0.1", 3, "Spiel"
+	old := ledPreset
+	defer func() { ledPreset = old }()
+	calls := 0
+	ledPreset = func(addr string, serial int) (string, bool, error) { calls++; return "Spiel", serial == 3, nil }
+	setStageHalf(30)
+	msg, ok := RunAPIStart(h, c, 30, func(string) (bool, error) { return false, nil })
+	finishStages(ok)
+	if !ok || calls != 1 || !strings.Contains(msg, "Preset „Spiel“ geladen") || stageResults()["preset"] != "ok" {
+		t.Fatalf("%v %d %s %v", ok, calls, msg, stageResults())
+	}
+	keys := []string{}
+	for _, s := range StartPlan(c, 30) {
+		keys = append(keys, s.Key)
+	}
+	if !strings.Contains(strings.Join(keys, " "), "preset") {
+		t.Fatal(keys)
+	}
+}

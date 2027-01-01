@@ -1,6 +1,7 @@
 #pragma once
-// LED-Wand (Novastar VX400): Presets mit Namen lesen und laden – über die Schnittstelle der
-// VX400-Weboberfläche (Port 19999), wie die Tablet-App „ScoreIn Helper“ ab 4.8.
+// LED-Wand (Novastar VX400): Presets mit Namen lesen und laden – ab Firmware 2.15 über den PC-Helper
+// (ab 2.7: /nova/status, /nova/preset, /nova/black). Der ESP spricht den VX400 nicht mehr selbst an.
+// Dieselbe Task holt die Einstellungen aus dem Helper (/config), z. B. die eigene Spielzeit.
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -42,6 +43,11 @@ void novastar_get(nova_status_t *out);
 bool novastar_apply(int idx);
 // LED-Wand schwarz schalten bzw. wieder hell (FTB); false wenn nicht möglich
 bool novastar_black_toggle(void);
-// Einstellungen (NVS "nova"): ein/aus und Adresse (Weboberfläche oder IP)
+// Einstellungen: ein/aus (NVS "nova"); die Adresse steht im PC-Helper (url wird nur angezeigt)
 bool novastar_set_config(bool enabled, const char *url, char *err, size_t errlen);
 void novastar_get_config(bool *enabled, char *url, size_t urllen);
+
+// Eigene Spielzeit (Taste „2 × N“), gespeichert im PC-Helper: 0 = noch unbekannt
+int  cfg_gamemin_remote(void);
+// Neue eigene Spielzeit an den Helper schicken (im Hintergrund)
+void cfg_gamemin_push(int m);

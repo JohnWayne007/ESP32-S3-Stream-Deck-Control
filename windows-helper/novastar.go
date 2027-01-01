@@ -22,6 +22,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -343,4 +344,105 @@ func (n *Novastar) Unblack() (changed bool, err error) {
 		last = errors.New("VX400 nimmt den Befehl „Schwarz aus“ nicht an")
 	}
 	return true, last
+}
+
+// NovaPreset: ein Preset des VX400 (Reihenfolge = serial)
+type NovaPreset struct {
+	Serial  int    `json:"serial"`
+	GUID    string `json:"guid"`
+	Name    string `json:"name"`
+	Active  bool   `json:"active"`
+	effType int
+	effTime int
+}
+
+// Presets liest alle Presets mit Namen; Active = läuft gerade auf der LED-Wand (currentRegion Bit 2).
+func (n *Novastar) Presets() ([]NovaPreset, error) {
+	r, err := n.call("GET", "/unico/v1/preset", nil)
+	if err != nil {
+		return nil, err
+	}
+	var d struct {
+		List []map[string]any `json:"list"`
+	}
+	json.Unmarshal(r.Data, &d)
+	var out []NovaPreset
+	for _, m := range d.List {
+		p := NovaPreset{Serial: num(m["serial"]), GUID: str(m["guid"]), Name: strings.TrimSpace(str(m["name"]))}
+		if p.GUID == "" {
+			continue
+		}
+		if p.Name == "" {
+			p.Name = fmt.Sprintf("Preset %d", p.Serial)
+		}
+		p.Active = num(m["currentRegion"])&2 != 0
+		if e, ok := m["switchEffect"].(map[string]any); ok {
+			p.effType, p.effTime = num(e["type"]), num(e["time"])
+		}
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Serial < out[j].Serial })
+	return out, nil
+}
+
+// ApplyPreset lädt ein Preset auf die LED-Wand (wie die Weboberfläche).
+func (n *Novastar) ApplyPreset(p NovaPreset) error {
+	body := map[string]any{
+		"auxiliary": map[string]any{"keyFrame": map[string]any{"enable": 1},
+			"switchEffect": map[string]any{"type": p.effType, "time": p.effTime}, "swapEnable": 1, "effect": map[string]any{"enable": 1}},
+		"serial": p.Serial, "targetRegion": 2, "presetId": p.GUID,
+	}
+	_, err := n.call("POST", "/unico/v1/preset/apply", body)
+	return err
+}
+
+// Black: LED-Wand schwarz (FTB)? 1 ja, 0 nein
+func (n *Novastar) Black() (int, error) {
+	ws, err := n.wall()
+	if err != nil {
+		return -1, err
+	}
+	for _, s := range ws {
+		if s.FTB {
+			return 1, nil
+		}
+	}
+	return 0, nil
+}
+
+// SetBlack schaltet die LED-Wand schwarz (on) oder wieder hell und prüft danach.
+func (n *Novastar) SetBlack(on bool) error {
+	if !on {
+		_, err := n.Unblack()
+		return err
+	}
+	ws, err := n.wall()
+	if err != nil {
+		return err
+	}
+	var guids []string
+	t := 0
+	for _, s := range ws {
+		guids = append(guids, s.GUID)
+		if s.Time > t {
+			t = s.Time
+		}
+	}
+	body := map[string]any{"screenGuidList": guids, "ftb": map[string]any{"enable": 1, "time": t}}
+	var last error
+	for _, k := range []struct{ m, p string }{{"POST", "/unico/v1/ucenter/screen/ftb"}, {"PUT", "/unico/v1/screen/ftb"}} {
+		if _, err := n.call(k.m, k.p, body); err != nil {
+			last = err
+			continue
+		}
+		time.Sleep(400 * time.Millisecond)
+		if b, err := n.Black(); err == nil && b == 1 {
+			return nil
+		}
+		last = errors.New("VX400 hat nicht umgeschaltet")
+	}
+	if last != nil && strings.Contains(last.Error(), "nicht gefunden") {
+		last = errors.New("VX400 nimmt den Befehl „Schwarz“ nicht an")
+	}
+	return last
 }

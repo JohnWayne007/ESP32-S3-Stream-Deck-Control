@@ -37,16 +37,24 @@ type Config struct {
 	APIURL string // Adresse der Studio-API, Standard http://127.0.0.1:7710
 	APIKey string // API-Schlüssel (in der INI mit Windows-DPAPI verschlüsselt)
 	// Ablauf beim Spielstart (Reihenfolge: Spielzeit → öffnen → Reset → Black-Out → LED → Hotkey)
-	SetHalf       bool   // Spielzeit vom Stream Deck ins Spiel übernehmen
-	GameReset     bool   // Spiel zurücksetzen (Stand, Uhr, Ereignisse) – wie der Knopf „Reset“ in der Spielsteuerung
-	HotkeyOn      bool   // Hotkey auslösen (nur API-Modus)
-	HotkeyID      string // Hotkey, der nach dem Spielstart ausgelöst wird (nur API-Modus)
-	HotkeyName    string
-	ClearBlackout bool   // Black-Out der ScoreIn-Ausgaben beim Spielstart ausschalten
-	LedUnblack    bool   // „Schwarz“ der LED-Wand (Novastar VX400) beim Spielstart ausschalten
-	NovaURL       string // Adresse der Novastar-Weboberfläche
-	HallURL       string // Hallen-TV (Handball Display System), z. B. https://handballtv.mbtec.de
-	HallToken     string // Bearer-Token für das Hallen-TV (verschlüsselt gespeichert)
+	SetHalf         bool   // Spielzeit vom Stream Deck ins Spiel übernehmen
+	GameReset       bool   // Spiel zurücksetzen (Stand, Uhr, Ereignisse) – wie der Knopf „Reset“ in der Spielsteuerung
+	HotkeyOn        bool   // Hotkey auslösen (nur API-Modus)
+	HotkeyID        string // Hotkey, der nach dem Spielstart ausgelöst wird (nur API-Modus)
+	HotkeyName      string
+	ClearBlackout   bool   // Black-Out der ScoreIn-Ausgaben beim Spielstart ausschalten
+	LedUnblack      bool   // „Schwarz“ der LED-Wand (Novastar VX400) beim Spielstart ausschalten
+	NovaURL         string // Adresse der Novastar-Weboberfläche
+	StartPreset     int    // Preset des VX400, das beim Spielstart geladen wird (falls nicht aktiv); 0 = keins
+	StartPresetName string
+	HallURL         string // Hallen-TV (Handball Display System), z. B. https://handballtv.mbtec.de
+	HallToken       string // Bearer-Token für das Hallen-TV (verschlüsselt gespeichert)
+	// gemeinsam für Tablet-App und ESP (ab 2.7 nur noch hier gespeichert)
+	CustomMin     int    // eigene Spielzeit (Taste „2 × N“), 1–99
+	SIPort        int    // Port der ScoreIn-Webseiten am PC (Standard 5174)
+	SIStudioToken string // Schlüssel der ScoreIn-Fernbedienung (?studioToken=…, verschlüsselt gespeichert)
+	SIDeckToken   string // Schlüssel der ScoreIn-Spielsteuerung (#/deck?token=…, verschlüsselt gespeichert)
+	NuligaURL     string // Adresse der NuLiga-Import-Seite, leer = http://<PC>:8777/
 }
 
 // GameText: Anzeige des eingestellten Spiels
@@ -62,7 +70,7 @@ func (c Config) APIMode() bool { return true }
 
 func DefaultConfig() Config {
 	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast",
-		Mode: "api", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
+		CustomMin: 25, SIPort: 5174, Mode: "api", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -148,6 +156,30 @@ func ParseINI(r io.Reader, c *Config) error {
 			c.LedUnblack = v == "1"
 		case "novastar":
 			c.NovaURL = v
+		case "led_start_preset":
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+				c.StartPreset = n
+			}
+		case "led_start_preset_name":
+			c.StartPresetName = v
+		case "custom_min":
+			if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= 99 {
+				c.CustomMin = n
+			}
+		case "scorein_web_port":
+			if n, err := strconv.Atoi(v); err == nil && n > 0 && n < 65536 {
+				c.SIPort = n
+			}
+		case "scorein_studio_token":
+			if s, err := unprotectSecret(v); err == nil {
+				c.SIStudioToken = s
+			}
+		case "scorein_deck_token":
+			if s, err := unprotectSecret(v); err == nil {
+				c.SIDeckToken = s
+			}
+		case "nuliga_url":
+			c.NuligaURL = v
 		case "halltv_url":
 			c.HallURL = v
 		case "halltv_token":
@@ -318,9 +350,17 @@ func (c Config) INI() string {
 	fmt.Fprintf(&b, "clear_blackout=%s\r\n", b01(c.ClearBlackout))
 	fmt.Fprintf(&b, "led_unblack=%s\r\n", b01(c.LedUnblack))
 	fmt.Fprintf(&b, "novastar=%s\r\n", c.NovaURL)
+	fmt.Fprintf(&b, "led_start_preset=%d\r\n", c.StartPreset)
+	fmt.Fprintf(&b, "led_start_preset_name=%s\r\n", c.StartPresetName)
 	b.WriteString("; Hallen-TV (Handball Display System): Adresse und Token (verschlüsselt)\r\n")
 	fmt.Fprintf(&b, "halltv_url=%s\r\n", c.HallURL)
 	fmt.Fprintf(&b, "halltv_token=%s\r\n", protectSecret(c.HallToken))
+	b.WriteString("; Für Tablet-App und ESP: eigene Spielzeit, ScoreIn-Webseiten (Schlüssel verschlüsselt), NuLiga\r\n")
+	fmt.Fprintf(&b, "custom_min=%d\r\n", c.CustomMin)
+	fmt.Fprintf(&b, "scorein_web_port=%d\r\n", c.SIPort)
+	fmt.Fprintf(&b, "scorein_studio_token=%s\r\n", protectSecret(c.SIStudioToken))
+	fmt.Fprintf(&b, "scorein_deck_token=%s\r\n", protectSecret(c.SIDeckToken))
+	fmt.Fprintf(&b, "nuliga_url=%s\r\n", c.NuligaURL)
 	return b.String()
 }
 
@@ -423,20 +463,22 @@ func SaveConfig(c Config) error {
 
 // ScoreInForm: Angaben des Bereichs „ScoreIn-Steuerung“ im Einstellungsfenster
 type ScoreInForm struct {
-	Mode          string
-	APIURL        string
-	APIKey        string // leer = gespeicherten behalten
-	GameID        string
-	GameLabel     string
-	Home, Away    string
-	HotkeyID      string
-	HotkeyName    string
-	SetHalf       bool
-	GameReset     bool
-	HotkeyOn      bool
-	ClearBlackout bool
-	LedUnblack    bool
-	NovaURL       string
+	Mode            string
+	APIURL          string
+	APIKey          string // leer = gespeicherten behalten
+	GameID          string
+	GameLabel       string
+	Home, Away      string
+	HotkeyID        string
+	HotkeyName      string
+	SetHalf         bool
+	GameReset       bool
+	HotkeyOn        bool
+	ClearBlackout   bool
+	LedUnblack      bool
+	NovaURL         string
+	StartPreset     int
+	StartPresetName string
 }
 
 // ApplyScoreIn übernimmt die Angaben in die Einstellungen und prüft sie
@@ -462,6 +504,10 @@ func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
 	}
 	c.SetHalf, c.GameReset, c.HotkeyOn = w.SetHalf, w.GameReset, w.HotkeyOn
 	c.ClearBlackout, c.LedUnblack, c.NovaURL = w.ClearBlackout, w.LedUnblack, strings.TrimSpace(w.NovaURL)
+	c.StartPreset, c.StartPresetName = w.StartPreset, w.StartPresetName
+	if c.StartPreset > 0 && c.NovaURL == "" {
+		return c, errors.New("Für das Preset beim Start bitte die Adresse der LED-Wand (VX400) eintragen.")
+	}
 	{
 		if c.APIKey == "" {
 			return c, errors.New("Für die Studio-API bitte den API-Schlüssel aus ScoreIn eintragen.")
