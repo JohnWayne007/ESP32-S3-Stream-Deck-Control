@@ -1,8 +1,8 @@
 {
-  "versionCode": 28,
-  "versionName": "6.1",
-  "apk": "ScoreIn-Helper-6.1.apk",
-  "size": 114589,
-  "sha256": "204fdb435a4440d6510347f3d0f69a33cb02a8eda3ceadb8e752bf5fc3946f51",
-  "notes": "ScoreIn-Webseiten und LED-Wand-Adresse nur noch im PC-Helper (ab 2.7.1); Abschnitt Helper-Skript entfernt."
+  "versionCode": 29,
+  "versionName": "6.2",
+  "apk": "ScoreIn-Helper-6.2.apk",
+  "size": 114545,
+  "sha256": "bbb930ba31f9673ac2ea6c5a9941ce2da1438ce6635af31c387b2a3347186d91",
+  "notes": "ScoreIn-Webseiten werden mit Token im Klartext angezeigt (Werte aus dem PC-Helper)."
 }
