@@ -326,7 +326,7 @@ Ab Firmware 3.0 fragt der ESP die LED-Wand **über den PC-Helper** ab und steuer
 
 #### 7.5 Netzwerk
 
-![Bereich Netzwerk](images/05-netzwerk.png)
+![Bereich Netzwerk](images/05-netzwerk-3.0.png)
 
 | Element                         | Bedeutung                                                                                                   |
 |---------------------------------|-------------------------------------------------------------------------------------------------------------|
@@ -345,7 +345,7 @@ WLAN oder öffnet den Setup-Hotspot.
 
 #### 7.6 Firmware-Update
 
-![Bereich Firmware-Update](images/06-firmware-update.png)
+![Bereich Firmware-Update](images/06-firmware-update-3.0.png)
 
 | Element                 | Bedeutung                                                               |
 |-------------------------|-------------------------------------------------------------------------|
@@ -360,7 +360,7 @@ Details: Kapitel 10.
 
 #### 7.7 Einstellungen sichern
 
-![Bereich Einstellungen sichern](images/07-sicherung.png)
+![Bereich Einstellungen sichern](images/07-sicherung-3.0.png)
 
 - **Sicherung herunterladen** – speichert alle Einstellungen als JSON-Datei.
 - **Sicherung wiederherstellen** – Datei wählen → **Wiederherstellen & Neustart**.
