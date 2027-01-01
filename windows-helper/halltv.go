@@ -151,17 +151,24 @@ func SpeakerOn(st map[string]bool) (on, known bool) {
 	return false, false
 }
 
-// SetSpeaker schaltet den Sprecher an oder aus. Der Knopf „Sprecher Off“ ist ein Umschalter (grün = an,
-// rot = aus); deshalb wird nur gedrückt, wenn der Zustand nicht schon stimmt, und danach geprüft.
+// SetSpeaker schaltet den Sprecher an oder aus (Knopf „Sprecher Off“).
 func (h *HallTV) SetSpeaker(on bool, wait func(i int)) (map[string]bool, bool, error) {
+	b, _ := HallButtonByID("sprecher")
+	return h.SetToggle(b, on, wait)
+}
+
+// SetToggle bringt einen Umschalter in den gewünschten Zustand (grün = an, rot = aus). Die Knöpfe
+// schalten bei jedem Druck um; deshalb wird nur gedrückt, wenn der Zustand nicht schon stimmt, und danach geprüft.
+func (h *HallTV) SetToggle(b HallButton, on bool, wait func(i int)) (map[string]bool, bool, error) {
 	st, err := h.Status()
 	if err != nil {
 		return nil, false, err
 	}
-	if cur, known := SpeakerOn(st); known && cur == on {
+	want := map[bool]int{true: 1, false: 0}[on]
+	if ToggleState(st, b.Action) == want {
 		return st, false, nil
 	}
-	if err := h.Action(HallSpeakerOff); err != nil {
+	if err := h.Action(b.Action); err != nil {
 		return st, false, err
 	}
 	for i := 0; i < 5; i++ {
@@ -171,14 +178,14 @@ func (h *HallTV) SetSpeaker(on bool, wait func(i int)) (map[string]bool, bool, e
 		if st, err = h.Status(); err != nil {
 			return nil, true, err
 		}
-		if cur, known := SpeakerOn(st); known && cur == on {
+		if ToggleState(st, b.Action) == want {
 			return st, true, nil
 		}
 	}
-	if _, known := SpeakerOn(st); !known {
+	if ToggleState(st, b.Action) < 0 {
 		return st, true, nil // Zustand nicht lesbar: Befehl ist gesendet
 	}
-	return st, true, fmt.Errorf("Hallen-TV hat nicht umgeschaltet (Sprecher ist weiter %s)", map[bool]string{true: "aus", false: "an"}[on])
+	return st, true, fmt.Errorf("Hallen-TV hat nicht umgeschaltet (%s ist weiter %s)", b.Name, b.StateWord(!on))
 }
 
 func hallWait(i int) { time.Sleep(time.Duration(300+300*i) * time.Millisecond) }
@@ -212,18 +219,27 @@ func noteHall(st map[string]bool, err error) {
 	}
 }
 
-// hallStateText: Zeile für das Menü, z. B. „Sprecher ist an (vor 12 s)“
+// hallAge: „gerade eben“, „vor 40 s“, „vor 3 Min.“, „vor 2 Std.“
+func hallAge(d time.Duration) string {
+	switch {
+	case d < 5*time.Second:
+		return "gerade eben"
+	case d < time.Minute:
+		return fmt.Sprintf("vor %d s", int(d.Seconds()))
+	case d < time.Hour:
+		return fmt.Sprintf("vor %d Min.", int(d.Minutes()))
+	}
+	return fmt.Sprintf("vor %d Std.", int(d.Hours()))
+}
+
+// hallStateText: Zeile für das Menü, z. B. „Sprecher ist AN (vor 12 s)“
 func hallStateText() string {
 	hallCache.Lock()
 	defer hallCache.Unlock()
 	if hallCache.at.IsZero() {
 		return "Sprecher: wird abgefragt …"
 	}
-	age := time.Since(hallCache.at).Round(time.Second)
-	ago := " (gerade eben)"
-	if age >= 5*time.Second {
-		ago = fmt.Sprintf(" (vor %s)", age.String())
-	}
+	ago := " (" + hallAge(time.Since(hallCache.at)) + ")"
 	switch {
 	case hallCache.err != "":
 		return "Fehler: " + hallCache.err
@@ -241,19 +257,37 @@ type HallButton struct {
 	Action  string // Wert für action=… (wie auf der Webseite)
 	Toggle  bool   // Umschalter mit Zustand (grün = an, rot = aus)
 	Confirm bool   // folgenreich: nur mit Bestätigung
+	Name    string // Anzeige im Menü
+	On, Off string // Zustandswörter (grün / rot)
 }
 
 var HallButtons = []HallButton{
-	{"auto-off", "Auto Off", true, false},
-	{"auto-off-60", "Auto Off 60sek", true, false},
-	{"sprecher", "Sprecher Off", true, false},
-	{"musik", "Musik Off", true, false},
-	{"caches", "Caches löschen", false, true},
-	{"restart-videodj", "Restart Videodj", false, true},
-	{"restart-desktop", "Restart desktop", false, true},
-	{"reboot", "Reboot", false, true},
-	{"tv-on", "TV On", false, false},
-	{"tv-off", "TV Off", false, false},
+	{"auto-off", "Auto Off", true, false, "Auto Off", "AKTIV", "INAKTIV"},
+	{"auto-off-60", "Auto Off 60sek", true, false, "Auto Off 60 sek", "AKTIV", "INAKTIV"},
+	{"sprecher", "Sprecher Off", true, false, "Sprecher", "AN", "AUS"},
+	{"musik", "Musik Off", true, false, "Musik", "AN", "AUS"},
+	{"caches", "Caches löschen", false, true, "Caches löschen", "", ""},
+	{"restart-videodj", "Restart Videodj", false, true, "Restart Videodj", "", ""},
+	{"restart-desktop", "Restart desktop", false, true, "Restart Desktop", "", ""},
+	{"reboot", "Reboot", false, true, "Reboot", "", ""},
+	{"tv-on", "TV On", false, false, "TV On", "", ""},
+	{"tv-off", "TV Off", false, false, "TV Off", "", ""},
+}
+
+// StateWord: Zustand in Worten, z. B. „AN (grün)“
+func (b HallButton) StateWord(on bool) string {
+	if on {
+		return b.On + " (grün)"
+	}
+	return b.Off + " (rot)"
+}
+
+// ActionWord: was ein Klick bewirkt
+func (b HallButton) ActionWord(on bool) string {
+	if b.On == "AN" {
+		return map[bool]string{true: "ausschalten", false: "einschalten"}[on]
+	}
+	return map[bool]string{true: "deaktivieren", false: "aktivieren"}[on]
 }
 
 func HallButtonByID(id string) (HallButton, bool) {

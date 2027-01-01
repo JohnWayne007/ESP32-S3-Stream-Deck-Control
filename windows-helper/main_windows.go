@@ -104,6 +104,12 @@ func main() {
 		firstRun(&cfg)
 	}
 	startServer(cfg)
+	go func() { // Hallen-TV-Zustand aktuell halten (für das Menü am Symbol)
+		for {
+			hallRefresh(true)
+			time.Sleep(30 * time.Second)
+		}
+	}()
 	if cfg.Key == "" {
 		// noch nicht eingerichtet: Einstellungen beim ESP holen (Helper-Skript im Webinterface)
 		importFromESP(true)
@@ -812,8 +818,6 @@ func applyImport(im Config, src string) {
 // ---------- Hallen-TV ----------
 
 const (
-	cmdHallOn       = 400
-	cmdHallOff      = 401
 	cmdHallSettings = 402
 	cmdHallBtnFirst = 410 // 410..419: Schaltflächen der Seite /service
 )
@@ -853,48 +857,41 @@ func addHallMenu(m uintptr) {
 	}
 	hallRefresh(false)
 	hallCache.Lock()
-	sp := hallCache.speaker
+	sp, states, herr, at := hallCache.speaker, hallCache.states, hallCache.err, hallCache.at
 	hallCache.Unlock()
-	addItem(sub, MF_GRAYED, 0, hallStateText())
-	addItem(sub, MF_SEPARATOR, 0, "")
-	on, off := uint32(MF_STRING), uint32(MF_STRING)
-	if sp == 1 {
-		on |= MF_CHECKED
+	switch {
+	case at.IsZero():
+		addItem(sub, MF_GRAYED, 0, "Stand wird abgefragt … (Menü gleich noch einmal öffnen)")
+	case herr != "":
+		addItem(sub, MF_GRAYED, 0, "Fehler: "+herr)
+	default:
+		addItem(sub, MF_GRAYED, 0, "Stand "+hallAge(time.Since(at))+" – Klick schaltet um:")
 	}
-	if sp == 0 {
-		off |= MF_CHECKED
-	}
-	addItem(sub, on, cmdHallOn, "Sprecher an")
-	addItem(sub, off, cmdHallOff, "Sprecher aus")
-	addItem(sub, MF_SEPARATOR, 0, "")
-	hallCache.Lock()
-	states := hallCache.states
-	hallCache.Unlock()
 	for i, b := range HallButtons {
 		if i > 0 && (b.Toggle != HallButtons[i-1].Toggle || b.Confirm != HallButtons[i-1].Confirm) {
 			addItem(sub, MF_SEPARATOR, 0, "")
 		}
-		flags, text := uint32(MF_STRING), b.Action
-		if b.Confirm {
-			text += " …"
-		}
+		text := b.Name
 		if b.Toggle {
 			switch ToggleState(states, b.Action) {
 			case 1:
-				flags |= MF_CHECKED
-				text += "\t(grün)"
+				text = "●  " + b.Name + ":  " + b.StateWord(true) + "\t→ " + b.ActionWord(true)
 			case 0:
-				text += "\t(rot)"
+				text = "○  " + b.Name + ":  " + b.StateWord(false) + "\t→ " + b.ActionWord(false)
+			default:
+				text = "?  " + b.Name + ":  Zustand unbekannt\t→ umschalten"
 			}
+		} else if b.Confirm {
+			text += " …\t(mit Rückfrage)"
 		}
-		addItem(sub, flags, cmdHallBtnFirst+i, text)
+		addItem(sub, MF_STRING, cmdHallBtnFirst+i, text)
 	}
 	addItem(sub, MF_SEPARATOR, 0, "")
 	addItem(sub, MF_STRING, cmdHallSettings, "Hallen-TV einstellen …")
 	title := "Hallen-TV"
 	switch sp {
 	case 1:
-		title += " – Sprecher an"
+		title += " – Sprecher AN"
 	case 0:
 		title += " – Sprecher AUS"
 	}
@@ -912,44 +909,34 @@ func hallMenuCommand(cmd int) bool {
 		}
 		c := srv.Config()
 		h := NewHallTV(c.HallURL, c.HallToken)
+		hallCache.Lock()
+		cur := ToggleState(hallCache.states, b.Action)
+		hallCache.Unlock()
 		go func() {
-			st, err := h.Press(b, hallWait)
+			var st map[string]bool
+			var err error
+			if b.Toggle && cur >= 0 {
+				st, _, err = h.SetToggle(b, cur == 0, hallWait) // in den anderen Zustand
+			} else {
+				st, err = h.Press(b, hallWait)
+			}
 			noteHall(st, err)
 			if err != nil {
 				logf("Hallen-TV: „%s“ – %v", b.Action, err)
-				balloonKind("Hallen-TV", "„"+b.Action+"“ nicht möglich: "+err.Error(), NIIF_WARNING)
+				balloonKind("Hallen-TV", b.Name+": nicht möglich – "+err.Error(), NIIF_WARNING)
 				return
 			}
 			logf("Hallen-TV: „%s“ (Menü)", b.Action)
-			msg := "„" + b.Action + "“ gesendet"
+			msg := "„" + b.Name + "“ gesendet"
 			if b.Toggle {
 				switch ToggleState(st, b.Action) {
 				case 1:
-					msg = "„" + b.Action + "“ ist jetzt grün (an)"
+					msg = b.Name + " ist jetzt " + b.StateWord(true)
 				case 0:
-					msg = "„" + b.Action + "“ ist jetzt rot (aus)"
+					msg = b.Name + " ist jetzt " + b.StateWord(false)
 				}
 			}
 			balloonKind("Hallen-TV", msg, NIIF_INFO)
-		}()
-	case cmd == cmdHallOn || cmd == cmdHallOff:
-		on := cmd == cmdHallOn
-		c := srv.Config()
-		h := NewHallTV(c.HallURL, c.HallToken)
-		what := map[bool]string{true: "an", false: "aus"}[on]
-		go func() {
-			st, sent, err := h.SetSpeaker(on, hallWait)
-			noteHall(st, err)
-			switch {
-			case err != nil:
-				logf("Hallen-TV: Sprecher %s – %v", what, err)
-				balloonKind("Hallen-TV", "Sprecher "+what+" nicht möglich: "+err.Error(), NIIF_WARNING)
-			case !sent:
-				balloonKind("Hallen-TV", "Sprecher ist schon "+what+".", NIIF_INFO)
-			default:
-				logf("Hallen-TV: Sprecher %s (Menü)", what)
-				balloonKind("Hallen-TV", hallStateText(), NIIF_INFO)
-			}
 		}()
 	default:
 		return false
