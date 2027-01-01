@@ -115,4 +115,30 @@ final class Ui {
     static void recolor(Button b, int bg) {
         b.setBackground(box(b.getContext(), bg, 0));
     }
+
+    /** Rahmen um einen Teil eines Textes (z. B. die einstellbare Minutenzahl auf einer Taste). */
+    static final class BoxSpan extends android.text.style.ReplacementSpan {
+        private final int color, stroke, pad;
+        BoxSpan(Context c, int color) { this.color = color; stroke = dp(c, 2); pad = dp(c, 6); }
+        @Override public int getSize(android.graphics.Paint p, CharSequence t, int s, int e, android.graphics.Paint.FontMetricsInt fm) {
+            return Math.round(p.measureText(t, s, e)) + 2 * pad;
+        }
+        @Override public void draw(android.graphics.Canvas c, CharSequence t, int s, int e, float x, int top, int y, int bottom,
+                                   android.graphics.Paint p) {
+            float w = p.measureText(t, s, e);
+            android.graphics.Paint.FontMetrics fm = p.getFontMetrics();
+            android.graphics.RectF r = new android.graphics.RectF(x + stroke, y + fm.ascent + stroke, x + w + 2 * pad - stroke, y + fm.descent - stroke);
+            int old = p.getColor();
+            android.graphics.Paint.Style st = p.getStyle();
+            float sw = p.getStrokeWidth();
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(stroke);
+            p.setColor(color);
+            c.drawRoundRect(r, pad, pad, p);
+            p.setStyle(st);
+            p.setStrokeWidth(sw);
+            p.setColor(old);
+            c.drawText(t, s, e, x + pad, y, p);
+        }
+    }
 }

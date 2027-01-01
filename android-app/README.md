@@ -63,6 +63,11 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.11
+
+- Spiel einstellen: bei „2 × N“ ist nur die Zahl orange umrandet; sonst hat keine Taste einen Rahmen außer dem hellgrünen für die Spielzeit des eingestellten Spiels.
+- Neuer Schritt im Status: „Uhr anhalten“ (Helper ab 2.6 hält eine laufende Spieluhr über die Studio-API an).
+
 ## Neu in 5.10
 
 - Spiel einstellen: nur noch die einstellbare Taste „2 × N“ hat einen orangen Rahmen. Die Taste, die der Spielzeit des aktuell eingestellten Spiels entspricht, bekommt einen hellgrünen Rahmen; gibt es diese Zeit nicht als feste Taste, übernimmt „2 × N“ sie. Braucht `streamdeck-helper.exe` ab 2.5.5 (Studio-API).

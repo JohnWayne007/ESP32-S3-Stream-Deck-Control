@@ -20,8 +20,6 @@ const (
 	idOutput   = 105
 	idHotkeyOn = 107
 	idLoadSI   = 108
-	idModeCDP  = 109
-	idModeAPI  = 110
 	idGame     = 111
 	idHotkey   = 112
 	idHallTest = 114
@@ -40,11 +38,11 @@ var (
 
 // Bereich „ScoreIn-Steuerung“ (rechte Spalte)
 var (
-	rbCDP, rbAPI, edAPIURL, edAPIKey, cbGame, cbHotkey, chkBlack, chkLED, edNova, stSI, btnLoadSI uintptr
-	chkHalf, chkReset, chkHotkey                                                                  uintptr
-	gameChoices                                                                                   []GameChoice
-	hotkeyChoices                                                                                 []hotkeyItem
-	siRes                                                                                         struct {
+	edAPIURL, edAPIKey, cbGame, cbHotkey, chkBlack, chkLED, edNova, stSI, btnLoadSI uintptr
+	chkHalf, chkReset, chkHotkey                                                    uintptr
+	gameChoices                                                                     []GameChoice
+	hotkeyChoices                                                                   []hotkeyItem
+	siRes                                                                           struct {
 		games   []GameChoice
 		hotkeys []hotkeyItem
 		msg     string
@@ -367,8 +365,6 @@ func settingsProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			scoreInModeChanged()
 		case idLoadSI:
 			loadScoreInLists()
-		case idModeCDP, idModeAPI:
-			scoreInModeChanged()
 		case idHallTest:
 			testHall()
 		}
@@ -397,11 +393,7 @@ func fontHeight() uintptr {
 }
 
 func scoreInSummary(c Config) string {
-	how := "Fernsteuer-Port"
-	if c.APIMode() {
-		how = "Studio-API"
-	}
-	return how + " · " + c.GameText()
+	return "Studio-API · " + c.GameText()
 }
 
 const (
@@ -443,16 +435,8 @@ func buildScoreInColumn(c Config) {
 	// Spalte von x 540 bis 1004; Texte so breit bzw. zweizeilig, dass nichts abgeschnitten wird
 	const x0, fw, lw, ex2, w2 = 540, 464, 120, 664, 340
 	yy := 14
-	label("ScoreIn-Steuerung\r\nfür „ScoreIn mit Spiel starten“ (Stream Deck, Tablet-App, Menü)", x0, yy, fw, 38)
-	yy += 44
-	rbCDP = ctl("BUTTON", "Fernsteuer-Port (bisher) – ScoreIn startet für jedes Spiel neu", WS_TABSTOP|WS_GROUP|BS_AUTORADIO, 0, x0, yy, fw, 22, idModeCDP)
-	yy += 24
-	rbAPI = ctl("BUTTON", "Studio-API (ScoreIn ab 3.1, Add-on) – ohne Neustart, mit Hotkey", BS_AUTORADIO, 0, x0, yy, fw, 22, idModeAPI)
-	if c.APIMode() {
-		sendMsg(rbAPI, BM_SETCHECK, 1, 0)
-	} else {
-		sendMsg(rbCDP, BM_SETCHECK, 1, 0)
-	}
+	label("ScoreIn-Steuerung über die Studio-API (ScoreIn ab 3.1, Add-on)\r\nfür „ScoreIn mit Spiel starten“ (Stream Deck, Tablet-App, Menü)", x0, yy, fw, 38)
+	yy += 14
 	yy += 30
 	label("API-Adresse", x0, yy+4, lw, 20)
 	edAPIURL = edit(c.APIURL, ex2, yy, w2, 0)
@@ -502,19 +486,14 @@ func buildScoreInColumn(c Config) {
 	gameChoices, hotkeyChoices = nil, nil
 	fillScoreInCombos(c, nil, nil)
 	scoreInModeChanged()
-	if (c.APIMode() && c.APIKey != "") || (!c.APIMode() && len(scoreInPIDs()) > 0) {
+	if c.APIKey != "" {
 		loadScoreInLists()
 	} else {
 		setText(stSI, "Holt die Auswahl aus ScoreIn.")
 	}
 }
 
-func scoreInMode() string {
-	if sendMsg(rbAPI, BM_GETCHECK, 0, 0) == 1 {
-		return "api"
-	}
-	return "cdp"
-}
+func scoreInMode() string { return "api" }
 
 func scoreInModeChanged() {
 	api := scoreInMode() == "api"

@@ -22,7 +22,7 @@ func TestApplyScoreIn(t *testing.T) {
 	if err != nil || n2.APIKey != "k" || n2.HotkeyName != "" {
 		t.Fatal("Schlüssel behalten / Hotkey leeren", err, n2)
 	}
-	if _, err := ApplyScoreIn(c, ScoreInForm{Mode: "cdp", LedUnblack: true}); err == nil {
+	if _, err := ApplyScoreIn(c, ScoreInForm{APIKey: "k", GameID: "g", LedUnblack: true}); err == nil {
 		t.Fatal("LED ohne Adresse")
 	}
 }

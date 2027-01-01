@@ -155,6 +155,13 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 		return "Der API-Schlüssel darf keine Daten ändern (Recht „write“ fehlt) – in ScoreIn einen Schlüssel mit „write“ und „control“ anlegen.", false
 	}
 
+	// 1b. Läuft in der Spielsteuerung eine Spieluhr, wird sie angehalten
+	setStage("clock")
+	if msg := stopRunningClock(api, h, st.Has("control")); msg != "" {
+		markStep("clock", "fail")
+		return msg, false
+	}
+
 	// 2. Spiel und Spielzeit
 	setStage("half")
 	g, err := api.Game(c.GameID)
@@ -261,4 +268,29 @@ func RunAPIStart(h ScoreInHost, c Config, half int, led LEDUnblack) (msg string,
 		msg += " · " + strings.Join(extra, " · ")
 	}
 	return msg, ok
+}
+
+// stopRunningClock: hält eine laufende Spieluhr über die Studio-API an und wartet, bis sie steht.
+// Leere Rückgabe = Uhr steht (oder kein Spiel offen).
+func stopRunningClock(api *StudioAPI, h ScoreInHost, control bool) string {
+	l, err := api.Live()
+	if err != nil {
+		return "Spielstand lesen: " + err.Error()
+	}
+	if !l.Running() {
+		return ""
+	}
+	if !control {
+		return "Die Spieluhr läuft – zum Anhalten braucht der API-Schlüssel das Recht „control“."
+	}
+	if err := api.StopClock(l.GameID); err != nil {
+		return "Spieluhr anhalten: " + err.Error()
+	}
+	for i := 0; i < 10; i++ {
+		h.Sleep(300 * time.Millisecond)
+		if l, err = api.Live(); err == nil && !l.Running() {
+			return ""
+		}
+	}
+	return "Die Spieluhr lässt sich nicht anhalten – bitte in ScoreIn anhalten und erneut starten."
 }

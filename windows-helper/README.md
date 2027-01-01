@@ -36,7 +36,7 @@ Im Einstellungsfenster rechts, Bereich **ScoreIn-Steuerung** (ab 2.2; in 2.1 war
 Browser). „Spiele und Hotkeys laden“ füllt die Auswahllisten aus ScoreIn:
 
 - **Art der Steuerung**
-  - *Fernsteuer-Port (bisher)*: wie oben, ScoreIn wird für jeden Spielstart neu gestartet.
+  - *Fernsteuer-Port (bisher)*: ab 2.6 entfernt – es gibt nur noch die Studio-API.
   - *Studio-API* (ScoreIn ab 3.1 mit Add-on „Studio-API“): Spielzeit setzen, Spiel prüfen und Hotkey
     auslösen über die offizielle Schnittstelle (`http://127.0.0.1:7710/api/v1`). **Kein Neustart**, wenn
     ScoreIn schon mit Fernsteuer-Port läuft (z. B. vom letzten Spielstart oder „ScoreIn starten“).

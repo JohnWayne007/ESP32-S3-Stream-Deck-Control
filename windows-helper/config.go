@@ -57,11 +57,12 @@ func (c Config) GameText() string {
 	return c.GameHome + " gegen " + c.GameAway
 }
 
-func (c Config) APIMode() bool { return c.Mode == "api" }
+// APIMode: seit 2.6 gibt es nur noch die Studio-API (der Modus „Fernsteuer-Port“ ist entfernt).
+func (c Config) APIMode() bool { return true }
 
 func DefaultConfig() Config {
 	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast",
-		Mode: "cdp", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
+		Mode: "api", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -121,7 +122,7 @@ func ParseINI(r io.Reader, c *Config) error {
 			c.GameLabel = v
 		case "scorein_mode":
 			if v == "api" || v == "cdp" {
-				c.Mode = v
+				c.Mode = "api" // alter Wert „cdp“ wird zu „api“
 			}
 		case "scorein_api_url":
 			if v != "" {
@@ -440,10 +441,7 @@ type ScoreInForm struct {
 
 // ApplyScoreIn übernimmt die Angaben in die Einstellungen und prüft sie
 func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
-	if w.Mode != "api" && w.Mode != "cdp" {
-		return c, errors.New("Bitte die Art der ScoreIn-Steuerung wählen.")
-	}
-	c.Mode = w.Mode
+	c.Mode = "api"
 	c.APIURL = strings.TrimSpace(w.APIURL)
 	if c.APIURL == "" {
 		c.APIURL = DefaultAPIURL
@@ -464,7 +462,7 @@ func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
 	}
 	c.SetHalf, c.GameReset, c.HotkeyOn = w.SetHalf, w.GameReset, w.HotkeyOn
 	c.ClearBlackout, c.LedUnblack, c.NovaURL = w.ClearBlackout, w.LedUnblack, strings.TrimSpace(w.NovaURL)
-	if c.Mode == "api" {
+	{
 		if c.APIKey == "" {
 			return c, errors.New("Für die Studio-API bitte den API-Schlüssel aus ScoreIn eintragen.")
 		}

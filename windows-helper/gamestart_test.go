@@ -21,6 +21,8 @@ type fakeStudio struct {
 	patches  []string
 	triggers []string
 	calls    []string
+	running  bool // Spieluhr läuft
+	stops    int
 }
 
 func newFakeStudio() *fakeStudio {
@@ -47,6 +49,20 @@ func (f *fakeStudio) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			a = f.active
 		}
 		json.NewEncoder(w).Encode(map[string]any{"apiVersion": "1", "studioVersion": "3.1.0", "sports": []string{"handball"}, "rights": f.rights, "activeGameId": a})
+	case r.URL.Path == "/api/v1/live" && r.Method == "GET":
+		if f.active == "" {
+			io.WriteString(w, `{"gameId":null,"game":null}`)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"gameId": f.active, "game": map[string]any{"clock": map[string]any{"seconds": 100, "running": f.running}}})
+	case r.URL.Path == "/api/v1/live/commands" && r.Method == "POST":
+		b, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(b), "clock.stop") {
+			f.stops++
+			f.running = false
+		}
+		w.WriteHeader(202)
+		io.WriteString(w, `{"accepted":true}`)
 	case r.URL.Path == "/api/v1/games/g1" && r.Method == "GET":
 		json.NewEncoder(w).Encode(f.game)
 	case r.URL.Path == "/api/v1/games/g1" && r.Method == "PATCH":
@@ -335,17 +351,17 @@ func TestStartPlan(t *testing.T) {
 	for _, s := range StartPlan(c, 20) {
 		keys = append(keys, s.Key)
 	}
-	want := "scorein api half open reset blackout led hotkey"
+	want := "scorein api clock half open reset blackout led hotkey"
 	if strings.Join(keys, " ") != want {
 		t.Fatalf("%v", keys)
 	}
-	c.SetHalf, c.GameReset, c.HotkeyOn, c.Mode = false, false, false, "cdp"
+	c.SetHalf, c.GameReset, c.HotkeyOn = false, false, false
 	keys = nil
 	for _, s := range StartPlan(c, 0) {
 		keys = append(keys, s.Key)
 	}
-	if strings.Join(keys, " ") != "scorein open blackout led" {
-		t.Fatalf("cdp: %v", keys)
+	if strings.Join(keys, " ") != "scorein api clock open blackout led" {
+		t.Fatalf("ohne Haken: %v", keys)
 	}
 }
 
@@ -356,7 +372,7 @@ func TestStageNow(t *testing.T) {
 		t.Fatal(s)
 	}
 	p := StartPlan(c, 20)
-	if StageIndex(p, "reset") != 5 || StageIndex(p, "x") != 0 {
+	if StageIndex(p, "reset") != 6 || StageIndex(p, "x") != 0 {
 		t.Fatal(StageIndex(p, "reset"))
 	}
 }
@@ -378,5 +394,22 @@ func TestStageResults(t *testing.T) {
 	finishStages(false)
 	if stageResults()["scorein"] != "fail" {
 		t.Fatal(stageResults())
+	}
+}
+
+func TestAPIStartStopsRunningClock(t *testing.T) {
+	fs := newFakeStudio()
+	fs.active, fs.running = "g1", true
+	srv := httptest.NewServer(fs)
+	defer srv.Close()
+	h := &fakeHost{cdp: true, running: true, studio: fs}
+	c := apiCfg(srv.URL)
+	c.HotkeyID = ""
+	RunAPIStart(h, c, 30, nil)
+	if fs.stops != 1 || fs.running {
+		t.Fatalf("Uhr nicht angehalten: stops=%d", fs.stops)
+	}
+	if stageResults()["clock"] != "ok" {
+		t.Fatalf("%v", stageResults())
 	}
 }

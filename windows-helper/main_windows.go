@@ -446,12 +446,8 @@ func addScoreInMenu(m uintptr) {
 	for _, h := range gameHalves {
 		addItem(games, MF_STRING, cmdSIGame+h, fmt.Sprintf("2 × %d Min.", h))
 	}
-	how := "Fernsteuer-Port"
-	if c.APIMode() {
-		how = "Studio-API"
-	}
-	pAppendMenuW.Call(sub, MF_POPUP, games, uintptr(unsafe.Pointer(u16(fmt.Sprintf("ScoreIn mit Spiel „%s“ starten (%s)", c.GameText(), how)))))
-	addItem(sub, MF_STRING, cmdSIStart, "ScoreIn starten (fernsteuerbar, ohne Spiel)")
+	pAppendMenuW.Call(sub, MF_POPUP, games, uintptr(unsafe.Pointer(u16(fmt.Sprintf("ScoreIn mit Spiel „%s“ starten", c.GameText())))))
+	addItem(sub, MF_STRING, cmdSIStart, "ScoreIn starten (ohne Spiel)")
 	addItem(sub, MF_STRING, cmdSIQuit, "ScoreIn beenden")
 	addItem(sub, MF_SEPARATOR, 0, "")
 	addItem(sub, MF_STRING, cmdSISettings, "ScoreIn-Steuerung einstellen …")

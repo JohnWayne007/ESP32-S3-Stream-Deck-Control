@@ -27,12 +27,9 @@ func StartPlan(c Config, half int) []PlanStep {
 		game = "(kein Spiel gewählt)"
 	}
 	var p []PlanStep
-	if c.APIMode() {
-		p = append(p, PlanStep{"scorein", "ScoreIn prüfen – läuft es ohne Fernsteuer-Port, wird es einmal neu gestartet"},
-			PlanStep{"api", "Mit der Studio-API verbinden"})
-	} else {
-		p = append(p, PlanStep{"scorein", "ScoreIn beenden und mit Fernsteuer-Port neu starten"})
-	}
+	p = append(p, PlanStep{"scorein", "ScoreIn prüfen (wird bei Bedarf einmal neu gestartet)"},
+		PlanStep{"api", "Mit der Studio-API verbinden"},
+		PlanStep{"clock", "Laufende Spieluhr anhalten"})
 	if c.SetHalf {
 		p = append(p, PlanStep{"half", "Spielzeit " + min + " ins Spiel übernehmen"})
 	}
@@ -46,7 +43,7 @@ func StartPlan(c Config, half int) []PlanStep {
 	if c.LedUnblack {
 		p = append(p, PlanStep{"led", "LED-Wand: „Schwarz“ aus"})
 	}
-	if c.APIMode() && c.HotkeyOn && c.HotkeyID != "" {
+	if c.HotkeyOn && c.HotkeyID != "" {
 		p = append(p, PlanStep{"hotkey", "Hotkey „" + c.HotkeyName + "“ auslösen"})
 	}
 	return p
@@ -134,10 +131,9 @@ func curStage() (string, int) {
 func StageNow(c Config, key string, half int) string {
 	switch key {
 	case "scorein":
-		if c.APIMode() {
-			return "ScoreIn wird geprüft …"
-		}
-		return "ScoreIn wird neu gestartet …"
+		return "ScoreIn wird geprüft …"
+	case "clock":
+		return "Spieluhr wird angehalten …"
 	case "api":
 		return "Verbindung zur Studio-API …"
 	case "half":
@@ -179,7 +175,7 @@ var gameHalfCache struct {
 
 // GameHalf: 0 = unbekannt (kein API-Modus, kein Spiel, API nicht erreichbar)
 func GameHalf(c Config) int {
-	if !c.APIMode() || c.GameID == "" || c.APIKey == "" {
+	if c.GameID == "" || c.APIKey == "" {
 		return 0
 	}
 	gameHalfCache.Lock()

@@ -1,8 +1,8 @@
 {
-  "versionCode": 24,
-  "versionName": "5.10",
-  "apk": "ScoreIn-Helper-5.10.apk",
-  "size": 110402,
-  "sha256": "7f62282454a2a3481e9cc3aeb2aaea669f0f9ebc199dc2c337f10e822a302cee",
-  "notes": "Spiel einstellen: Taste mit der Spielzeit des eingestellten Spiels hellgrün umrandet; gibt es die Zeit nicht, übernimmt „2 × N“ sie. Nur „2 × N“ orange umrandet."
+  "versionCode": 25,
+  "versionName": "5.11",
+  "apk": "ScoreIn-Helper-5.11.apk",
+  "size": 111484,
+  "sha256": "f44b6efd67806ef057eb1d16045074eb238db8298720c1c5a4032edb94c025c6",
+  "notes": "Spiel einstellen: nur die einstellbare Zahl orange umrandet, grüner Rahmen für die aktuelle Spielzeit; neuer Schritt „Uhr anhalten“ (Helper 2.6)."
 }

@@ -339,3 +339,28 @@ func (a *StudioAPI) Hotkeys() ([]APIHotkey, error) {
 func (a *StudioAPI) TriggerHotkey(id string) error {
 	return a.do("POST", "/live/hotkeys/"+url.PathEscape(id)+"/trigger", nil, nil)
 }
+
+// LiveState: Stand des Spiels, das in der Spielsteuerung geöffnet ist (GET /live)
+type LiveState struct {
+	GameID string `json:"gameId"`
+	Game   *struct {
+		Clock struct {
+			Seconds int  `json:"seconds"`
+			Running bool `json:"running"`
+		} `json:"clock"`
+	} `json:"game"`
+}
+
+// Running: läuft die Spieluhr des geöffneten Spiels?
+func (l LiveState) Running() bool { return l.GameID != "" && l.Game != nil && l.Game.Clock.Running }
+
+func (a *StudioAPI) Live() (LiveState, error) {
+	var l LiveState
+	err := a.do("GET", "/live", nil, &l)
+	return l, err
+}
+
+// StopClock hält die Spieluhr des geöffneten Spiels an (Recht „control“).
+func (a *StudioAPI) StopClock(gameID string) error {
+	return a.do("POST", "/live/commands", map[string]any{"type": "clock.stop", "gameId": gameID}, nil)
+}

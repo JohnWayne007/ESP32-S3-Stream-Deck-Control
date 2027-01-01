@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -342,7 +341,7 @@ func cdpGames() ([]GameChoice, error) {
 	return g, nil
 }
 
-// startGame: ScoreIn (falls nötig) mit Fernsteuer-Zugang neu starten, Spielzeit setzen, Spiel öffnen
+// startGame: Spielstart über die Studio-API (Ablauf in RunAPIStart)
 func (s *scoreIn) startGame(half int, interactive bool) error {
 	c := srv.Config()
 	if err := s.begin("starting"); err != nil {
@@ -351,73 +350,8 @@ func (s *scoreIn) startGame(half int, interactive bool) error {
 	setStageHalf(half)
 	go func() {
 		defer setStage("")
-		if c.APIMode() {
-			msg, ok := RunAPIStart(winHost{c}, c, half, novaUnblack)
-			s.finish(ok, msg)
-			return
-		}
-		setStage("scorein")
-		if err := freshStart(c); err != nil {
-			s.finish(false, err.Error())
-			return
-		}
-		if err := waitReady(c.CDPPort, 90*time.Second); err != nil {
-			s.finish(false, err.Error())
-			return
-		}
-		setHalf := half
-		if !c.SetHalf {
-			setHalf = 0
-		}
-		setStage("open")
-		raw, err := CDPEvaluate(c.CDPPort, GameScriptID(c.GameID, c.GameHome, c.GameAway, setHalf), 20*time.Second)
-		if err != nil {
-			s.finish(false, "Spiel starten fehlgeschlagen: "+err.Error())
-			return
-		}
-		var r GameResult
-		json.Unmarshal(raw, &r)
-		switch {
-		case r.OK:
-			okHalf := r.Half == fmt.Sprint(half) || !c.SetHalf
-			msg := fmt.Sprintf("%s geöffnet, Spielzeit 2 × %s Min.", r.Label, r.Half)
-			if !c.SetHalf {
-				msg += " (Spielzeit nicht geändert)"
-			} else if !okHalf {
-				msg = fmt.Sprintf("%s geöffnet, aber ScoreIn meldet Spielzeit 2 × %s Min. statt %d", r.Label, r.Half, half)
-			}
-			if c.SetHalf {
-				if okHalf {
-					markStep("half", "ok")
-				} else {
-					markStep("half", "fail")
-				}
-			}
-			time.Sleep(2 * time.Second) // Spielsteuerung und Ausgaben fertig laden lassen
-			var extra []string
-			if c.GameReset {
-				setStage("reset")
-				if f := resetGame(winHost{c}); f != "" {
-					markStep("reset", "fail")
-					extra, okHalf = append(extra, f), false
-				} else {
-					extra = append(extra, "Spiel zurückgesetzt")
-				}
-			}
-			extra = append(extra, afterOpen(winHost{c}, c, novaUnblack)...)
-			if len(extra) > 0 {
-				msg += " · " + strings.Join(extra, " · ")
-			}
-			s.finish(okHalf, msg)
-		case r.Error == "not-found":
-			msg := fmt.Sprintf("Kein offenes Spiel „%s“ gefunden.", c.GameText())
-			if len(r.Games) > 0 {
-				msg += " Offene Spiele: " + strings.Join(r.Games, "; ")
-			}
-			s.finish(false, msg)
-		default:
-			s.finish(false, "Spiel starten fehlgeschlagen: "+r.Error)
-		}
+		msg, ok := RunAPIStart(winHost{c}, c, half, novaUnblack)
+		s.finish(ok, msg)
 	}()
 	return nil
 }

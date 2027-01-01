@@ -718,10 +718,14 @@ public class MainActivity extends Activity implements SettingsPage.Host {
                 label = "2 × " + m + (resultOk ? "\n✓ gestartet" : "\n✗ Fehler");
                 fg = Ui.TEXT;
             }
-            b.setText(label);
+            if (i == GAME_MIN.length) {                      // einstellbare Taste: orangener Rahmen nur um die Zahl
+                android.text.SpannableString sp = new android.text.SpannableString(label);
+                int a = label.indexOf(String.valueOf(m));
+                if (a >= 0) sp.setSpan(new Ui.BoxSpan(this, Ui.ACCENT), a, a + String.valueOf(m).length(), 0);
+                b.setText(sp);
+            } else b.setText(label);
             b.setTextColor(fg);
             if (i == curMatch()) b.setBackground(Ui.framed(this, bg, LIGHT_GREEN, 4));     // so ist das Spiel eingestellt
-            else if (i == GAME_MIN.length) b.setBackground(Ui.framed(this, bg, Ui.ACCENT, 3));   // einstellbare Spielzeit
             else Ui.recolor(b, bg);
             b.setEnabled(enabled);
             b.setAlpha(enabled || (gameRunning && i == gameMin) || (showResult && i == gameShown) ? 1f : 0.4f);
@@ -800,6 +804,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         switch (s[0]) {
             case "scorein": return "ScoreIn bereit";
             case "api": return "Studio-API";
+            case "clock": return "Uhr anhalten";
             case "half": return "Spielzeit setzen";
             case "open": return "Spiel öffnen";
             case "reset": return "Zurücksetzen";
