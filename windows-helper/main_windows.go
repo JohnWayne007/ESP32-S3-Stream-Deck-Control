@@ -114,6 +114,8 @@ func main() {
 		for {
 			hallRefresh(true)
 			novaRefresh()
+			autoBlackTick(srv.Config(), func(addr string) error { _, err := NovaBlack(addr, true, false); return err },
+				func(msg string) { logf("%s", msg); balloonKind("LED-Wand", msg, NIIF_INFO) })
 			time.Sleep(30 * time.Second)
 		}
 	}()

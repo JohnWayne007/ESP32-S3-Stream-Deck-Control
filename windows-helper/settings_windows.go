@@ -110,7 +110,7 @@ func showSettings(hint string) {
 		uiFont = f
 		setClassDone = true
 	}
-	const cw, ch = 1020, 630
+	const cw, ch = 1020, 660
 	style := uint32(WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
 	rc := RECT{0, 0, int32(scale(cw)), int32(scale(ch))}
 	pAdjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), uintptr(style), 0, 0)
@@ -486,6 +486,10 @@ func buildScoreInColumn(c Config) {
 	presetSel, presetSelName = c.StartPreset, c.StartPresetName
 	fillPresetCombo()
 	loadPresets(c.NovaURL)
+	yy += 30
+	chkAutoBlack = checkbox("LED-Wand schwarz, wenn kein Tablet/ESP seit", x0+22, yy+1, 300, 0, c.AutoBlack)
+	edAutoBlack = edit(strconv.Itoa(c.AutoBlackMin), x0+326, yy, 46, ES_NUMBER)
+	label("Min.", x0+378, yy+4, 60, 20)
 	yy += 32
 	chkHotkey = checkbox("6. Hotkey in ScoreIn auslösen", x0, yy, fw, idHotkeyOn, c.HotkeyOn)
 	yy += 24
@@ -648,6 +652,8 @@ func readScoreInForm() ScoreInForm {
 		ClearBlackout: sendMsg(chkBlack, BM_GETCHECK, 0, 0) == 1, LedUnblack: sendMsg(chkLED, BM_GETCHECK, 0, 0) == 1,
 		NovaURL: windowText(edNova)}
 	f.StartPreset, f.StartPresetName = presetSel, presetSelName
+	f.AutoBlack = sendMsg(chkAutoBlack, BM_GETCHECK, 0, 0) == 1
+	f.AutoBlackMin, _ = strconv.Atoi(strings.TrimSpace(windowText(edAutoBlack)))
 	if i := int(sendMsg(cbPreset, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(presetItems) {
 		f.StartPreset, f.StartPresetName = presetItems[i].Serial, presetItems[i].Name
 	}
@@ -689,12 +695,13 @@ func testHall() {
 
 // Preset der LED-Wand, das beim Spielstart geladen wird (falls nicht aktiv)
 var (
-	cbPreset      uintptr
-	presetItems   []NovaPreset // Einträge der Auswahl (Serial 0 = keins)
-	presetSel     int
-	presetSelName string
-	presetFound   []NovaPreset
-	presetErr     string
+	chkAutoBlack, edAutoBlack uintptr
+	cbPreset                  uintptr
+	presetItems               []NovaPreset // Einträge der Auswahl (Serial 0 = keins)
+	presetSel                 int
+	presetSelName             string
+	presetFound               []NovaPreset
+	presetErr                 string
 )
 
 func loadPresets(addr string) {

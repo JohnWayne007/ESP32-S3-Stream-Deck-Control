@@ -92,6 +92,10 @@ func addNovaMenu(m uintptr) {
 		}
 	}
 	addItem(sub, MF_SEPARATOR, 0, "")
+	if c.AutoBlack {
+		addItem(sub, MF_GRAYED, 0, fmt.Sprintf("Automatisch schwarz nach %d Min. ohne Tablet/ESP", c.AutoBlackMin))
+	}
+	addItem(sub, MF_GRAYED, 0, "Verbunden: "+clientsText())
 	addItem(sub, MF_STRING, cmdNovaSettings, "LED-Wand einstellen …")
 	pAppendMenuW.Call(m, MF_POPUP, sub, uintptr(unsafe.Pointer(u16(title))))
 }

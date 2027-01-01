@@ -47,6 +47,8 @@ type Config struct {
 	NovaURL         string // Adresse der Novastar-Weboberfläche
 	StartPreset     int    // Preset des VX400, das beim Spielstart geladen wird (falls nicht aktiv); 0 = keins
 	StartPresetName string
+	AutoBlack       bool   // LED-Wand schwarz, wenn so lange kein Tablet/ESP beim Helper anfragt
+	AutoBlackMin    int    // Minuten (1–240)
 	HallURL         string // Hallen-TV (Handball Display System), z. B. https://handballtv.mbtec.de
 	HallToken       string // Bearer-Token für das Hallen-TV (verschlüsselt gespeichert)
 	// gemeinsam für Tablet-App und ESP (ab 2.7 nur noch hier gespeichert)
@@ -70,7 +72,7 @@ func (c Config) APIMode() bool { return true }
 
 func DefaultConfig() Config {
 	return Config{Port: 8765, Step: 5, EspAddr: "streamdeck-bridge", CDPPort: 9222, GameHome: "Heim", GameAway: "Gast",
-		CustomMin: 25, SIPort: 5174, Mode: "api", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
+		AutoBlackMin: 15, CustomMin: 25, SIPort: 5174, Mode: "api", APIURL: DefaultAPIURL, SetHalf: true, GameReset: true, HotkeyOn: true, ClearBlackout: true, LedUnblack: true, NovaURL: "http://10.20.10.76:19999", HallURL: DefaultHallTVURL}
 }
 
 // ParseINI liest key=value-Zeilen; unbekannte Schlüssel und [Abschnitte] werden ignoriert.
@@ -159,6 +161,12 @@ func ParseINI(r io.Reader, c *Config) error {
 		case "led_start_preset":
 			if n, err := strconv.Atoi(v); err == nil && n >= 0 {
 				c.StartPreset = n
+			}
+		case "led_auto_black":
+			c.AutoBlack = v == "1"
+		case "led_auto_black_min":
+			if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= 240 {
+				c.AutoBlackMin = n
 			}
 		case "led_start_preset_name":
 			c.StartPresetName = v
@@ -352,6 +360,8 @@ func (c Config) INI() string {
 	fmt.Fprintf(&b, "novastar=%s\r\n", c.NovaURL)
 	fmt.Fprintf(&b, "led_start_preset=%d\r\n", c.StartPreset)
 	fmt.Fprintf(&b, "led_start_preset_name=%s\r\n", c.StartPresetName)
+	fmt.Fprintf(&b, "led_auto_black=%s\r\n", b01(c.AutoBlack))
+	fmt.Fprintf(&b, "led_auto_black_min=%d\r\n", c.AutoBlackMin)
 	b.WriteString("; Hallen-TV (Handball Display System): Adresse und Token (verschlüsselt)\r\n")
 	fmt.Fprintf(&b, "halltv_url=%s\r\n", c.HallURL)
 	fmt.Fprintf(&b, "halltv_token=%s\r\n", protectSecret(c.HallToken))
@@ -479,6 +489,8 @@ type ScoreInForm struct {
 	NovaURL         string
 	StartPreset     int
 	StartPresetName string
+	AutoBlack       bool
+	AutoBlackMin    int
 }
 
 // ApplyScoreIn übernimmt die Angaben in die Einstellungen und prüft sie
@@ -505,6 +517,16 @@ func ApplyScoreIn(c Config, w ScoreInForm) (Config, error) {
 	c.SetHalf, c.GameReset, c.HotkeyOn = w.SetHalf, w.GameReset, w.HotkeyOn
 	c.ClearBlackout, c.LedUnblack, c.NovaURL = w.ClearBlackout, w.LedUnblack, strings.TrimSpace(w.NovaURL)
 	c.StartPreset, c.StartPresetName = w.StartPreset, w.StartPresetName
+	c.AutoBlack = w.AutoBlack
+	if w.AutoBlackMin != 0 || w.AutoBlack {
+		if w.AutoBlackMin < 1 || w.AutoBlackMin > 240 {
+			return c, errors.New("LED-Wand automatisch schwarz: bitte 1 bis 240 Minuten eintragen.")
+		}
+		c.AutoBlackMin = w.AutoBlackMin
+	}
+	if c.AutoBlack && c.NovaURL == "" {
+		return c, errors.New("Für „LED-Wand automatisch schwarz“ bitte die Adresse der LED-Wand (VX400) eintragen.")
+	}
 	if c.StartPreset > 0 && c.NovaURL == "" {
 		return c, errors.New("Für das Preset beim Start bitte die Adresse der LED-Wand (VX400) eintragen.")
 	}

@@ -205,6 +205,7 @@ func (s *Server) Command(path string, q url.Values, peer string) (string, string
 		s.Log("abgelehnt: %s von %s (falscher Schlüssel)", path, peer)
 		return "403 Forbidden", jsonErr("falscher Schluessel")
 	}
+	noteClient(peer) // Tablet/ESP verbunden (für „LED-Wand automatisch schwarz“)
 	if strings.HasPrefix(path, "scorein") {
 		return s.scoreinCommand(path, q, peer)
 	}
