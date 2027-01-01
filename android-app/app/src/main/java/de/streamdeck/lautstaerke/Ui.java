@@ -69,6 +69,38 @@ final class Ui {
         return t;
     }
 
+    /**
+     * Kopf eines Bereichs auf „Bild &amp; Ton“: Titel links, Status rechts (status darf null sein),
+     * darunter eine Zeile Erklärung.
+     */
+    static android.widget.LinearLayout sectionHead(Context c, String title, String hint, TextView status, boolean tablet) {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(c);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(c);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(text(c, title, tablet ? 22 : 17, TEXT, true));
+        if (status != null) {
+            status.setPadding(dp(c, 16), 0, 0, 0);
+            status.setMaxLines(1);
+            status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(status, new android.widget.LinearLayout.LayoutParams(0,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        }
+        box.addView(row);
+        TextView h = text(c, hint, tablet ? 15 : 13, MUTED, false);
+        h.setPadding(0, dp(c, 2), 0, dp(c, 4));
+        box.addView(h);
+        return box;
+    }
+
+    /** dünne Trennlinie zwischen zwei Bereichen */
+    static android.view.View divider(Context c) {
+        android.view.View v = new android.view.View(c);
+        v.setBackgroundColor(LINE);
+        return v;
+    }
+
     static int clamp(int v, int lo, int hi) {
         return Math.max(lo, Math.min(hi, v));
     }

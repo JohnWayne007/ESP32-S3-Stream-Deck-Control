@@ -15,8 +15,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Bereich „Hallen-TV“ auf der Seite „Lautstärke“: zeigt, ob der Sprecher an oder aus ist, und schaltet ihn
- * mit „Sprecher aus“ ab. Die App fragt nicht selbst im Internet, sondern über den PC-Helper (ab 2.4), der
+ * Bereich „Hallen-TV“ auf der Seite „Bild &amp; Ton“: zeigt, ob der Sprecher an oder aus ist, und schaltet ihn
+ * mit einem Druck um (an ↔ aus). Die App fragt nicht selbst im Internet, sondern über den PC-Helper (ab 2.4), der
  * Adresse und Token des Hallen-TV kennt.
  */
 final class HallPanel {
@@ -41,24 +41,21 @@ final class HallPanel {
 
     View build(boolean tablet) {
         box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setOrientation(LinearLayout.VERTICAL);
         int gap = Ui.dp(a, tablet ? 6 : 4);
-        LinearLayout text = new LinearLayout(a);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.addView(Ui.text(a, "Hallen-TV", tablet ? 20 : 16, Ui.MUTED, true));
-        tvState = Ui.text(a, "", tablet ? 22 : 17, Ui.MUTED, true);
-        tvState.setMaxLines(2);
-        tvState.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        text.addView(tvState);
-        box.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f));
-        bOff = Ui.autosize(Ui.button(a, "Sprecher aus", tablet ? 22 : 16, Ui.DARK, Ui.TEXT), 11, tablet ? 22 : 16);
+        tvState = Ui.text(a, "", tablet ? 18 : 14, Ui.MUTED, false);
+        box.addView(Ui.sectionHead(a, "Hallen-TV", "Einstellung für die automatische Spieldokumentation.", tvState, tablet));
+        bOff = Ui.autosize(Ui.button(a, "Sprecher", tablet ? 24 : 17, Ui.GREY, Ui.TEXT), 11, tablet ? 24 : 17);
         bOff.setMaxLines(2);
         bOff.setPadding(gap, 0, gap, 0);
-        bOff.setOnClickListener(v -> speakerOff());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, tablet ? 64 : 48), 1);
+        bOff.setOnClickListener(v -> speakerToggle());
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, tablet ? 72 : 52), 1);
         lp.setMargins(gap, gap, gap, gap);
-        box.addView(bOff, lp);
+        row.addView(bOff, lp);
+        row.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));   // halbe Breite
+        box.addView(row);
         configure();
         return box;
     }
@@ -113,18 +110,21 @@ final class HallPanel {
         render();
     }
 
-    private void speakerOff() {
+    /** Sprecher umschalten: AN → aus, AUS → an. */
+    private void speakerToggle() {
         final String host = prefs.host();
-        if (sending || host.isEmpty()) return;
+        if (sending || host.isEmpty() || last == null || !last.ok || last.speaker < 0) return;
+        final boolean turnOn = last.speaker == 0;
         sending = true;
         render();
         final int port = prefs.port();
         final String key = prefs.key();
         ex.execute(() -> {
-            HelperClient.HallStatus st = HelperClient.speakerOff(host, port, key);
+            HelperClient.HallStatus st = turnOn ? HelperClient.speakerOn(host, port, key) : HelperClient.speakerOff(host, port, key);
             ui.post(() -> {
                 sending = false;
-                if (!st.ok) Toast.makeText(a, "Sprecher aus nicht möglich: " + st.error, Toast.LENGTH_LONG).show();
+                if (!st.ok) Toast.makeText(a, "Sprecher " + (turnOn ? "ein" : "aus") + " nicht möglich: " + st.error,
+                        Toast.LENGTH_LONG).show();
                 take(st.ok ? st : last != null ? last : st);
             });
         });
@@ -135,18 +135,22 @@ final class HallPanel {
         boolean ok = last != null && last.ok;
         int sp = ok ? last.speaker : -1;
         if (prefs.host().isEmpty()) setState("kein PC gefunden", Ui.MUTED);
-        else if (sending) setState("schalte Sprecher aus …", Ui.ACCENT);
         else if (last == null) setState("frage über den PC …", Ui.MUTED);
         else if (!ok) setState(last.error, last.notSetUp ? Ui.MUTED : Ui.BAD);
-        else if (sp == 1) setState("Sprecher ist AN", Ui.OK);
-        else if (sp == 0) setState("Sprecher ist AUS", Ui.BAD);
-        else setState("Sprecher: Zustand unbekannt", Ui.TEXT);
+        else setState("verbunden", Ui.OK);
 
-        boolean can = ok && !sending && sp != 0;
+        boolean can = ok && !sending && sp >= 0;
         bOff.setEnabled(can);
-        bOff.setText(sending ? "…" : sp == 0 ? "● Sprecher aus" : "Sprecher aus");
-        bOff.setBackground(sp == 0 ? Ui.box(a, Ui.RED, 0) : Ui.box(a, Ui.DARK, Ui.MUTED));
-        bOff.setTextColor(can || sp == 0 ? Ui.TEXT : Ui.MUTED);
+        int bg;
+        String label;
+        if (sending)            { bg = Ui.YELLOW; label = "Sprecher\nschaltet …"; }
+        else if (sp == 1)       { bg = Ui.GREEN;  label = "Sprecher: AN\ndrücken: ausschalten"; }
+        else if (sp == 0)       { bg = Ui.RED;    label = "Sprecher: AUS\ndrücken: einschalten"; }
+        else                    { bg = Ui.GREY;   label = ok ? "Sprecher: Zustand unbekannt" : "Sprecher"; }
+        bOff.setText(label);
+        bOff.setBackground(Ui.box(a, bg, 0));
+        bOff.setTextColor(sending ? Ui.DARK : (can || sp >= 0 ? Ui.TEXT : Ui.MUTED));
+        bOff.setAlpha(can || sending ? 1f : 0.5f);
     }
 
     private void setState(String s, int color) {

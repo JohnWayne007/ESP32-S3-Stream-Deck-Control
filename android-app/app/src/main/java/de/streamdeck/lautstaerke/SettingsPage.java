@@ -45,6 +45,7 @@ final class SettingsPage {
     private EditText eRemote, eDeckUrl, eGhToken, eNuliga;
     private EditText eNovaUrl;
     private CheckBox cNova, cHall;
+    private HallButtons hallButtons;
     private TextView tvConn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText eHost, ePort, eKey, eStep, eExtra;
@@ -158,11 +159,11 @@ final class SettingsPage {
 
         // --- LED-Wand (Novastar VX400) ---
         section(col, "LED-Wand (Novastar VX400)");
-        col.addView(hint("Die Presets des VX400 auf der Seite „Lautstärke“ anzeigen und per Taste laden. Die App liest "
+        col.addView(hint("Die Presets des VX400 auf der Seite „Bild & Ton“ anzeigen und per Taste laden. Die App liest "
                 + "die Presets mit ihren Namen direkt vom Gerät – neue, umbenannte oder gelöschte Presets erscheinen "
                 + "automatisch. Als Adresse genügt die Adresse der Novastar-Weboberfläche oder nur die IP. "
                 + "Funktioniert nur im selben Netz wie der VX400 (Halle)."));
-        cNova = check(col, "Presets der LED-Wand auf der Seite „Lautstärke“ anzeigen", prefs.novaOn());
+        cNova = check(col, "Presets der LED-Wand auf der Seite „Bild & Ton“ anzeigen", prefs.novaOn());
         eNovaUrl = field(col, "Adresse der Novastar (Weboberfläche oder IP)", prefs.novaUrl(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, Novastar.DEFAULT_URL);
         Button bNovaWeb = Ui.button(a, "Novastar-Weboberfläche öffnen", 17, Ui.GREY, Ui.TEXT);
@@ -177,10 +178,16 @@ final class SettingsPage {
 
         // --- Hallen-TV ---
         section(col, "Hallen-TV (Handball Display System)");
-        col.addView(hint("Taste „Sprecher aus“ mit Anzeige, ob der Sprecher an oder aus ist, auf der Seite „Lautstärke“. "
-                + "Die App fragt über den PC-Helper (ab Version 2.4); Adresse und Token des Hallen-TV werden dort in den "
+        col.addView(hint("Bereich „Hallen-TV“ mit der Taste Sprecher ein/aus auf der Seite „Bild & Ton“. "
+                + "Die App fragt über den PC-Helper (ab Version 2.5); Adresse und Token des Hallen-TV werden dort in den "
                 + "Einstellungen eingetragen, nicht hier."));
-        cHall = check(col, "„Sprecher aus“ auf der Seite „Lautstärke“ anzeigen", prefs.hallOn());
+        cHall = check(col, "Bereich „Hallen-TV“ auf der Seite „Bild & Ton“ anzeigen", prefs.hallOn());
+
+        section(col, "Hallen-TV – Schaltflächen");
+        col.addView(hint("Alle Schaltflächen der Service-Seite des Hallen-TV. Reboot, Restart und Caches löschen "
+                + "fragen vorher nach."));
+        hallButtons = new HallButtons(a);
+        hallButtons.build(col);
 
         // --- Verbindungen ---
         section(col, "Verbindungen");
@@ -359,6 +366,7 @@ final class SettingsPage {
     }
 
     void onResume() {
+        if (hallButtons != null) hallButtons.refresh();
         fillAuto();
         hideKey();
         String im = prefs.updateMsg();

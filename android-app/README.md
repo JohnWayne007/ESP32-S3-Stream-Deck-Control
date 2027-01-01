@@ -63,6 +63,14 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.3
+
+- Seite „Stream Deck“ wieder entfernt; „Lautstärke“ heißt jetzt **Bild & Ton** mit drei Bereichen (Status + Erklärung):
+  Lautstärke Hallen-PC (ohne Schieberegler, Lautstärke in % als 5. Feld), LED-Wand, Hallen-TV (Sprecher ein/aus).
+- Spiel einstellen: sechs Tasten (dazu 2 × eigene Minuten und „Eigene Spielzeit festlegen“, 1–99).
+- ScoreIn Fernbedienung rechts neben Spielsteuerung, mit Warnhinweis vor dem Öffnen.
+- Einstellungen: Bereich „Hallen-TV – Schaltflächen“ mit allen zehn Schaltflächen.
+
 ## Neu in 5.2
 
 - Hallen-TV-Seite: die vier Umschalter zeigen AN/AUS bzw. AKTIV/INAKTIV und was ein Druck tut (Hintergrund grün/rot wie bisher).

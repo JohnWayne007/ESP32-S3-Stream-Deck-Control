@@ -17,7 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Bereich „LED-Wand (Novastar)“ auf der Seite „Lautstärke“: zeigt genau die Presets, die es auf dem VX400 gibt,
+ * Bereich „LED-Wand (Novastar)“ auf der Seite „Bild & Ton“: zeigt genau die Presets, die es auf dem VX400 gibt,
  * mit ihren Namen, markiert das laufende und lädt ein Preset per Taste.
  * Ist der VX400 nicht erreichbar, bleiben die zuletzt gelesenen Presets grau stehen.
  * Dazu kommt die Taste „Schwarz“ (FTB): LED-Wand abblenden und mit einem zweiten Druck wieder hell.
@@ -56,16 +56,9 @@ final class NovaPanel {
         this.tablet = tablet;
         box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout head = new LinearLayout(a);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(Ui.text(a, "LED-Wand (Novastar)", tablet ? 20 : 16, Ui.MUTED, true));
         tvState = Ui.text(a, "", tablet ? 18 : 14, Ui.MUTED, false);
-        tvState.setPadding(Ui.dp(a, 16), 0, 0, 0);
-        tvState.setMaxLines(1);
-        tvState.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        head.addView(tvState, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        box.addView(head);
+        box.addView(Ui.sectionHead(a, "LED-Wand", "Steuerung der Eingänge der großen Anzeige (Novastar VX400).",
+                tvState, tablet));
         grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
         box.addView(grid);

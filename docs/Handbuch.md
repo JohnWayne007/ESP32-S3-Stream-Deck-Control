@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.1 · Tablet-App „ScoreIn Helper“ 5.2 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
+> **Stand:** Firmware 2.14.0 · Windows-Helper 2.5.1 · Tablet-App „ScoreIn Helper“ 5.3 · nuLiga-Import 1.9 · ScoreIn Studio 2.11 (geprüft am 11.12.2026) · Stream Deck XL
 
 ---
 
@@ -517,7 +517,7 @@ Beenden: Task-Manager → Details → `powershell.exe` beenden.
 
 ### 9. Tablet-App „ScoreIn Helper“
 
-Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **5.2** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
+Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am Kampfgericht braucht. Aktuelle Version: **5.3** (App-Symbol: weißer Handballer im Sprungwurf auf Orange) (bis 4.1 hieß die App „Stream-Deck Lautstärke“; beim Update bleiben die Einstellungen erhalten). Die App läuft **nur im Querformat** und im **Vollbild** (Android-Leisten ausgeblendet, Wischen vom Bildschirmrand zeigt sie kurz; abschaltbar in den Einstellungen). Die Navigation ist **oben**:
 
 | Tab | Inhalt |
 |---|---|
@@ -535,8 +535,10 @@ Die **Android-App** (Tablet oder Handy, ab Android 8) bündelt alles, was man am
 
 - **Lautstärke:** große Anzeige in %, Schieberegler, Tasten **Mute · – · + · 100 %**. Die Statuszeile unter der Navigation antippen = PC neu suchen.
 - **LED-Wand (Novastar VX400)** – unten auf der Seite „Lautstärke“ (ab App 4.8): genau die Presets, die auf dem VX400 gespeichert sind, mit ihren Namen vom Gerät (z. B. „HDMI IN“, „ScoreIN“, „Hallen PC“). Tippen lädt das Preset sofort; das laufende Preset ist **orange**, oben rechts steht **aktiv: …** (grün). Neue, umbenannte oder gelöschte Presets erscheinen nach spätestens 5 Sekunden. Ist der VX400 nicht erreichbar (z. B. zu Hause), steht dort **nicht erreichbar** und die zuletzt gelesenen Presets bleiben grau stehen. Daneben sitzt die Taste **Schwarz** (ab App 4.9): Sie blendet die LED-Wand ab (FTB, Fade to Black), ein zweiter Druck macht sie wieder hell. Solange die Wand schwarz ist, ist die Taste rot und oben steht „LED-Wand ist SCHWARZ“ – auch wenn am VX400 oder am Stream Deck geschaltet wurde. Geschaltet wird nur die LED-Wand selbst, nicht der Monitorausgang.
-- **Stream Deck** (ab App 5.1, erste Seite): dieselbe Anordnung wie die Statusanzeige am Stream Deck XL – Lautstärke, Sprecher, Hallen-TV erweitert, LED-Wand, Spielstart mit eigener Spielzeit, dazu die Seiten „Hallen-TV“ und „Eigene Spielzeit“ (Ziffernblock) genau wie am ESP. Reihe 1 zeigt PC-Helper, ScoreIn, LED-Wand und Hallen-TV. Anders als am ESP übergibt **„ScoreIn Spielsteuerung“** (Taste 8) kein Stream Deck, sondern holt am PC ScoreIn nach vorne und öffnet die Spielsteuerung des eingestellten Spiels (Helper 2.5).
-- **Hallen-TV** – ganz unten auf der Seite „Lautstärke“ (ab App 5.0, braucht Helper 2.4 mit eingetragenem Token): zeigt **Sprecher ist AN** (grün) oder **Sprecher ist AUS** (rot), alle 5 Sekunden neu. Die Taste **Sprecher aus** schaltet den Sprecher am Hallen-TV ab; danach ist sie rot und gesperrt. Steht dort „im Helper nicht eingerichtet“, fehlen am PC Adresse oder Token. Ausblenden: Einstellungen → Hallen-TV.
+- **Bild & Ton** (ab App 5.3, vorher „Lautstärke“) – drei Bereiche, jeder mit Status und einer Zeile Erklärung: **Lautstärke Hallen-PC** (Lautstärke der Audiowiedergabe am Hallen-PC, auch z. B. die Hallen-Hupe; Tasten Mute · – · + · 100 % und daneben als 5. Feld die tatsächliche Lautstärke in %), **LED-Wand** (Eingänge der großen Anzeige: Presets und Schwarz) und **Hallen-TV** (automatische Spieldokumentation: eine Taste Sprecher ein/aus – grün „AN, drücken: ausschalten“, rot „AUS, drücken: einschalten“).
+- **Spiel einstellen** (ab 5.3): sechs Tasten – 2 × 15/20/25/30, **2 × N** mit der eigenen Spielzeit (orange) und **Eigene Spielzeit festlegen …** (Auswahl 1 bis 99 Minuten je Halbzeit).
+- **ScoreIn Fernbedienung** steht ab 5.3 rechts neben „Spielsteuerung“ und fragt vor dem Öffnen nach („Achtung! … wirklich öffnen?“).
+- **Einstellungen → Hallen-TV – Schaltflächen** (ab 5.3): alle zehn Schaltflächen der Service-Seite wie auf der Webseite angeordnet; Umschalter mit Zustand in Farbe und Worten, Reboot/Restart/Caches löschen mit Rückfrage, „Stand abfragen“.
   
   Die App spricht den VX400 über die Schnittstelle seiner Weboberfläche an (Port 19999), genau wie die Weboberfläche selbst; der PC wird dafür nicht gebraucht. Den nötigen Schlüssel berechnet sie aus Seriennummer und Startzeit des Geräts – ein Passwort ist nicht nötig, nach einem Neustart des VX400 holt sie ihn selbst neu.
 - **Spiel einstellen:** Tasten **2 × 15 / 20 / 25 / 30 Min.** – genau wie die Tasten 25–28 am Stream Deck (Ablauf: Kapitel 8a, „ScoreIn steuern“). Die Taste zeigt gelb „startet …“, dann grün „✓ gestartet“ oder rot „✗ Fehler“. Braucht `streamdeck-helper.exe` ab 2.0 am PC.
@@ -709,7 +711,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | `streamdeck-dock-firmware-2.12.0-source.zip` | kompletter Quellcode der ESP32-Firmware 2.12.0 (ESP-IDF-Projekt). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. Enthält auch die Vorlage des Helper-Skripts (`main/streamdeck-helper.ps1`). |
 | `streamdeck-helper-2.5.1.zip` | **Windows-Programm** `streamdeck-helper.exe` 2.5.1 (Kapitel 8a): PC-Lautstärke, bevorzugtes Ausgabegerät, ScoreIn beenden / mit Spiel starten (Fernsteuer-Port oder Studio-API). Enthält die .exe und eine kurze Anleitung; vor dem Start entpacken. |
 | `streamdeck-helper-win-2.0-source.zip` | Quellcode des Windows-Programms (Go, ohne Zusatzpakete; Bauanleitung und Tests in der README) |
-| `ScoreIn-Helper-5.2.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
+| `ScoreIn-Helper-5.3.apk` | fertige **Android-App** „ScoreIn Helper“ 4.9 (Navigation oben: Lautstärke mit Presets der LED-Wand · Spiel einstellen · ScoreIn Fernbedienung · Spielsteuerung · NuLiga Import · Einstellungen, Vollbild, Widget, Update von GitHub) zum Installieren auf Tablet oder Handy (Kapitel 9) |
 | `scorein-helper-app-4.9-source.zip` | Quellcode der Android-App 4.9 (Android-Studio-Projekt, Java, MIT-Lizenz) |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
@@ -721,7 +723,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ ScoreIn-Helper-5.2.apk](../downloads/ScoreIn-Helper-5.2.apk)
+[⬇ ScoreIn-Helper-5.3.apk](../downloads/ScoreIn-Helper-5.3.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 

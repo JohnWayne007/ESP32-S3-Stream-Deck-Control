@@ -20,7 +20,6 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.util.concurrent.ExecutorService;
@@ -34,16 +33,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class MainActivity extends Activity implements SettingsPage.Host {
 
-    static final int TAB_BOARD = 0, TAB_VOLUME = 1, TAB_GAME = 2, TAB_REMOTE = 3, TAB_DECK = 4, TAB_NULIGA = 5,
-            TAB_SETTINGS = 6, TAB_CLOSE = 7;
+    static final int TAB_VOLUME = 0, TAB_GAME = 1, TAB_DECK = 2, TAB_REMOTE = 3, TAB_NULIGA = 4,
+            TAB_SETTINGS = 5, TAB_CLOSE = 6;
     private static final String[] TAB_NAMES =
-            { "Stream Deck", "Lautstärke", "Spiel einstellen", "ScoreIn Fernbedienung", "Spielsteuerung", "NuLiga Import", "Einstellungen",
+            { "Bild & Ton", "Spiel einstellen", "Spielsteuerung", "ScoreIn Fernbedienung", "NuLiga Import", "Einstellungen",
               "Schließen" };
     private final View[] pages = new View[TAB_CLOSE];
     private LinearLayout statusBox;
     private final Button[] tabButtons = new Button[TAB_NAMES.length];
-    private int tab = TAB_BOARD;                     // beim Öffnen der App immer „Stream Deck“ (ab 5.1)
-    private DeckBoard board;
+    private int tab = TAB_DECK;                      // beim Öffnen der App immer „Spielsteuerung“
     private FrameLayout content;
     private WebPage remotePage, deckPage, nuligaPage;
     private SettingsPage settingsPage;
@@ -62,13 +60,13 @@ public class MainActivity extends Activity implements SettingsPage.Host {
     private int failures;
 
     private TextView tvStatus, tvVolume, tvMuted;
-    private SeekBar seek;
     private Button bMute, bDown, bUp, bMax;
 
     // ScoreIn mit Spiel starten
     private static final int[] GAME_MIN = { 15, 20, 25, 30 };
     private static final int GAME_POLL_MS = 1000, GAME_TIMEOUT_MS = 150000, GAME_SHOW_MS = 20000;
-    private final Button[] bGame = new Button[GAME_MIN.length];
+    private final Button[] bGame = new Button[GAME_MIN.length + 1];   // dazu: eigene Spielzeit
+    private Button bTimeSet;
     private TextView tvGameTitle, tvGame;
     private int gameMin, gameShown = -1;      // laufender bzw. zuletzt angezeigter Auftrag (Index)
     private long gameT0;
@@ -177,8 +175,6 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         content = new FrameLayout(this);
         FrameLayout.LayoutParams full = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT);
-        board = new DeckBoard(this);
-        pages[TAB_BOARD] = board.view();
         pages[TAB_VOLUME] = buildVolumePage();
         pages[TAB_GAME] = buildGamePage();
         pages[TAB_REMOTE] = remotePage.view();
@@ -235,8 +231,19 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (hasFocus) applyFullscreen();
     }
 
-    /** Tab wählen; „NuLiga Import“ und „Einstellungen“ erst nach Bestätigung. */
+    /** Tab wählen; „ScoreIn Fernbedienung“, „NuLiga Import“ und „Einstellungen“ erst nach Bestätigung. */
     private void requestTab(int i) {
+        if (i == TAB_REMOTE && i != tab) {
+            new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                    .setTitle("Achtung! ScoreIn Fernbedienung")
+                    .setMessage("Die Fernbedienung steuert ScoreIn am Hallen-PC direkt – jede Eingabe wirkt sofort auf "
+                            + "Spiel, Anzeige und Ausgaben in der Halle. Für den normalen Spielbetrieb reicht die "
+                            + "„Spielsteuerung“.\n\nFernbedienung wirklich öffnen?")
+                    .setPositiveButton("Öffnen", (d, w) -> selectTab(i))
+                    .setNegativeButton("Abbrechen", null)
+                    .show();
+            return;
+        }
         if (i == tab || (i != TAB_SETTINGS && i != TAB_NULIGA)) { selectTab(i); return; }
         new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("Achtung! Sensible Einstellungen")
@@ -251,6 +258,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         tab = i;
         for (int k = 0; k < TAB_CLOSE; k++) pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
         statusBox.setVisibility(i == TAB_VOLUME || i == TAB_GAME ? View.VISIBLE : View.GONE);
+        tvStatus.setVisibility(i == TAB_GAME ? View.VISIBLE : View.GONE);   // „Bild & Ton“ zeigt den Stand im Bereich
         for (int k = 0; k < TAB_CLOSE; k++) {     // gewählt: orange; sonst dunkle Taste mit Rand
             tabButtons[k].setBackground(k == i ? Ui.box(this, Ui.ACCENT, 0) : Ui.box(this, Ui.GREY, Ui.MUTED));
             tabButtons[k].setTextColor(k == i ? Ui.BG : Ui.TEXT);
@@ -258,7 +266,6 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (i == TAB_REMOTE) remotePage.show();
         if (i == TAB_DECK) deckPage.show();
         if (i == TAB_NULIGA) nuligaPage.show();
-        if (i == TAB_BOARD) board.show(); else board.hide();
         if (i == TAB_SETTINGS) settingsPage.onResume();
         if (i == TAB_VOLUME) { novaPanel.show(); hallPanel.show(); } else { novaPanel.hide(); hallPanel.hide(); }
     }
@@ -321,7 +328,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (tab == TAB_REMOTE && remotePage.goBack()) return;
         if (tab == TAB_DECK && deckPage.goBack()) return;
         if (tab == TAB_NULIGA && nuligaPage.goBack()) return;
-        if (tab != TAB_BOARD) { selectTab(TAB_BOARD); return; }
+        if (tab != TAB_DECK) { selectTab(TAB_DECK); return; }
         super.onBackPressed();
     }
 
@@ -355,45 +362,20 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         int ss = shortSide();
         boolean tablet = ss >= 600;
         int pad = Ui.dp(this, tablet ? 28 : 12);
-        int gap = Ui.dp(this, tablet ? 10 : 5);
-        int big = tablet ? Ui.clamp(ss / 4, 110, 200) : Ui.clamp(ss / 3, 64, 140);   // Prozentanzeige (dp)
-        int btn = tablet ? 40 : 28;                                                     // Tastenschrift (dp)
-        int btnH = tablet ? Ui.clamp(ss / 5, 110, 160) : Ui.clamp(ss / 5, 64, 110);    // Tastenhöhe (dp)
-        if (prefs.novaOn()) btnH = btnH * 3 / 4;                                       // Platz für die LED-Wand
-        if (prefs.hallOn()) btnH = btnH * 7 / 8;                                       // Platz für das Hallen-TV
+        int gap = Ui.dp(this, tablet ? 8 : 4);
+        int btn = tablet ? 34 : 24;                                                     // Tastenschrift (dp)
+        int btnH = tablet ? Ui.clamp(ss / 7, 80, 120) : Ui.clamp(ss / 6, 56, 90);      // Tastenhöhe (dp)
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, gap, pad, pad);
 
-        tvVolume = Ui.autosize(Ui.text(this, "– %", big, Ui.TEXT, true), 28, big);
-        tvVolume.setGravity(Gravity.CENTER);
-        tvVolume.setMaxLines(1);
-        root.addView(tvVolume, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 3));
-        tvMuted = Ui.text(this, "", tablet ? 26 : 20, Ui.MUTED, true);
-        tvMuted.setGravity(Gravity.CENTER);
-        tvMuted.setMaxLines(1);
-        root.addView(tvMuted, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        seek = new SeekBar(this);
-        seek.setMax(100);
-        seek.setPadding(Ui.dp(this, 28), Ui.dp(this, 14), Ui.dp(this, 28), Ui.dp(this, 14));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
-                if (user) tvVolume.setText(p + " %");
-            }
-            @Override public void onStartTrackingTouch(SeekBar s) { dragging = true; }
-            @Override public void onStopTrackingTouch(SeekBar s) {
-                dragging = false;
-                command("set?v=" + s.getProgress());
-            }
-        });
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, tablet ? 72 : 56));
-        sl.topMargin = gap * 2;
-        root.addView(seek, sl);
-
+        // --- Lautstärke Hallen-PC ---
+        tvMuted = Ui.text(this, "", tablet ? 18 : 14, Ui.MUTED, false);
+        tvMuted.setOnClickListener(v -> { if (prefs.autoMode()) startScan(); });       // Antippen = PC neu suchen
+        root.addView(Ui.sectionHead(this, "Lautstärke Hallen-PC",
+                "Hiermit wird die Lautstärke der Audiowiedergabe vom Hallen-PC gesteuert, auch z. B. die Hallen-Hupe.",
+                tvMuted, tablet));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         bMute = Ui.autosize(Ui.button(this, "Mute", btn, Ui.BLUE, Ui.TEXT), 14, btn);
@@ -404,26 +386,39 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         bDown.setOnClickListener(v -> command("down"));
         bUp.setOnClickListener(v -> command("up"));
         bMax.setOnClickListener(v -> command("max"));
-        for (Button b : new Button[] { bMute, bDown, bUp, bMax }) {
+        // 5. Rechteck: tatsächliche Lautstärke in %
+        tvVolume = Ui.autosize(Ui.text(this, "– %", btn, Ui.MUTED, true), 14, (int) (btn * 1.2f));
+        tvVolume.setGravity(Gravity.CENTER);
+        tvVolume.setBackground(Ui.box(this, Ui.CARD, Ui.LINE));
+        for (TextView b : new TextView[] { bMute, bDown, bUp, bMax, tvVolume }) {
             b.setPadding(gap, gap, gap, gap);
             b.setMaxLines(1);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             lp.setMargins(gap, gap, gap, gap);
             row.addView(b, lp);
         }
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH));
-        rl.topMargin = gap * 2;
-        root.addView(row, rl);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        nl.topMargin = gap * 3;
-        root.addView(novaPanel.build(tablet), nl);
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        hl.topMargin = gap * 3;
-        root.addView(hallPanel.build(tablet), hl);
+        root.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH)));
+
+        // --- LED-Wand ---
+        addDivider(root, gap);
+        root.addView(novaPanel.build(tablet), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // --- Hallen-TV ---
+        addDivider(root, gap);
+        root.addView(hallPanel.build(tablet), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
         root.addView(new View(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        return centered(root, 1100);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
+        sv.addView(root);
+        return centered(sv, 1100);
+    }
+
+    private void addDivider(LinearLayout root, int gap) {
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 1));
+        dl.setMargins(0, gap * 3, 0, gap * 3);
+        root.addView(Ui.divider(this), dl);
     }
 
     private View buildGamePage() {
@@ -448,22 +443,24 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         hint.setPadding(0, gap, 0, gap * 2);
         root.addView(hint);
 
-        int perLine = wide || !tablet ? 2 : 2;
+        int perLine = 2;
+        if (tablet) btnH = btnH * 3 / 4;                       // drei Reihen
         LinearLayout line = null;
-        for (int i = 0; i < GAME_MIN.length; i++) {
+        for (int i = 0; i <= GAME_MIN.length + 1; i++) {
             if (i % perLine == 0) {
                 line = new LinearLayout(this);
                 line.setOrientation(LinearLayout.HORIZONTAL);
                 root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH)));
             }
             final int idx = i;
-            bGame[i] = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
-            bGame[i].setPadding(gap, gap, gap, gap);
-            bGame[i].setMaxLines(2);
-            bGame[i].setOnClickListener(v -> startGame(idx));
+            Button b = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
+            b.setPadding(gap, gap, gap, gap);
+            b.setMaxLines(2);
+            if (i <= GAME_MIN.length) { bGame[i] = b; b.setOnClickListener(v -> startGame(idx)); }
+            else { bTimeSet = b; b.setText("Eigene Spielzeit\nfestlegen …"); b.setOnClickListener(v -> askCustomMinutes()); }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             lp.setMargins(gap, gap, gap, gap);
-            line.addView(bGame[i], lp);
+            line.addView(b, lp);
         }
         tvGame = Ui.text(this, "", tablet ? 20 : 16, Ui.MUTED, false);
         tvGame.setGravity(Gravity.CENTER);
@@ -525,7 +522,6 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         nuligaPage.onResume();
         if (tab == TAB_SETTINGS) settingsPage.onResume();
         if (tab == TAB_VOLUME) { novaPanel.show(); hallPanel.show(); }
-        if (tab == TAB_BOARD) board.show();
         if (prefs.host().isEmpty()) startScan();
         ui.post(poller);
         if (gameRunning) ui.post(gamePoller);
@@ -549,7 +545,6 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         super.onPause();
         remotePage.onPause();
         deckPage.onPause();
-        board.hide();
         nuligaPage.onPause();
         novaPanel.hide();
         hallPanel.hide();
@@ -563,7 +558,6 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         super.onDestroy();
         remotePage.destroy();
         deckPage.destroy();
-        board.destroy();
         nuligaPage.destroy();
         novaPanel.destroy();
         hallPanel.destroy();
@@ -606,12 +600,9 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             failures = 0;
             tvStatus.setText("PC " + host + ":" + prefs.port() + " · verbunden" + (prefs.autoMode() ? " (automatisch gefunden)" : ""));
             tvStatus.setTextColor(Ui.MUTED);
-            if (!dragging) {
-                tvVolume.setText(r.volume + " %");
-                seek.setProgress(Math.max(0, r.volume));
-            }
-            tvVolume.setTextColor(r.muted ? Ui.BAD : Ui.TEXT);
-            tvMuted.setText(r.muted ? "STUMM" : "Ton an");
+            tvVolume.setText(r.muted ? "STUMM" : r.volume + " %");
+            tvVolume.setTextColor(r.muted ? Ui.BAD : Ui.OK);
+            tvMuted.setText("verbunden · " + (r.muted ? "STUMM" : "Ton an"));
             tvMuted.setTextColor(r.muted ? Ui.BAD : Ui.OK);
             Ui.recolor(bMute, r.muted ? Ui.RED : Ui.BLUE);
             bMute.setText(r.muted ? "Ton an" : "Mute");
@@ -624,7 +615,9 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         String why = r.isHelper ? HelperClient.explain(r) : r.error;
         tvStatus.setText("PC " + host + ": " + why);
         tvStatus.setTextColor(Ui.BAD);
-        tvMuted.setText("");
+        tvMuted.setText("nicht erreichbar – " + why + (prefs.autoMode() ? " (antippen = neu suchen)" : ""));
+        tvMuted.setTextColor(Ui.BAD);
+        tvVolume.setText("– %");
         tvVolume.setTextColor(Ui.MUTED);
         setButtonsEnabled(false);
         // Im Automatik-Modus nach einigen Fehlversuchen neu suchen (IP des PCs geändert?)
@@ -660,7 +653,6 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             b.setEnabled(on);
             b.setAlpha(on ? 1f : 0.4f);
         }
-        seek.setEnabled(on);
         renderGames();
     }
 
@@ -671,23 +663,30 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         if (bGame[0] == null) return;
         long now = System.currentTimeMillis();
         boolean showResult = gameShown >= 0 && !gameRunning && resultUntil > now;
-        for (int i = 0; i < GAME_MIN.length; i++) {
+        for (int i = 0; i < bGame.length; i++) {
             Button b = bGame[i];
-            String label = "2 × " + GAME_MIN[i] + "\nMin.";
-            int bg = Ui.TEAL, fg = Ui.TEXT;
+            int m = gameMinutes(i);
+            String label = "2 × " + m + "\nMin." + (i == GAME_MIN.length ? " (eigene)" : "");
+            int bg = i == GAME_MIN.length ? Ui.ACCENT : Ui.TEAL, fg = i == GAME_MIN.length ? Ui.BG : Ui.TEXT;
             boolean enabled = connected && !gameRunning;
             if (gameRunning && i == gameMin) {
                 bg = Ui.YELLOW; fg = Ui.DARK;
-                label = "2 × " + GAME_MIN[i] + "\nstartet …";
+                label = "2 × " + m + "\nstartet …";
             } else if (showResult && i == gameShown) {
                 bg = resultOk ? Ui.GREEN : Ui.RED;
-                label = "2 × " + GAME_MIN[i] + (resultOk ? "\n✓ gestartet" : "\n✗ Fehler");
+                label = "2 × " + m + (resultOk ? "\n✓ gestartet" : "\n✗ Fehler");
+                fg = Ui.TEXT;
             }
             b.setText(label);
             b.setTextColor(fg);
             Ui.recolor(b, bg);
             b.setEnabled(enabled);
             b.setAlpha(enabled || (gameRunning && i == gameMin) || (showResult && i == gameShown) ? 1f : 0.4f);
+        }
+        if (bTimeSet != null) {
+            Ui.recolor(bTimeSet, Ui.GREY);
+            bTimeSet.setEnabled(!gameRunning);
+            bTimeSet.setAlpha(gameRunning ? 0.4f : 1f);
         }
     }
 
@@ -706,7 +705,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         renderGames();
         final int port = prefs.port();
         final String key = prefs.key();
-        final int min = GAME_MIN[idx];
+        final int min = gameMinutes(idx);
         net.execute(() -> {
             HelperClient.Result r = HelperClient.startGame(host, port, key, min);
             ui.post(() -> {
@@ -748,6 +747,38 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             ui.postDelayed(this, GAME_POLL_MS);
         }
     };
+
+    /** Minuten je Halbzeit für Taste idx (0–3 fest, 4 = eigene Spielzeit). */
+    private int gameMinutes(int idx) {
+        return idx < GAME_MIN.length ? GAME_MIN[idx] : prefs.customMin();
+    }
+
+    /** Eigene Spielzeit wählen: 1 bis 99 Minuten je Halbzeit (ungültige Werte sind nicht wählbar). */
+    private void askCustomMinutes() {
+        final android.widget.NumberPicker np = new android.widget.NumberPicker(this);
+        np.setMinValue(1);
+        np.setMaxValue(99);
+        np.setValue(prefs.customMin());
+        np.setWrapSelectorWheel(false);
+        np.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(0, Ui.dp(this, 12), 0, 0);
+        f.addView(np, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Eigene Spielzeit: Minuten je Halbzeit")
+                .setMessage("2 × … Minuten (1 bis 99). Über 45 Minuten braucht streamdeck-helper.exe ab 2.5.")
+                .setView(f)
+                .setPositiveButton("OK", (d, w) -> {
+                    int m = np.getValue();
+                    if (m < 1 || m > 99) return;
+                    prefs.setCustomMin(m);
+                    renderGames();
+                    Toast.makeText(this, "Eigene Spielzeit: 2 × " + m + " Minuten", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
 
     private void finishGame(boolean ok, String msg) {
         gameRunning = false;

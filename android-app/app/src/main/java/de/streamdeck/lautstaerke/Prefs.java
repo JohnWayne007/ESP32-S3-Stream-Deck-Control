@@ -51,7 +51,7 @@ final class Prefs {
     String nuligaUrl()         { return sp.getString("nuliga_url", ""); }
     void setNuligaUrl(String u) { sp.edit().putString("nuliga_url", u).apply(); }
 
-    // Novastar VX400 (LED-Wand): Presets auf der Seite „Lautstärke“
+    // Novastar VX400 (LED-Wand): Presets auf der Seite „Bild & Ton“
     boolean novaOn()           { return sp.getBoolean("nova_on", true); }
     /** Adresse der Weboberfläche (oder nur die IP) */
     String novaUrl()           { return sp.getString("nova_url", Novastar.DEFAULT_URL); }
@@ -68,7 +68,7 @@ final class Prefs {
     int customMin()            { return Ui.clamp(sp.getInt("custom_min", 25), 1, 99); }
     void setCustomMin(int m)   { sp.edit().putInt("custom_min", Ui.clamp(m, 1, 99)).apply(); }
 
-    // Hallen-TV (über den PC-Helper): „Sprecher aus“ auf der Seite „Lautstärke“
+    // Hallen-TV (über den PC-Helper): „Sprecher aus“ auf der Seite „Bild & Ton“
     boolean hallOn()           { return sp.getBoolean("hall_on", true); }
     void setHallOn(boolean on) { sp.edit().putBoolean("hall_on", on).apply(); }
 

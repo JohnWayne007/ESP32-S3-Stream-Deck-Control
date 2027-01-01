@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "5.2",
-  "apk": "ScoreIn-Helper-5.2.apk",
-  "size": 112690,
-  "sha256": "9ab764a014d0771dac3e1a51a963d1cf370bb1e282683da722aaeba7af805bd7",
-  "notes": "Hallen-TV-Tasten: AN/AUS bzw. AKTIV/INAKTIV statt grün/rot"
+  "versionCode": 17,
+  "versionName": "5.3",
+  "apk": "ScoreIn-Helper-5.3.apk",
+  "size": 105860,
+  "sha256": "016d2385c817dd9573469193e7f21eedcfc1170a70379a79e6f6d08084afc61e",
+  "notes": "Bild & Ton, eigene Spielzeit, Hallen-TV in den Einstellungen"
 }
