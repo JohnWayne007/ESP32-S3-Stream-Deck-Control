@@ -63,6 +63,12 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.4
+
+- Bild & Ton: Taste „Sprecher“ so groß wie die Lautstärke-Tasten; Erklärung zum Hallen-TV neu formuliert.
+- Spiel einstellen: zwei Reihen mit je drei Tasten; „2 × N“ und „◀ Minuten wählen …“ als Paar in abgestuftem Grün (kein Orange).
+- Einstellungen: Hallen-TV ganz oben, alle Bereiche als abgesetzte Karten, nach Thema sortiert.
+
 ## Neu in 5.3
 
 - Seite „Stream Deck“ wieder entfernt; „Lautstärke“ heißt jetzt **Bild & Ton** mit drei Bereichen (Status + Erklärung):

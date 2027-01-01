@@ -39,23 +39,25 @@ final class HallPanel {
         this.prefs = new Prefs(a);
     }
 
-    View build(boolean tablet) {
+    /** Taste so groß wie eine Lautstärke-Taste (1/5 Breite, Höhe heightDp, Abstand gap px). */
+    View build(boolean tablet, int heightDp, int gap) {
         box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        int gap = Ui.dp(a, tablet ? 6 : 4);
         tvState = Ui.text(a, "", tablet ? 18 : 14, Ui.MUTED, false);
-        box.addView(Ui.sectionHead(a, "Hallen-TV", "Einstellung für die automatische Spieldokumentation.", tvState, tablet));
-        bOff = Ui.autosize(Ui.button(a, "Sprecher", tablet ? 24 : 17, Ui.GREY, Ui.TEXT), 11, tablet ? 24 : 17);
+        box.addView(Ui.sectionHead(a, "Hallen-TV", "Zeigt die Spielereignisse auf den beiden Bildschirmen in der Halle an – begleitet von einem KI-Sprecher.", tvState, tablet));
+        bOff = Ui.autosize(Ui.button(a, "Sprecher", tablet ? 22 : 16, Ui.GREY, Ui.TEXT), 10, tablet ? 22 : 16);
         bOff.setMaxLines(2);
         bOff.setPadding(gap, 0, gap, 0);
         bOff.setOnClickListener(v -> speakerToggle());
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(a, tablet ? 72 : 52), 1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
         lp.setMargins(gap, gap, gap, gap);
         row.addView(bOff, lp);
-        row.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));   // halbe Breite
-        box.addView(row);
+        LinearLayout.LayoutParams rest = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 4);
+        rest.setMargins(gap, gap, gap, gap);
+        row.addView(new android.view.View(a), rest);                                      // wie die 4 übrigen Tasten
+        box.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(a, heightDp)));
         configure();
         return box;
     }
@@ -144,9 +146,9 @@ final class HallPanel {
         int bg;
         String label;
         if (sending)            { bg = Ui.YELLOW; label = "Sprecher\nschaltet …"; }
-        else if (sp == 1)       { bg = Ui.GREEN;  label = "Sprecher: AN\ndrücken: ausschalten"; }
-        else if (sp == 0)       { bg = Ui.RED;    label = "Sprecher: AUS\ndrücken: einschalten"; }
-        else                    { bg = Ui.GREY;   label = ok ? "Sprecher: Zustand unbekannt" : "Sprecher"; }
+        else if (sp == 1)       { bg = Ui.GREEN;  label = "Sprecher AN\n→ ausschalten"; }
+        else if (sp == 0)       { bg = Ui.RED;    label = "Sprecher AUS\n→ einschalten"; }
+        else                    { bg = Ui.GREY;   label = ok ? "Sprecher\n?" : "Sprecher"; }
         bOff.setText(label);
         bOff.setBackground(Ui.box(a, bg, 0));
         bOff.setTextColor(sending ? Ui.DARK : (can || sp >= 0 ? Ui.TEXT : Ui.MUTED));

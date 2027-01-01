@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "5.3",
-  "apk": "ScoreIn-Helper-5.3.apk",
-  "size": 105860,
-  "sha256": "016d2385c817dd9573469193e7f21eedcfc1170a70379a79e6f6d08084afc61e",
-  "notes": "Bild & Ton, eigene Spielzeit, Hallen-TV in den Einstellungen"
+  "versionCode": 18,
+  "versionName": "5.4",
+  "apk": "ScoreIn-Helper-5.4.apk",
+  "size": 106216,
+  "sha256": "defa0ef47dea804bf3d3528e266b610b1797cd62a21c3f8dfbc5a2a67506f5af",
+  "notes": "Spiel einstellen 2×3 Tasten, Einstellungen neu gegliedert"
 }

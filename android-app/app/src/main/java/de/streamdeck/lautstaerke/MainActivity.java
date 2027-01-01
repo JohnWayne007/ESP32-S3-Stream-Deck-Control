@@ -64,6 +64,9 @@ public class MainActivity extends Activity implements SettingsPage.Host {
 
     // ScoreIn mit Spiel starten
     private static final int[] GAME_MIN = { 15, 20, 25, 30 };
+    // Abstufungen zum Grün der Spielzeit-Tasten: eigene Spielzeit heller, „Minuten wählen“ dunkler
+    private static final int TEAL_LIGHT = android.graphics.Color.parseColor("#1A9A94");
+    private static final int TEAL_DARK = android.graphics.Color.parseColor("#0A4A4A");
     private static final int GAME_POLL_MS = 1000, GAME_TIMEOUT_MS = 150000, GAME_SHOW_MS = 20000;
     private final Button[] bGame = new Button[GAME_MIN.length + 1];   // dazu: eigene Spielzeit
     private Button bTimeSet;
@@ -406,7 +409,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
 
         // --- Hallen-TV ---
         addDivider(root, gap);
-        root.addView(hallPanel.build(tablet), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+        root.addView(hallPanel.build(tablet, btnH, gap), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         root.addView(new View(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
@@ -443,8 +446,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         hint.setPadding(0, gap, 0, gap * 2);
         root.addView(hint);
 
-        int perLine = 2;
-        if (tablet) btnH = btnH * 3 / 4;                       // drei Reihen
+        int perLine = 3;                                      // zwei Reihen mit je drei Tasten
         LinearLayout line = null;
         for (int i = 0; i <= GAME_MIN.length + 1; i++) {
             if (i % perLine == 0) {
@@ -457,9 +459,12 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             b.setPadding(gap, gap, gap, gap);
             b.setMaxLines(2);
             if (i <= GAME_MIN.length) { bGame[i] = b; b.setOnClickListener(v -> startGame(idx)); }
-            else { bTimeSet = b; b.setText("Eigene Spielzeit\nfestlegen …"); b.setOnClickListener(v -> askCustomMinutes()); }
+            else { bTimeSet = b; b.setText("◀ Minuten\nwählen …"); b.setOnClickListener(v -> askCustomMinutes()); }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             lp.setMargins(gap, gap, gap, gap);
+            // eigene Spielzeit und „Minuten wählen“ rücken zusammen: erkennbar als Paar
+            if (i == GAME_MIN.length) lp.rightMargin = Ui.dp(this, 1);
+            if (i == GAME_MIN.length + 1) lp.leftMargin = Ui.dp(this, 1);
             line.addView(b, lp);
         }
         tvGame = Ui.text(this, "", tablet ? 20 : 16, Ui.MUTED, false);
@@ -666,8 +671,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         for (int i = 0; i < bGame.length; i++) {
             Button b = bGame[i];
             int m = gameMinutes(i);
-            String label = "2 × " + m + "\nMin." + (i == GAME_MIN.length ? " (eigene)" : "");
-            int bg = i == GAME_MIN.length ? Ui.ACCENT : Ui.TEAL, fg = i == GAME_MIN.length ? Ui.BG : Ui.TEXT;
+            String label = "2 × " + m + "\nMin.";
+            int bg = i == GAME_MIN.length ? TEAL_LIGHT : Ui.TEAL, fg = Ui.TEXT;
             boolean enabled = connected && !gameRunning;
             if (gameRunning && i == gameMin) {
                 bg = Ui.YELLOW; fg = Ui.DARK;
@@ -684,7 +689,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             b.setAlpha(enabled || (gameRunning && i == gameMin) || (showResult && i == gameShown) ? 1f : 0.4f);
         }
         if (bTimeSet != null) {
-            Ui.recolor(bTimeSet, Ui.GREY);
+            Ui.recolor(bTimeSet, TEAL_DARK);
             bTimeSet.setEnabled(!gameRunning);
             bTimeSet.setAlpha(gameRunning ? 0.4f : 1f);
         }
@@ -766,7 +771,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         f.addView(np, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                .setTitle("Eigene Spielzeit: Minuten je Halbzeit")
+                .setTitle("Minuten je Halbzeit für die Taste „2 × …“")
                 .setMessage("2 × … Minuten (1 bis 99). Über 45 Minuten braucht streamdeck-helper.exe ab 2.5.")
                 .setView(f)
                 .setPositiveButton("OK", (d, w) -> {

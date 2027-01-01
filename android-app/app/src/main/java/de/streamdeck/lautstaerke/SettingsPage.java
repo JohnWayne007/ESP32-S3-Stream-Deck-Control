@@ -102,8 +102,22 @@ final class SettingsPage {
 
         col.addView(Ui.text(a, "Einstellungen", 24, Ui.TEXT, true));
 
+        LinearLayout root = col;
+        // --- Hallen-TV ---
+        col = card(root, "Hallen-TV (Handball Display System)");
+        col.addView(hint("Bereich „Hallen-TV“ mit der Taste Sprecher ein/aus auf der Seite „Bild & Ton“. "
+                + "Die App fragt über den PC-Helper (ab Version 2.5); Adresse und Token des Hallen-TV werden dort in den "
+                + "Einstellungen eingetragen, nicht hier."));
+        cHall = check(col, "Bereich „Hallen-TV“ auf der Seite „Bild & Ton“ anzeigen", prefs.hallOn());
+
+        sub(col, "Schaltflächen");
+        col.addView(hint("Alle Schaltflächen der Service-Seite des Hallen-TV. Reboot, Restart und Caches löschen "
+                + "fragen vorher nach."));
+        hallButtons = new HallButtons(a);
+        hallButtons.build(col);
+
         // --- ScoreIn-PC ---
-        section(col, "ScoreIn-PC");
+        col = card(root, "Verbindung zum Hallen-PC (ScoreIn-PC)");
         eHost = field(col, "PC-IP-Adresse (leer = automatisch im WLAN suchen)", prefs.manualHost(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "automatisch");
         tvFound = Ui.text(a, "", 14, Ui.MUTED, false);
@@ -138,27 +152,8 @@ final class SettingsPage {
         kp.setMargins(Ui.dp(a, 8), 0, 0, Ui.dp(a, 2));
         keyRow.addView(bNewKey, kp);
         col.addView(keyRow);
-        cKeepOn = check(col, "Bildschirm in der App nicht ausschalten", prefs.keepScreenOn());
-        cFull = check(col, "Vollbild – Android-Leisten ausblenden (vom Bildschirmrand wischen zeigt sie kurz)", prefs.fullscreen());
-        cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
-                prefs.widgetConfirm());
-
-        // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“, „Spielsteuerung“, „NuLiga Import“) ---
-        section(col, "ScoreIn-Webseiten (vollständige Adressen)");
-        col.addView(hint("Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
-                + "Bei Fernbedienung und Spielsteuerung fehlt dann nur noch der Token am Ende. Am einfachsten: den "
-                + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder den Token "
-                + "hier am Ende der Adresse einfügen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
-        eRemote = field(col, "ScoreIn Fernbedienung", "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
-        eDeckUrl = field(col, "Spielsteuerung (Deck)", "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/#/deck?token=…");
-        eNuliga = field(col, "NuLiga Import", "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:" + ScoreInLinks.NULIGA_PORT + "/");
-        showUrls();
-
         // --- LED-Wand (Novastar VX400) ---
-        section(col, "LED-Wand (Novastar VX400)");
+        col = card(root, "LED-Wand (Novastar VX400)");
         col.addView(hint("Die Presets des VX400 auf der Seite „Bild & Ton“ anzeigen und per Taste laden. Die App liest "
                 + "die Presets mit ihren Namen direkt vom Gerät – neue, umbenannte oder gelöschte Presets erscheinen "
                 + "automatisch. Als Adresse genügt die Adresse der Novastar-Weboberfläche oder nur die IP. "
@@ -176,21 +171,22 @@ final class SettingsPage {
         });
         col.addView(bNovaWeb, rowParams());
 
-        // --- Hallen-TV ---
-        section(col, "Hallen-TV (Handball Display System)");
-        col.addView(hint("Bereich „Hallen-TV“ mit der Taste Sprecher ein/aus auf der Seite „Bild & Ton“. "
-                + "Die App fragt über den PC-Helper (ab Version 2.5); Adresse und Token des Hallen-TV werden dort in den "
-                + "Einstellungen eingetragen, nicht hier."));
-        cHall = check(col, "Bereich „Hallen-TV“ auf der Seite „Bild & Ton“ anzeigen", prefs.hallOn());
-
-        section(col, "Hallen-TV – Schaltflächen");
-        col.addView(hint("Alle Schaltflächen der Service-Seite des Hallen-TV. Reboot, Restart und Caches löschen "
-                + "fragen vorher nach."));
-        hallButtons = new HallButtons(a);
-        hallButtons.build(col);
+        // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“, „Spielsteuerung“, „NuLiga Import“) ---
+        col = card(root, "ScoreIn-Webseiten (vollständige Adressen)");
+        col.addView(hint("Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
+                + "Bei Fernbedienung und Spielsteuerung fehlt dann nur noch der Token am Ende. Am einfachsten: den "
+                + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder den Token "
+                + "hier am Ende der Adresse einfügen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
+        eRemote = field(col, "ScoreIn Fernbedienung", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
+        eDeckUrl = field(col, "Spielsteuerung (Deck)", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/#/deck?token=…");
+        eNuliga = field(col, "NuLiga Import", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:" + ScoreInLinks.NULIGA_PORT + "/");
+        showUrls();
 
         // --- Verbindungen ---
-        section(col, "Verbindungen");
+        col = card(root, "Verbindungen prüfen");
         col.addView(hint("Prüft PC-Helper, ScoreIn-Webseiten, die LED-Wand (Novastar) und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“)."));
         Button bConn = Ui.button(a, "Verbindungen prüfen", 17, Ui.BLUE, Ui.TEXT);
         bConn.setOnClickListener(v -> checkConnections());
@@ -199,8 +195,16 @@ final class SettingsPage {
         tvConn.setPadding(0, Ui.dp(a, 8), 0, 0);
         col.addView(tvConn);
 
+        // --- Tablet & Anzeige ---
+        col = card(root, "Tablet & Anzeige");
+        cKeepOn = check(col, "Bildschirm in der App nicht ausschalten", prefs.keepScreenOn());
+        cFull = check(col, "Vollbild – Android-Leisten ausblenden (vom Bildschirmrand wischen zeigt sie kurz)", prefs.fullscreen());
+        cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
+                prefs.widgetConfirm());
+
+
         // --- Helper-Skript ---
-        section(col, "Helper-Skript für den PC");
+        col = card(root, "Helper-Skript für den PC");
         col.addView(hint("Das Skript läuft am ScoreIn-PC und stellt dort die Lautstärke ein. Es wird mit den Einstellungen "
                 + "von hier erzeugt (Schlüssel, Port, erlaubte Geräte). Die Anleitung zum Einrichten steht oben im Skript. "
                 + "„Speichern“ legt die Datei z.B. in Downloads oder Google Drive ab, „Teilen“ schickt sie z.B. per E-Mail an den PC."));
@@ -223,7 +227,7 @@ final class SettingsPage {
         col.addView(scriptRow);
 
         // --- App-Update ---
-        section(col, "App-Update (GitHub)");
+        col = card(root, "App-Update (GitHub)");
         col.addView(hint("Installiert: Version " + UpdateFlow.installedName(a) + ". Neue Versionen werden auf GitHub ("
                 + Updater.REPO + ") veröffentlicht. Android fragt vor der Installation immer nach."));
         cAutoUpdate = check(col, "Beim Öffnen der App automatisch nach Updates suchen", prefs.autoUpdate());
@@ -255,8 +259,10 @@ final class SettingsPage {
         if (updateAvail != null) onUpdateState("Neue Version " + updateAvail.versionName + " verfügbar", Ui.ACCENT, updateAvail);
 
         // --- Info & Lizenzen ---
-        section(col, "Info & Lizenzen");
+        col = card(root, "Info & Lizenzen");
         col.addView(hint(Licenses.TEXT));
+
+        col = root;
 
         tvMsg = Ui.text(a, "", 15, Ui.MUTED, false);
         tvMsg.setPadding(0, Ui.dp(a, 14), 0, 0);
@@ -273,9 +279,31 @@ final class SettingsPage {
 
     // ---------------------------------------------------------------------
 
+    /** Bereich als abgesetzte Karte mit Überschrift; Inhalt wird in die zurückgegebene Spalte gelegt. */
+    private LinearLayout card(LinearLayout root, String title) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(Ui.box(a, Ui.CARD, Ui.LINE));
+        int p = Ui.dp(a, 16);
+        c.setPadding(p, Ui.dp(a, 4), p, p);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(a, 16);
+        root.addView(c, lp);
+        section(c, title);
+        return c;
+    }
+
+    /** Zwischenüberschrift innerhalb einer Karte */
+    private void sub(LinearLayout col, String title) {
+        TextView t = Ui.text(a, title, 15, Ui.TEXT, true);
+        t.setPadding(0, Ui.dp(a, 14), 0, Ui.dp(a, 2));
+        col.addView(t);
+    }
+
     private void section(LinearLayout col, String title) {
-        TextView t = Ui.text(a, title.toUpperCase(), 14, Ui.MUTED, true);
-        t.setPadding(0, Ui.dp(a, 24), 0, Ui.dp(a, 4));
+        TextView t = Ui.text(a, title.toUpperCase(), 14, Ui.ACCENT, true);
+        t.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 4));
         t.setLetterSpacing(0.06f);
         col.addView(t);
     }
