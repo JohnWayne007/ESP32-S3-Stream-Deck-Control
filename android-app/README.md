@@ -63,6 +63,10 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 5.12
+
+- Spiel einstellen passt ohne Scrollen auf den Bildschirm: Die sechs Tasten teilen sich die Höhe, die die Status-Karte übrig lässt; Schritte in fünf Spalten.
+
 ## Neu in 5.11
 
 - Spiel einstellen: bei „2 × N“ ist nur die Zahl orange umrandet; sonst hat keine Taste einen Rahmen außer dem hellgrünen für die Spielzeit des eingestellten Spiels.

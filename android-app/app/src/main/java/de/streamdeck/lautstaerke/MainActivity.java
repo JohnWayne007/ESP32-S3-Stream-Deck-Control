@@ -447,8 +447,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, gap, pad, pad);
-        tvGameTitle = Ui.text(this, gameTitle, tablet ? 26 : 20, Ui.TEXT, true);
+        root.setPadding(pad, gap, pad, gap);                  // ohne Scrollen: Tasten teilen sich die Resthöhe
+        tvGameTitle = Ui.text(this, gameTitle, tablet ? 22 : 18, Ui.TEXT, true);
         tvGameTitle.setGravity(Gravity.CENTER);
         tvGameTitle.setMaxLines(2);
         root.addView(tvGameTitle);
@@ -459,7 +459,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         for (int[] r : rows) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
-            root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, btnH)));
+            root.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
             for (int i : r) {
                 final int idx = i;
                 Button b = Ui.autosize(Ui.button(this, "", btn, Ui.TEAL, Ui.TEXT), 14, btn);
@@ -504,10 +504,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         cp.setMargins(gap, gap, gap, 0);
         root.addView(card, cp);
         renderPlan();
-        android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        sv.setFillViewport(true);
-        sv.addView(root);
-        return centered(sv, 900);
+        return centered(root, 900);
     }
 
     /** Nach dem Neuaufbau den letzten Stand wieder anzeigen. */
@@ -826,7 +823,7 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         boolean tablet = shortSide() >= 600;
         boolean showRes = running || planDone;
         planBox.removeAllViews();
-        int cols = tablet ? 4 : 2;
+        int cols = tablet ? 5 : 2;
         LinearLayout row = null;
         for (int k = 0; k < plan.size(); k++) {
             if (k % cols == 0) {

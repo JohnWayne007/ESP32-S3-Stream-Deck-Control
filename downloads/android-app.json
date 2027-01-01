@@ -1,8 +1,8 @@
 {
-  "versionCode": 25,
-  "versionName": "5.11",
-  "apk": "ScoreIn-Helper-5.11.apk",
-  "size": 111484,
-  "sha256": "f44b6efd67806ef057eb1d16045074eb238db8298720c1c5a4032edb94c025c6",
-  "notes": "Spiel einstellen: nur die einstellbare Zahl orange umrandet, grüner Rahmen für die aktuelle Spielzeit; neuer Schritt „Uhr anhalten“ (Helper 2.6)."
+  "versionCode": 26,
+  "versionName": "5.12",
+  "apk": "ScoreIn-Helper-5.12.apk",
+  "size": 111475,
+  "sha256": "2f06712a5d848661f4b603c882276ba4327cf50443741f5986f2d8d234de12b1",
+  "notes": "Spiel einstellen passt ohne Scrollen auf den Bildschirm."
 }
