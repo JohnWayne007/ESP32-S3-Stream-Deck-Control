@@ -747,8 +747,8 @@ public class MainActivity extends Activity implements SettingsPage.Host {
             }
             if (i == GAME_MIN.length) {                      // einstellbare Taste: orangener Rahmen nur um die Zahl
                 android.text.SpannableString sp = new android.text.SpannableString(label);
-                int a = label.indexOf(String.valueOf(m));
-                if (a >= 0) sp.setSpan(new Ui.BoxSpan(this, Ui.ACCENT), a, a + String.valueOf(m).length(), 0);
+                int a = label.indexOf("× ") + 2;                 // Zahl hinter „× “ (nicht die vordere 2, z. B. bei 2 × 2)
+                if (a >= 2) sp.setSpan(new Ui.BoxSpan(this, Ui.ACCENT), a, a + String.valueOf(m).length(), 0);
                 b.setText(sp);
             } else b.setText(label);
             b.setTextColor(fg);

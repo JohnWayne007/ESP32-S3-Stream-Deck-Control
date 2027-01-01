@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
+  "versionCode": 33,
   "versionName": "7.0",
   "apk": "ScoreIn-Helper-7.0.apk",
-  "size": 141676,
-  "sha256": "5ac106164b5d83612b1d71b6a0a56ae155ac0b059aee1e36f626692a0793b67f",
+  "size": 141666,
+  "sha256": "b293596756a20f02fe086cbe90b6cf4e3a594e643d9d82aa874956e052ff372e",
   "notes": "Release 3.0: alles über den PC-Helper 3.0 (LED-Wand, gemeinsame Einstellungen, Spielstart mit Haken je Schritt, Sicherheitsabfrage bei laufender Uhr), Drehrad für die eigene Spielzeit. Bitte zuerst den Helper am PC aktualisieren."
 }

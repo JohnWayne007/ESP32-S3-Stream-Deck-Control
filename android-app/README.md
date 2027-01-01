@@ -65,7 +65,7 @@ Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?k
 
 ## Neu in 7.0 (Release 3.0)
 
-- **Drehrad für die eigene Spielzeit:** statt „Minuten wählen …“ ein im Display versenktes Rändelrad (wie die Leuchtweitenregelung im Auto) – nach rechts = mehr, nach links = weniger, 1–99 Min.; die Zahl erscheint nur oben in „2 × N“. Loslassen speichert im Helper, kurz antippen öffnet die Auswahlliste.
+- **Drehrad für die eigene Spielzeit:** statt „Minuten wählen …“ ein im Display versenktes Rändelrad (wie die Leuchtweitenregelung im Auto) – nach rechts = mehr, nach links = weniger, 1–99 Min.; die Zahl erscheint nur oben in „2 × N“ (orange umrandet, auch bei 2 × 2 richtig – Build 33). Loslassen speichert im Helper, kurz antippen öffnet die Auswahlliste.
 
 - Major Release: Zusammenfassung von 5.5–6.3, siehe [docs/Release-3.0.md](../docs/Release-3.0.md).
 
