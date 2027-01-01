@@ -34,6 +34,7 @@ const (
 // Bereich „Hallen-TV“ (linke Spalte)
 var (
 	edHallURL, edHallToken, btnHallTest, stHall uintptr
+	edStudio, edDeck, edNuliga                  uintptr
 	hallRes                                     string
 )
 
@@ -121,47 +122,42 @@ func showSettings(hint string) {
 
 	c := srv.Config()
 	const lx, ex = 16, 160
-	yy := 16
-	label("Gleiche Werte wie im Webinterface des ESP (Bereich „PC-Lautstärke“). Am einfachsten: "+
-		"ESP-Adresse eintragen (IP von Taste 3) und „Vom ESP importieren“ klicken.", lx, yy, 488, 36)
-	yy += 46
+	yy := 14
 	label("ESP-Adresse", lx, yy+4, 140, 20)
 	edEsp = edit(c.EspAddr, ex, yy, 186, 0)
+	sendMsg(edEsp, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("IP von Taste 3"))))
 	btnEsp = button("Vom ESP importieren", 354, yy-2, 150, idFromEsp, 0)
 	yy += 32
-	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy+4, 488, 2, 0)
-	yy += 16
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
+	yy += 10
 	label("Schlüssel", lx, yy+4, 140, 20)
 	edKey = edit(c.Key, ex, yy, 262, 0)
 	sendMsg(edKey, EM_SETLIMITTEXT, 63, 0)
 	button("Neu", 430, yy-2, 74, idNewKey, 0)
-	yy += 34
+	yy += 32
 	label("Port", lx, yy+4, 140, 20)
-	edPort = edit(strconv.Itoa(c.Port), ex, yy, 80, ES_NUMBER)
-	label("Standard 8765", ex+92, yy+4, 200, 20)
-	yy += 34
-	label("Schrittweite (%)", lx, yy+4, 140, 20)
-	edStep = edit(strconv.Itoa(c.Step), ex, yy, 80, ES_NUMBER)
-	label("für leiser / lauter", ex+92, yy+4, 200, 20)
-	yy += 34
+	edPort = edit(strconv.Itoa(c.Port), ex, yy, 70, ES_NUMBER)
+	label("Schrittweite (%)", ex+90, yy+4, 110, 20)
+	edStep = edit(strconv.Itoa(c.Step), ex+204, yy, 50, ES_NUMBER)
+	label("für leiser / lauter", ex+262, yy+4, 90, 20)
+	yy += 32
 	label("Erlaubte Geräte", lx, yy+4, 140, 20)
 	edAllowed = edit(strings.Join(c.Allowed, ", "), ex, yy, 344, 0)
-	yy += 28
-	label("IP-Adressen, durch Komma getrennt (ESP, Tablet). Dieser PC ist immer erlaubt.", ex, yy, 344, 36)
-	yy += 38
+	sendMsg(edAllowed, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("IP-Adressen mit Komma (ESP, Tablets) – dieser PC immer"))))
+	yy += 30
 	chkAll = ctl("BUTTON", "Alle Geräte im Netz erlauben (dann schützt nur der Schlüssel)", WS_TABSTOP|BS_AUTOCHECKBOX, 0, ex, yy, 344, 22, idAllowAll)
 	if c.AllowAll {
 		sendMsg(chkAll, BM_SETCHECK, 1, 0)
 	}
-	yy += 34
+	yy += 28
 	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
-	yy += 12
+	yy += 10
 	label("Bevorzugte Ausgabe", lx, yy+4, 140, 20)
 	cbOut = ctl("COMBOBOX", "", WS_TABSTOP|0x0003|0x00200000, 0, ex, yy, 344, 240, idOutput) // CBS_DROPDOWNLIST, WS_VSCROLL
 	fillOutputs(c)
-	yy += 30
-	label("Stellt jemand in Windows ein anderes Ausgabegerät ein, schaltet der Helper nach spätestens 2 Sekunden zurück.", ex, yy, 344, 36)
-	yy += 40
+	yy += 28
+	label("Wechselt jemand in Windows das Gerät, schaltet der Helper zurück.", ex, yy, 344, 20)
+	yy += 24
 	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
 	yy += 10
 	label("Hallen-TV", lx, yy+4, 140, 20)
@@ -178,7 +174,23 @@ func showSettings(hint string) {
 	btnHallTest = button("Prüfen", ex+250, yy-1, 94, idHallTest, 0)
 	yy += 28
 	stHall = label("Für „Sprecher aus“ in der Tablet-App.", ex, yy, 344, 20)
-	yy += 26
+	yy += 24
+	ctl("STATIC", "", SS_ETCHEDHORZ, 0, lx, yy, 488, 2, 0)
+	yy += 8
+	label("ScoreIn-Webseiten für die Tablet-App (Link aus ScoreIn einfügen oder nur den Token; „-“ löscht)", lx, yy, 488, 20)
+	yy += 22
+	label("Fernbedienung", lx, yy+4, 140, 20)
+	edStudio = edit("", ex, yy, 344, ES_PASSWORD)
+	sendMsg(edStudio, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(tokenCue(c.SIStudioToken, "http://PC:5174/?studioToken=…")))))
+	yy += 30
+	label("Spielsteuerung", lx, yy+4, 140, 20)
+	edDeck = edit("", ex, yy, 344, ES_PASSWORD)
+	sendMsg(edDeck, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16(tokenCue(c.SIDeckToken, "http://PC:5174/#/deck?token=…")))))
+	yy += 30
+	label("NuLiga-Adresse", lx, yy+4, 140, 20)
+	edNuliga = edit(c.NuligaURL, ex, yy, 344, 0)
+	sendMsg(edNuliga, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(u16("leer = http://<dieser PC>:8777/"))))
+	yy += 32
 	status := hint
 	if status == "" {
 		status = fmt.Sprintf("Einstellungsdatei: %s", cfgPath)
@@ -261,11 +273,15 @@ func readForm() (Config, error) {
 	if i := int(sendMsg(cbOut, CB_GETCURSEL, 0, 0)); i >= 0 && i < len(outChoices) {
 		c.OutID, c.OutName = outChoices[i].ID, outChoices[i].Name
 	}
+	var err error
+	if c, err = applyWebFields(c, windowText(edStudio), windowText(edDeck), windowText(edNuliga)); err != nil {
+		return c, err
+	}
 	c.HallURL = strings.TrimSpace(windowText(edHallURL))
 	if tok := strings.TrimSpace(windowText(edHallToken)); tok != "" {
 		c.HallToken = tok
 	}
-	c, err := ApplyScoreIn(c, readScoreInForm())
+	c, err = ApplyScoreIn(c, readScoreInForm())
 	if err != nil {
 		return c, err
 	}
@@ -741,4 +757,11 @@ func fillPresetCombo() {
 		}
 	}
 	sendMsg(cbPreset, CB_SETCURSEL, uintptr(sel), 0)
+}
+
+func tokenCue(saved, example string) string {
+	if saved != "" {
+		return "gespeichert – leer lassen zum Behalten"
+	}
+	return example
 }

@@ -72,3 +72,18 @@ func TestNovaService(t *testing.T) {
 		t.Fatalf("%s %s", code, body)
 	}
 }
+
+func TestWebFields(t *testing.T) {
+	c := DefaultConfig()
+	c, err := applyWebFields(c, "http://192.168.1.5:5180/?studioToken=AbCdEfGh123#/", "tok_deck_1234", "")
+	if err != nil || c.SIStudioToken != "AbCdEfGh123" || c.SIDeckToken != "tok_deck_1234" || c.SIPort != 5180 {
+		t.Fatalf("%v %+v", err, c)
+	}
+	c, err = applyWebFields(c, "", "-", "http://pc:8777/")
+	if err != nil || c.SIStudioToken != "AbCdEfGh123" || c.SIDeckToken != "" || c.NuligaURL != "http://pc:8777/" {
+		t.Fatalf("%v %+v", err, c)
+	}
+	if _, err := applyWebFields(c, "http://pc:5174/#/", "", ""); err == nil {
+		t.Fatal("Link ohne Token angenommen")
+	}
+}

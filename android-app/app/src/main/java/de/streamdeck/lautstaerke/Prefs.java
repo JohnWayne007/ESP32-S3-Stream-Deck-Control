@@ -62,6 +62,7 @@ final class Prefs {
     /** Werte aus der App wurden in den Helper (ab 2.7) übertragen */
     boolean migrated()         { return sp.getBoolean("helper_migrated", false); }
     void setMigrated()         { sp.edit().putBoolean("helper_migrated", true).apply(); }
+    void saveNovaOn(boolean on) { sp.edit().putBoolean("nova_on", on).apply(); }
     void saveNova(boolean on, String url) {
         sp.edit().putBoolean("nova_on", on).putString("nova_url", url).remove("nova_port").remove("nova_count")
                 .remove("nova_names").remove("nova_last").apply();

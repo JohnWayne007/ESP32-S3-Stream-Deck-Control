@@ -132,7 +132,7 @@ final class SettingsPage {
         LinearLayout keyCol = new LinearLayout(a);
         keyCol.setOrientation(LinearLayout.VERTICAL);
         // Schlüssel verdeckt; „Anzeigen“ blendet ihn ein
-        eKey = field(keyCol, "Schlüssel (muss im Helper-Skript am PC gleich sein)", prefs.key(), KEY_HIDDEN, "");
+        eKey = field(keyCol, "Schlüssel (wie im PC-Helper eingestellt)", prefs.key(), KEY_HIDDEN, "");
         eKey.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         keyRow.addView(keyCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         bShowKey = Ui.button(a, "Anzeigen", 16, Ui.GREY, Ui.TEXT);
@@ -156,10 +156,11 @@ final class SettingsPage {
         col = card(root, "LED-Wand (Novastar VX400)");
         col.addView(hint("Die Presets des VX400 auf der Seite „Bild & Ton“ anzeigen und per Taste laden. Der PC-Helper "
                 + "(ab 2.7) liest die Presets mit ihren Namen vom Gerät und steuert es – die App spricht nur mit dem Helper. "
-                + "Die Adresse wird im PC-Helper gespeichert; als Adresse genügt die der Novastar-Weboberfläche oder nur die IP."));
+                + "Die Adresse des VX400 und das Preset beim Spielstart werden im PC-Helper eingestellt (Einstellungen, Schritt 5)."));
         cNova = check(col, "Presets der LED-Wand auf der Seite „Bild & Ton“ anzeigen", prefs.novaOn());
-        eNovaUrl = field(col, "Adresse der Novastar (Weboberfläche oder IP) – wird im PC-Helper gespeichert", prefs.novaUrl(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, Novastar.DEFAULT_URL);
+        eNovaUrl = field(col, "Adresse der Novastar (aus dem PC-Helper)", prefs.novaUrlRaw(),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "noch nicht vom PC-Helper gemeldet");
+        readOnly(eNovaUrl);
         Button bNovaWeb = Ui.button(a, "Novastar-Weboberfläche öffnen", 17, Ui.GREY, Ui.TEXT);
         bNovaWeb.setOnClickListener(v -> {
             String u = eNovaUrl.getText().toString().trim();
@@ -172,22 +173,23 @@ final class SettingsPage {
 
         // --- ScoreIn-Webseiten (Tabs „ScoreIn Fernbedienung“, „Spielsteuerung“, „NuLiga Import“) ---
         col = card(root, "ScoreIn-Webseiten (vollständige Adressen)");
-        col.addView(hint("Die Schlüssel (Token) und die NuLiga-Adresse werden im PC-Helper gespeichert (ab 2.7) und gelten damit für alle Tablets. "
-                + "Die Adressen werden automatisch aus der IP des ScoreIn-PCs gebaut, sobald der PC bekannt ist. "
-                + "Bei Fernbedienung und Spielsteuerung fehlt dann nur noch der Token am Ende. Am einfachsten: den "
-                + "Link aus ScoreIn im Browser des Tablets öffnen und über „Teilen“ an diese App schicken – oder den Token "
-                + "hier am Ende der Adresse einfügen. Automatisch gebaute Adressen ziehen bei einer neuen PC-IP mit."));
+        col.addView(hint("Adressen und Schlüssel (Token) der ScoreIn-Webseiten und die NuLiga-Adresse werden im PC-Helper "
+                + "eingetragen (Einstellungen → „ScoreIn-Webseiten für die Tablet-App“) und gelten für alle Tablets. Die App zeigt "
+                + "sie hier nur an. Ein aus ScoreIn geteilter Link („Teilen“ → diese App) wird ebenfalls in den Helper übernommen."));
         eRemote = field(col, "ScoreIn Fernbedienung", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/?studioToken=…#/");
         eDeckUrl = field(col, "Spielsteuerung (Deck)", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:5174/#/deck?token=…");
         eNuliga = field(col, "NuLiga Import", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "http://PC:" + ScoreInLinks.NULIGA_PORT + "/");
+        readOnly(eRemote);
+        readOnly(eDeckUrl);
+        readOnly(eNuliga);
         showUrls();
 
         // --- Verbindungen ---
         col = card(root, "Verbindungen prüfen");
-        col.addView(hint("Prüft PC-Helper, ScoreIn-Webseiten, die LED-Wand (Novastar) und das Stream-Deck-Dock (ESP, aus „Weitere erlaubte Geräte“)."));
+        col.addView(hint("Prüft PC-Helper, ScoreIn-Webseiten und die LED-Wand (Novastar, über den Helper)."));
         Button bConn = Ui.button(a, "Verbindungen prüfen", 17, Ui.BLUE, Ui.TEXT);
         bConn.setOnClickListener(v -> checkConnections());
         col.addView(bConn, rowParams());
@@ -202,29 +204,6 @@ final class SettingsPage {
         cWidgetConfirm = check(col, "Widget: Spiel erst nach zweitem Tippen starten (Schutz vor versehentlichem Tippen)",
                 prefs.widgetConfirm());
 
-
-        // --- Helper-Skript ---
-        col = card(root, "Helper-Skript für den PC");
-        col.addView(hint("Das Skript läuft am ScoreIn-PC und stellt dort die Lautstärke ein. Es wird mit den Einstellungen "
-                + "von hier erzeugt (Schlüssel, Port, erlaubte Geräte). Die Anleitung zum Einrichten steht oben im Skript. "
-                + "„Speichern“ legt die Datei z.B. in Downloads oder Google Drive ab, „Teilen“ schickt sie z.B. per E-Mail an den PC."));
-        eStep = field(col, "Schrittweite für + / – in Prozent", Integer.toString(prefs.step()), InputType.TYPE_CLASS_NUMBER, "5");
-        eExtra = field(col, "Weitere erlaubte Geräte (IP-Adressen, mit Komma getrennt – z.B. das Stream-Deck-Dock/ESP)",
-                prefs.extraAllowed(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, "z.B. 192.168.178.61");
-        cAllowAll = check(col, "Alle Geräte im Netz erlauben (nur mit Schlüssel) – nötig, wenn das Tablet keine feste IP hat",
-                prefs.allowAll());
-        LinearLayout scriptRow = new LinearLayout(a);
-        Button bSave = Ui.button(a, "Skript speichern …", 17, Ui.BLUE, Ui.TEXT);
-        Button bShare = Ui.button(a, "Skript teilen …", 17, Ui.BLUE, Ui.TEXT);
-        bSave.setOnClickListener(v -> saveScript());
-        bShare.setOnClickListener(v -> shareScript());
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, Ui.dp(a, 56), 1);
-        sp.setMargins(0, Ui.dp(a, 10), Ui.dp(a, 8), 0);
-        scriptRow.addView(bSave, sp);
-        LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(0, Ui.dp(a, 56), 1);
-        sp2.setMargins(Ui.dp(a, 8), Ui.dp(a, 10), 0, 0);
-        scriptRow.addView(bShare, sp2);
-        col.addView(scriptRow);
 
         // --- App-Update ---
         col = card(root, "App-Update (GitHub)");
@@ -269,17 +248,7 @@ final class SettingsPage {
         col.addView(tvMsg);
 
         Button bStore = Ui.button(a, "Speichern", 18, Ui.ACCENT, Ui.BG);
-        bStore.setOnClickListener(v -> {
-            if (!store()) return;
-            host.settingsSaved();
-            msg("Gespeichert – übertrage in den PC-Helper …", Ui.ACCENT);
-            Prefs p = new Prefs(a);
-            HelperSync.push(a, c -> {
-                if (c.ok) { toast("Gespeichert"); msg("Gespeichert (im PC-Helper).", Ui.OK); }
-                else msg("In der App gespeichert, aber nicht im PC-Helper: " + c.error, Ui.BAD);
-            }, "studioToken", p.siStudioToken(), "deckToken", p.siDeckToken(), "siPort", Integer.toString(p.siPort()),
-                    "nuligaUrl", p.nuligaUrl(), "novaUrl", p.novaUrlRaw());
-        });
+        bStore.setOnClickListener(v -> { if (store()) { toast("Gespeichert"); msg("Gespeichert.", Ui.OK); host.settingsSaved(); } });
         LinearLayout.LayoutParams stp = rowParams();
         stp.height = Ui.dp(a, 56);
         stp.topMargin = Ui.dp(a, 18);
@@ -377,13 +346,27 @@ final class SettingsPage {
     }
 
     /** Gespeicherte bzw. automatisch gebaute Adressen in leere Felder schreiben. */
+    /** Feld nur zur Anzeige (Wert kommt aus dem PC-Helper). */
+    private void readOnly(EditText e) {
+        e.setKeyListener(null);
+        e.setFocusable(false);
+        e.setTextIsSelectable(true);
+        e.setTextColor(Ui.MUTED);
+    }
+
+    private static String masked(String url, String token) {
+        if (token == null || token.isEmpty()) return url + "  (Token fehlt – im PC-Helper eintragen)";
+        return url.replace(token, "●●●●●●  (im PC-Helper hinterlegt)");
+    }
+
     private void showUrls() {
         Prefs p = new Prefs(a);
         String host = p.siHost();
+        // Schlüssel nur verdeckt anzeigen (sie stehen im PC-Helper)
         if (eRemote.getText().toString().trim().isEmpty())
-            eRemote.setText(ScoreInLinks.studioShown(host, p.siPort(), p.siStudioToken()));
+            eRemote.setText(masked(ScoreInLinks.studioShown(host, p.siPort(), p.siStudioToken()), p.siStudioToken()));
         if (eDeckUrl.getText().toString().trim().isEmpty())
-            eDeckUrl.setText(ScoreInLinks.deckShown(host, p.siPort(), p.siDeckToken()));
+            eDeckUrl.setText(masked(ScoreInLinks.deckShown(host, p.siPort(), p.siDeckToken()), p.siDeckToken()));
         if (eNuliga.getText().toString().trim().isEmpty()) {
             String u = p.nuligaUrl().isEmpty() ? ScoreInLinks.nuligaUrl(host) : p.nuligaUrl();
             eNuliga.setText(u == null ? "" : u);
@@ -410,7 +393,7 @@ final class SettingsPage {
             eRemote.setText("");
             eDeckUrl.setText("");
             eNuliga.setText("");
-            if (!c.novaUrl.isEmpty()) eNovaUrl.setText(c.novaUrl);
+            eNovaUrl.setText(c.novaUrl);
             showUrls();
         });
         if (hallButtons != null) hallButtons.refresh();
@@ -499,10 +482,6 @@ final class SettingsPage {
                     b.append("✗ LED-Wand (Novastar, über den Helper) ").append(nh.isEmpty() ? "– " + nr.error : nh + " – " + nr.error).append('\n');
                 }
             }
-            for (String ip : Discovery.splitList(p.extraAllowed())) {
-                int code = httpStatus("http://" + ip + "/");
-                b.append(code == 200 ? "✓ Stream-Deck-Dock (ESP) http://" + ip + "/" : "✗ Gerät http://" + ip + "/ nicht erreichbar").append('\n');
-            }
             String me = Discovery.localIPv4();
             b.append("Dieses Tablet: ").append(me == null ? "kein WLAN" : me);
             final String out = b.toString();
@@ -538,42 +517,14 @@ final class SettingsPage {
     private boolean store() {
         String host = eHost.getText().toString().trim();
         String key = eKey.getText().toString().trim();
-        String extra = eExtra.getText().toString().trim();
-        int port, step;
+        int port;
         try { port = Integer.parseInt(ePort.getText().toString().trim()); } catch (NumberFormatException e) { port = -1; }
-        try { step = Integer.parseInt(eStep.getText().toString().trim()); } catch (NumberFormatException e) { step = -1; }
         if (!host.isEmpty() && !host.matches("[A-Za-z0-9.-]+")) { msg("PC-IP ungültig", Ui.BAD); return false; }
         if (port < 1 || port > 65535) { msg("Port muss zwischen 1 und 65535 liegen", Ui.BAD); return false; }
         if (!ScriptBuilder.validKey(key)) { msg("Schlüssel: nur Buchstaben, Ziffern, - _ . (max. 63 Zeichen)", Ui.BAD); return false; }
-        if (step < 1 || step > 50) { msg("Schrittweite: 1 bis 50 %", Ui.BAD); return false; }
-        for (String ip : Discovery.splitList(extra)) {
-            if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) { msg("Keine gültige IP-Adresse: " + ip, Ui.BAD); return false; }
-        }
-        String rUrl = eRemote.getText().toString().trim();
-        String dUrl = eDeckUrl.getText().toString().trim();
-        String nuliga = eNuliga.getText().toString().trim();
-        ScoreInLinks.Parsed rh = ScoreInLinks.hostPort(rUrl), dh = ScoreInLinks.hostPort(dUrl);
-        if (!rUrl.isEmpty() && rh.host.isEmpty()) { msg("ScoreIn Fernbedienung: Adresse muss mit http:// beginnen", Ui.BAD); return false; }
-        if (!dUrl.isEmpty() && dh.host.isEmpty()) { msg("Spielsteuerung: Adresse muss mit http:// beginnen", Ui.BAD); return false; }
-        if (!nuliga.isEmpty() && !nuliga.matches("https?://[^\\s]+")) { msg("NuLiga Import: Adresse muss mit http:// oder https:// beginnen", Ui.BAD); return false; }
-        String studio = ScoreInLinks.parse(rUrl).studioToken;
-        String deck = ScoreInLinks.parse(dUrl).deckToken;
-        if (rUrl.matches(".*studioToken=[^#&]+.*") && studio.isEmpty()) { msg("ScoreIn Fernbedienung: Token ungültig", Ui.BAD); return false; }
-        if (dUrl.matches(".*token=[^#&]+.*") && deck.isEmpty()) { msg("Spielsteuerung: Token ungültig", Ui.BAD); return false; }
-        String siHost = !rh.host.isEmpty() ? rh.host : dh.host;
-        int siPort = rh.port > 0 ? rh.port : dh.port > 0 ? dh.port : ScoreInLinks.DEFAULT_PORT;
-        String pcHost = host.isEmpty() ? prefs.foundHost() : host;   // PC des Helpers (fest oder gefunden)
-        String effective = siHost.isEmpty() ? pcHost : siHost;
-        if (siHost.equals(pcHost)) siHost = "";                  // gleicher PC wie der Helper: automatisch mitziehen
-        if (nuliga.equals(ScoreInLinks.nuligaUrl(effective)) || nuliga.equals(ScoreInLinks.nuligaUrl(pcHost))) nuliga = "";
-        String novaUrl = eNovaUrl.getText().toString().trim();
-        if (cNova.isChecked() && Novastar.host(novaUrl).isEmpty()) { msg("Novastar: Adresse fehlt (z. B. " + Novastar.DEFAULT_URL + ")", Ui.BAD); return false; }
-        prefs.saveNova(cNova.isChecked(), novaUrl);
+        prefs.saveNovaOn(cNova.isChecked());
         prefs.setHallOn(cHall.isChecked());
-        prefs.saveScoreIn(siHost, siPort, studio, deck);
-        prefs.setNuligaUrl(nuliga);
-        prefs.save(host, port, key, step, String.join(", ", Discovery.splitList(extra)),
-                cAllowAll.isChecked(), cKeepOn.isChecked());
+        prefs.save(host, port, key, prefs.step(), prefs.extraAllowed(), prefs.allowAll(), cKeepOn.isChecked());
         prefs.setWidgetConfirm(cWidgetConfirm.isChecked());
         prefs.setFullscreen(cFull.isChecked());
         prefs.setAutoUpdate(cAutoUpdate.isChecked());

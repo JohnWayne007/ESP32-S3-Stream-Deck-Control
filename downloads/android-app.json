@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "6.0",
-  "apk": "ScoreIn-Helper-6.0.apk",
-  "size": 116148,
-  "sha256": "47ff9d582dcef731f8ce9967091eecbd54026b2d16cd26e771ed11d56de4d3b8",
-  "notes": "Alles über den PC-Helper (ab 2.7): LED-Wand, gemeinsame Einstellungen; Sicherheitsabfrage bei laufender Spieluhr. Bitte zuerst den Helper 2.7 am PC installieren."
+  "versionCode": 28,
+  "versionName": "6.1",
+  "apk": "ScoreIn-Helper-6.1.apk",
+  "size": 114589,
+  "sha256": "204fdb435a4440d6510347f3d0f69a33cb02a8eda3ceadb8e752bf5fc3946f51",
+  "notes": "ScoreIn-Webseiten und LED-Wand-Adresse nur noch im PC-Helper (ab 2.7.1); Abschnitt Helper-Skript entfernt."
 }

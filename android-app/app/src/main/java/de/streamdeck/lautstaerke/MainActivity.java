@@ -334,8 +334,15 @@ public class MainActivity extends Activity implements SettingsPage.Host {
         prefs.applyLink(p);
         prefs = new Prefs(this);
         settingsPage.reloadValues();
-        Toast.makeText(this, !p.deckToken.isEmpty() ? "Spielsteuerung eingerichtet" : "ScoreIn Fernbedienung eingerichtet",
-                Toast.LENGTH_LONG).show();
+        // im PC-Helper speichern (gilt dann für alle Tablets)
+        java.util.List<String> kv = new java.util.ArrayList<>();
+        if (!p.studioToken.isEmpty()) { kv.add("studioToken"); kv.add(p.studioToken); }
+        if (!p.deckToken.isEmpty()) { kv.add("deckToken"); kv.add(p.deckToken); }
+        if (p.port > 0) { kv.add("siPort"); kv.add(Integer.toString(p.port)); }
+        final String what = !p.deckToken.isEmpty() ? "Spielsteuerung" : "ScoreIn Fernbedienung";
+        HelperSync.push(this, c -> Toast.makeText(this, c.ok ? what + " eingerichtet (im PC-Helper gespeichert)"
+                : what + " eingerichtet, aber nicht im PC-Helper gespeichert: " + c.error, Toast.LENGTH_LONG).show(),
+                kv.toArray(new String[0]));
         WebPage page = !p.deckToken.isEmpty() ? deckPage : remotePage;
         selectTab(!p.deckToken.isEmpty() ? TAB_DECK : TAB_REMOTE);
         page.reload();

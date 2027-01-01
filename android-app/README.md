@@ -63,6 +63,11 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 6.1
+
+- ScoreIn-Webseiten (Fernbedienung, Spielsteuerung, NuLiga) und Adresse der LED-Wand werden nur noch im PC-Helper eingetragen; die App zeigt sie an (Schlüssel verdeckt). Ein aus ScoreIn geteilter Link wird in den Helper übernommen.
+- Abschnitt „Helper-Skript für den PC“ entfernt (ersetzt durch `streamdeck-helper.exe`).
+
 ## Neu in 6.0 – alles über den PC-Helper (ab 2.7)
 
 - **LED-Wand:** Presets und „Schwarz“ laufen über den Helper; die App spricht den VX400 nicht mehr selbst an.
