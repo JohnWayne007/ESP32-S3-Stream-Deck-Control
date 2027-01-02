@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** 02.01.2027 – Firmware 3.1.0 (fertige .bin: 3.0.0) · Windows-Helper 3.1.0 · Tablet-App „ScoreIn Helper“ 7.1 · nuLiga-Import 1.9 · ScoreIn Studio 3.1 mit Studio-API · Stream Deck XL. Überblick: [Release-3.0.md](Release-3.0.md)
+> **Stand:** 02.01.2027 – Firmware 3.1.0 · Windows-Helper 3.1.0 · Tablet-App „ScoreIn Helper“ 7.1 · nuLiga-Import 1.9 · ScoreIn Studio 3.1 mit Studio-API · Stream Deck XL. Überblick: [Release-3.0.md](Release-3.0.md)
 
 ---
 
@@ -654,13 +654,13 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 | Datei | Inhalt |
 |---|---|
-| `streamdeck-dock-firmware-3.0.0.bin` | **fertige Firmware 3.0.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 01.01.2027 mit ESP-IDF 6.1.1, SHA-256 `8283ab4b…0b8d528f`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
-| `streamdeck-dock-firmware-3.1.0-quellen.zip` | kompletter **Quellcode der ESP32-Firmware 3.1.0** (ESP-IDF-Projekt, getestet mit ESP-IDF 6.1.1) – neu: Taste 24 An / Aus / Auto. Die fertige `.bin` 3.1.0 folgt nach dem Bau. Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. |
+| `streamdeck-dock-firmware-3.1.0.bin` | **fertige Firmware 3.1.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 02.01.2027 mit ESP-IDF 6.1.1, SHA-256 `8827baf1…4d297893dc`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
+| `streamdeck-dock-firmware-3.1.0-quellen.zip` | kompletter **Quellcode der ESP32-Firmware 3.1.0** (ESP-IDF-Projekt, getestet mit ESP-IDF 6.1.1) – neu: Taste 24 An / Aus / Auto. Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. |
 | `streamdeck-helper-3.1.0.zip` | **PC-Helper** `streamdeck-helper.exe` 3.1.0 (Kapitel 8): zentrale Stelle für App und ESP – Lautstärke, Ausgabegerät, Spielstart über die Studio-API, LED-Wand, Hallen-TV, gemeinsame Einstellungen. Enthält die .exe und `LIESMICH.txt`; vor dem Start entpacken. |
 | `ScoreIn-Helper-7.1.apk` | **Android-App** „ScoreIn Helper“ 7.1 (Kapitel 9): Bild & Ton mit LED-Taste An / Aus / Auto, Spiel einstellen mit Drehrad und Status, Spielsteuerung, Fernbedienung, NuLiga Import, Einstellungen, Widget „Hallenanzeige“, Update von GitHub |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
-[⬇ streamdeck-dock-firmware-3.0.0.bin](../downloads/streamdeck-dock-firmware-3.0.0.bin)
+[⬇ streamdeck-dock-firmware-3.1.0.bin](../downloads/streamdeck-dock-firmware-3.1.0.bin)
 
 [⬇ streamdeck-dock-firmware-3.1.0-quellen.zip](../downloads/streamdeck-dock-firmware-3.1.0-quellen.zip)
 
@@ -676,7 +676,7 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen:** Firmware 3.1.0 (bzw. 3.0.0) + PC-Helper 3.1.0 + App 7.1 (+ nuLiga-Import 1.9). **Zuerst den Helper aktualisieren** – er arbeitet auch mit älteren App- und Firmware-Ständen. Was neu ist: [Release-3.0.md](Release-3.0.md).
+**Was passt zusammen:** Firmware 3.1.0 + PC-Helper 3.1.0 + App 7.1 (+ nuLiga-Import 1.9). **Zuerst den Helper aktualisieren** – er arbeitet auch mit älteren App- und Firmware-Ständen. Was neu ist: [Release-3.0.md](Release-3.0.md).
 
 **Versionsstand:**
 
