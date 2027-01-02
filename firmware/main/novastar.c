@@ -4,6 +4,7 @@
 //                                  "presets":[{"serial","guid","name","active"},…],"error"}}
 //   GET /nova/preset?serial=N  -> Preset laden, Antwort wie /nova/status
 //   GET /nova/black?on=1|0     -> Schwarz (FTB) an/aus, Antwort wie /nova/status
+//   GET /nova/mode?set=next    -> ab Helper 3.1: Taste 24 An → Aus → Auto → An ("mode","autoAvail","autoMin")
 //   GET /config                -> {"ok":true,"config":{"gameMin":25,"novaUrl":"…",…}}
 //   GET /config/set?gameMin=N  -> eigene Spielzeit im Helper speichern (gilt auch für die Tablet-App)
 
@@ -32,7 +33,7 @@ static bool  s_enabled = true;
 static char  s_url[128];                      // Adresse laut Helper (nur Anzeige)
 static nova_status_t s_st;                    // unter s_lock
 static volatile int  s_apply_req = -1;        // angeforderter Index
-static volatile int  s_black_req = -1;        // gewünschter Zustand 0/1, -1 = nichts
+static volatile int  s_black_req = -1;        // gewünschter Zustand 0/1, 2 = nächster Modus (Helper 3.1), -1 = nichts
 static volatile int  s_gamemin_push = 0;      // zu sendende eigene Spielzeit
 static volatile int  s_gamemin_remote = 0;    // eigene Spielzeit laut Helper
 static int64_t s_black_t, s_result_t;
@@ -85,7 +86,7 @@ bool novastar_black_toggle(void)
 {
     lock();
     bool ok = s_enabled && s_st.reachable && s_st.loading < 0 && !s_st.black_busy && s_st.black >= 0;
-    if (ok) { s_st.black_busy = true; s_black_req = s_st.black == 1 ? 0 : 1; }
+    if (ok) { s_st.black_busy = true; s_black_req = s_st.mode[0] ? 2 : (s_st.black == 1 ? 0 : 1); }
     unlock();
     if (ok) s_wake = true;
     return ok;
@@ -155,6 +156,10 @@ static bool take_nova(const char *body, char *err, size_t errlen)
         s_st.ever = true;
     }
     s_st.black = reach ? (int)json_int(body, s_tok, json_obj_get(body, s_tok, nv, "black"), -1) : -1;
+    s_st.mode[0] = 0;
+    json_str(body, s_tok, json_obj_get(body, s_tok, nv, "mode"), s_st.mode, sizeof(s_st.mode));
+    s_st.auto_avail = json_int(body, s_tok, json_obj_get(body, s_tok, nv, "autoAvail"), 0) == 1;
+    s_st.auto_min = (int)json_int(body, s_tok, json_obj_get(body, s_tok, nv, "autoMin"), 0);
     if (reach) snprintf(s_st.state, sizeof(s_st.state), "verbunden über den PC-Helper");
     else if (!conf) snprintf(s_st.state, sizeof(s_st.state), "Adresse des VX400 im PC-Helper eintragen");
     else snprintf(s_st.state, sizeof(s_st.state), "nicht erreichbar%s%s", e[0] ? " – " : "", e);
@@ -246,7 +251,8 @@ static void nova_task(void *arg)
         char cmd[48];
         if (en && breq >= 0) {
             s_black_req = -1;
-            snprintf(cmd, sizeof(cmd), "nova/black?on=%d", breq);
+            if (breq == 2) snprintf(cmd, sizeof(cmd), "nova/mode?set=next");
+            else snprintf(cmd, sizeof(cmd), "nova/black?on=%d", breq);
             do_request(cmd, 15, 2);
             next = esp_timer_get_time() / 1000 + POLL_MS;
         } else if (en && req >= 0) {

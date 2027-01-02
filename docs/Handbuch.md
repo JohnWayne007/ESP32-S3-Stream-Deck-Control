@@ -1,6 +1,6 @@
 # Handbuch: Stream Deck über WLAN (ESP32-S3 „Network Dock“)
 
-> **Stand:** Release 3.0 (01.01.2027) – Firmware 3.0.0 · Windows-Helper 3.0.0 · Tablet-App „ScoreIn Helper“ 7.0 · nuLiga-Import 1.9 · ScoreIn Studio 3.1 mit Studio-API · Stream Deck XL. Überblick: [Release-3.0.md](Release-3.0.md)
+> **Stand:** 02.01.2027 – Firmware 3.1.0 (fertige .bin: 3.0.0) · Windows-Helper 3.1.0 · Tablet-App „ScoreIn Helper“ 7.1 · nuLiga-Import 1.9 · ScoreIn Studio 3.1 mit Studio-API · Stream Deck XL. Überblick: [Release-3.0.md](Release-3.0.md)
 
 ---
 
@@ -163,7 +163,7 @@ Die Tasten sind in vier Reihen zu je acht angeordnet (Taste 1 oben links, Taste 
 |---|---|---|
 | 1 | 1–8 | Status: WLAN (1), ScoreIn (2), Dock-IP (3), Signal (4), **ScoreIn starten** (8) |
 | 2 | 9–16 | PC-Lautstärke (9–13), frei (14), **Sprecher** am Hallen-TV (15), **Hallen-TV erweitert** (16) |
-| 3 | 17–24 | LED-Wand: Presets (17–23) und **Schwarz** (24) |
+| 3 | 17–24 | LED-Wand: Presets (17–23) und **An / Aus / Auto** (24) |
 | 4 | 25–32 | Spiel starten (25–28), frei (29), **eigene Spielzeit** starten (30) und festlegen (31); Taste 32 **5 s halten** = zurück zur Statusanzeige |
 
 | Taste | Anzeige             | Bedeutung / Funktion                                                                    |
@@ -181,7 +181,7 @@ Die Tasten sind in vier Reihen zu je acht angeordnet (Taste 1 oben links, Taste 
 | 15    | **Sprecher**        | Sprecher am Hallen-TV: grün „AN“ / rot „AUS“, **drücken = umschalten** (ab Firmware 2.13.0, Helper 2.4 mit Token) |
 | 16    | **Hallen-TV erweitert** | öffnet die Seite mit allen Schaltflächen des Hallen-TV (ab Firmware 2.14.0, Helper 2.5) – siehe unten |
 | 17–23 | **Presets** der LED-Wand | Presets des Novastar VX400 mit ihren Namen vom Gerät (bis zu 7) – **drücken = Preset laden**; orange „● läuft“ = gerade auf der LED-Wand |
-| 24    | **Schwarz**         | LED-Wand abblenden (FTB), nochmal drücken = wieder hell; rot „SCHWARZ“, solange sie schwarz ist |
+| 24    | **LED-Wand An / Aus / Auto** | jeder Druck schaltet weiter: **AN** (grün, Wand hell) → **AUS** (rot, Wand schwarz) → **AUTO (15 Min.)** (orange, hell – schwarz nach der im PC-Helper eingestellten Zeit ohne Tablet/ESP) → AN. „Auto“ gibt es nur, wenn im Helper „automatisch schwarz“ aktiviert ist; die Minuten stehen in Klammern. Ab Firmware 3.1 mit Helper 3.1 – ältere: Taste „Schwarz“ (abblenden / wieder hell) |
 | 25    | **2 × 15** Minuten  | das im Helper gewählte Spiel mit 2 × 15 Min. starten – siehe unten                      |
 | 26    | **2 × 20** Minuten  | wie 25, mit 2 × 20 Min.                                                                 |
 | 27    | **2 × 25** Minuten  | wie 25, mit 2 × 25 Min.                                                                 |
@@ -317,7 +317,7 @@ Einrichtung des Helpers am PC: Kapitel 8. Schlüssel und Port müssen im Helper 
 | Überschrift                     | „Aktiv: <Preset>“, „LED-Wand ist SCHWARZ“, „Lädt …“ oder „VX400 nicht erreichbar“                          |
 | Statuszeile                     | Zustand und Adresse des VX400                                                                               |
 | Preset-Knöpfe                   | ein Knopf je Preset auf dem VX400 (Namen vom Gerät); das laufende ist markiert – dieselbe Funktion wie die Tasten 17–23 |
-| **Schwarz**                     | LED-Wand abblenden bzw. wieder hell – wie Taste 24                                                          |
+| **LED-Wand: An / Aus / Auto**   | schaltet weiter wie Taste 24; zeigt den aktuellen Modus und den nächsten                                    |
 | **LED-Wand anzeigen**           | ein/aus: aus = der ESP fragt den VX400 nicht ab, die Tasten 17–24 bleiben schwarz                           |
 | Adresse des VX400               | nur Anzeige – eingestellt wird sie im PC-Helper (Kapitel 8.3)                                                |
 | **Speichern** / **Novastar-Weboberfläche öffnen** | Einstellungen speichern / Weboberfläche des VX400 in neuem Fenster                     |
@@ -395,7 +395,7 @@ Auf dem ScoreIn-PC läuft das Windows-Programm **`streamdeck-helper.exe`** (Vers
 
 #### 8.1 Einrichten
 
-1. `streamdeck-helper-3.0.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z. B. `C:\StreamDeck\`.
+1. `streamdeck-helper-3.1.0.zip` (Kapitel 14) herunterladen, entpacken und `streamdeck-helper.exe` auf dem ScoreIn-PC in einen eigenen Ordner legen, z. B. `C:\StreamDeck\`.
 2. Doppelklick. Beim ersten Start warnt Windows evtl. „Der Computer wurde durch Windows geschützt“ (das Programm ist nicht signiert) → **Weitere Informationen** → **Trotzdem ausführen**.
 3. Einmalige Fragen: **Mit Windows starten?** → *Ja*; **Firewall freigeben?** → *Ja* (Windows fragt einmal nach Administratorrechten).
 4. Ist noch kein Schlüssel gespeichert, öffnet sich das **Einstellungsfenster** (8.3): Schlüssel eintragen – derselbe wie im Webinterface des ESP (Kapitel 7.3) und in der Tablet-App –, bei *Erlaubte Geräte* die IPs von ESP und Tablets (oder „Alle Geräte im Netz erlauben“), Studio-API und Spiel wählen, **Speichern**.
@@ -411,7 +411,7 @@ Das **Lautsprecher-Symbol** neben der Uhr (ggf. unter „ausgeblendete Symbole�
 |---|---|
 | Kopfzeilen (grau) | Version, Port, Lautstärke und Zustand; ist „LED-Wand automatisch schwarz“ an, darunter die **Restzeit** (z. B. „LED-Wand schwarz in 12:30 Min.“) |
 | **Ausgabegerät ▸** | bevorzugtes Ausgabegerät wählen (Haken) oder „Keine Vorgabe“ |
-| **LED-Wand ▸** | Stand (wie alt), alle **Presets** des VX400 – das laufende mit ● „(läuft)“, Klick lädt das Preset; **Schwarz** ab-/aufblenden; Einstellung „automatisch schwarz“ und welche Tablets/ESP zuletzt verbunden waren; *LED-Wand einstellen …* |
+| **LED-Wand ▸** | Stand (wie alt), alle **Presets** des VX400 – das laufende mit ● „(läuft)“, Klick lädt das Preset; **An / Aus / Auto (N Min.)** wie Taste 24 (Auto ausgegraut, solange „automatisch schwarz“ nicht aktiviert ist); Einstellung „automatisch schwarz“ und welche Tablets/ESP zuletzt verbunden waren; *LED-Wand einstellen …* |
 | **Hallen-TV ▸** | Stand (wie alt) und alle Schaltflächen der Service-Seite: Umschalter mit Zustand, z. B. „● Sprecher: AN (grün) → ausschalten“; Caches löschen, Restart, Reboot mit Rückfrage; TV On/Off |
 | Einstellungen … | Einstellungsfenster (8.3) |
 | **Meldungen neben der Uhr ▸** | *Alle Meldungen anzeigen* · *Nur Warnungen und Fehler* · *Keine Meldungen (nur Protokoll)* – das Protokoll schreibt immer alles mit |
@@ -465,7 +465,7 @@ Jeder Schritt meldet ✓ oder ✗; die App zeigt das als Haken (Kapitel 9). Erge
 
 #### 8.5 LED-Wand automatisch schwarz
 
-Tablet-App und ESP fragen den Helper im Betrieb alle paar Sekunden ab. Kommt die eingestellte Zeit lang von **keinem** Tablet und nicht vom ESP eine Anfrage, schaltet der Helper die LED-Wand **einmal schwarz** (Meldung neben der Uhr, Protokoll). Meldet sich wieder ein Gerät, beginnt die Zeit neu; **hell** wird die Wand beim nächsten Spielstart oder mit „Schwarz“. Ist der VX400 nicht erreichbar, versucht der Helper es alle 30 Sekunden erneut.
+**Nur im Modus „Auto“** der LED-Taste (App, Taste 24, Menü): „An“ hält die Wand hell, „Aus“ schaltet sie schwarz. Der Spielstart stellt „Auto“ ein, wenn die Funktion aktiviert ist, sonst „An“. Tablet-App und ESP fragen den Helper im Betrieb alle paar Sekunden ab. Kommt die eingestellte Zeit lang von **keinem** Tablet und nicht vom ESP eine Anfrage, schaltet der Helper die LED-Wand **einmal schwarz** (Meldung neben der Uhr, Protokoll). Meldet sich wieder ein Gerät, beginnt die Zeit neu; **hell** wird die Wand beim nächsten Spielstart oder mit „Schwarz“. Ist der VX400 nicht erreichbar, versucht der Helper es alle 30 Sekunden erneut.
 
 #### 8.6 Befehle (für Tests im Browser, immer mit `?key=…`)
 
@@ -473,17 +473,17 @@ Tablet-App und ESP fragen den Helper im Betrieb alle paar Sekunden ab. Kommt die
 |---|---|
 | `/status` · `/mute` · `/down` · `/up` · `/max` · `/set?v=60` | Lautstärke |
 | `/scorein/start?min=20` · `/scorein/status` · `/scorein/focus` · `/scorein/quit` | Spiel starten, Stand (Ablauf, Schritte, `clockRunning`, `gameHalf`), ScoreIn nach vorne, beenden |
-| `/nova/status` · `/nova/preset?serial=N` · `/nova/black?on=1\|0` | LED-Wand |
+| `/nova/status` · `/nova/preset?serial=N` · `/nova/mode?set=on\|off\|auto\|next` · `/nova/black?on=1\|0` | LED-Wand (Modus ab 3.1; `/nova/status` meldet `mode`, `autoAvail`, `autoMin`) |
 | `/halltv/status` · `/halltv/press?id=…` · `/halltv/sprecher-on` · `/halltv/sprecher-off` | Hallen-TV (folgenreiche Befehle nur mit `&confirm=1`) |
 | `/config` · `/config/set?gameMin=…&autoBlack=1&autoBlackMin=15` | gemeinsame Einstellungen für App und ESP (`/config` meldet auch `autoBlackLeft` = Sekunden bis schwarz) |
 
-**Kompatibilität:** Der Helper 3.0 arbeitet auch mit älteren Apps (5.x) und Firmware (2.12/2.14) – Lautstärke, Spielstart und Hallen-TV funktionieren. App 7.0 und Firmware 3.0 brauchen ihn für LED-Wand und gemeinsame Einstellungen: **zuerst den Helper aktualisieren.** Das frühere PowerShell-Skript (`streamdeck-helper.ps1`) wird nicht mehr angeboten.
+**Kompatibilität:** Der Helper 3.1 arbeitet auch mit älteren Apps (5.x–7.0) und Firmware (2.12–3.0) – dort bleibt die LED-Taste „Schwarz“ (abblenden / wieder hell). App 7.x und Firmware 3.x brauchen ihn für LED-Wand und gemeinsame Einstellungen: **zuerst den Helper aktualisieren.** Das frühere PowerShell-Skript (`streamdeck-helper.ps1`) wird nicht mehr angeboten.
 
 ---
 
 ### 9. Tablet-App „ScoreIn Helper“
 
-Die **Android-App** (Tablet oder Handy, ab Android 8), Version **7.0**, bündelt alles, was man am Kampfgericht braucht. Sie spricht **nur mit dem PC-Helper** (Kapitel 8) – LED-Wand, Hallen-TV und ScoreIn laufen über ihn. Die App läuft im **Querformat** und **Vollbild**; die Navigation ist **oben**:
+Die **Android-App** (Tablet oder Handy, ab Android 8), Version **7.1**, bündelt alles, was man am Kampfgericht braucht. Sie spricht **nur mit dem PC-Helper** (Kapitel 8) – LED-Wand, Hallen-TV und ScoreIn laufen über ihn. Die App läuft im **Querformat** und **Vollbild**; die Navigation ist **oben**:
 
 | Tab | Inhalt |
 |---|---|
@@ -502,7 +502,7 @@ Die **Android-App** (Tablet oder Handy, ab Android 8), Version **7.0**, bündelt
 ![Seite „Bild & Ton“](images/app-bild-und-ton.png)
 
 - **Lautstärke Hallen-PC:** Mute · – · + · 100 % und daneben die tatsächliche Lautstärke in %.
-- **LED-Wand:** die Presets des VX400 mit ihren Namen (das laufende orange) und **Schwarz** – über den Helper. Zu Hause steht dort „nicht erreichbar“ (der VX400 ist nur im Hallennetz).
+- **LED-Wand:** die Presets des VX400 mit ihren Namen (das laufende orange) und die Taste **An / Aus / Auto (N Min.)** – jedes Antippen schaltet weiter: An (grün, hell) → Aus (rot, schwarz) → Auto (orange, Minuten aus dem Helper in Klammern) → An; „Auto“ nur, wenn im Helper „automatisch schwarz“ aktiviert ist. Alles über den Helper. Zu Hause steht dort „nicht erreichbar“ (der VX400 ist nur im Hallennetz).
 - **Hallen-TV:** zeigt die Spielereignisse auf den beiden Bildschirmen in der Halle, begleitet von einem KI-Sprecher; Taste grün „Sprecher AN → ausschalten“ / rot „Sprecher AUS → einschalten“.
 
 #### 9.2 Spiel einstellen
@@ -655,35 +655,35 @@ dadurch das WLAN, ist der ESP danach unter einer anderen Adresse erreichbar.
 | Datei | Inhalt |
 |---|---|
 | `streamdeck-dock-firmware-3.0.0.bin` | **fertige Firmware 3.0.0** zum direkten Aufspielen über das Webinterface → **Firmware-Update** (Kapitel 10) – Bauen ist dafür nicht nötig. Gebaut am 01.01.2027 mit ESP-IDF 6.1.1, SHA-256 `8283ab4b…0b8d528f`. Nur für das Update über WLAN; für das allererste Flashen per USB das Projekt selbst bauen (Kapitel 3). |
-| `streamdeck-dock-firmware-3.0.0-quellen.zip` | kompletter **Quellcode der ESP32-Firmware 3.0.0** (ESP-IDF-Projekt, getestet mit ESP-IDF 6.1.1). Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. |
-| `streamdeck-helper-3.0.0.zip` | **PC-Helper** `streamdeck-helper.exe` 3.0.0 (Kapitel 8): zentrale Stelle für App und ESP – Lautstärke, Ausgabegerät, Spielstart über die Studio-API, LED-Wand, Hallen-TV, gemeinsame Einstellungen. Enthält die .exe und `LIESMICH.txt`; vor dem Start entpacken. |
-| `ScoreIn-Helper-7.0.apk` | **Android-App** „ScoreIn Helper“ 7.0 (Kapitel 9): Bild & Ton, Spiel einstellen mit Drehrad und Status, Spielsteuerung, Fernbedienung, NuLiga Import, Einstellungen, Widget „Hallenanzeige“, Update von GitHub |
+| `streamdeck-dock-firmware-3.1.0-quellen.zip` | kompletter **Quellcode der ESP32-Firmware 3.1.0** (ESP-IDF-Projekt, getestet mit ESP-IDF 6.1.1) – neu: Taste 24 An / Aus / Auto. Die fertige `.bin` 3.1.0 folgt nach dem Bau. Bauen und flashen: Kapitel 3, Update über WLAN: Kapitel 10. |
+| `streamdeck-helper-3.1.0.zip` | **PC-Helper** `streamdeck-helper.exe` 3.1.0 (Kapitel 8): zentrale Stelle für App und ESP – Lautstärke, Ausgabegerät, Spielstart über die Studio-API, LED-Wand, Hallen-TV, gemeinsame Einstellungen. Enthält die .exe und `LIESMICH.txt`; vor dem Start entpacken. |
+| `ScoreIn-Helper-7.1.apk` | **Android-App** „ScoreIn Helper“ 7.1 (Kapitel 9): Bild & Ton mit LED-Taste An / Aus / Auto, Spiel einstellen mit Drehrad und Status, Spielsteuerung, Fernbedienung, NuLiga Import, Einstellungen, Widget „Hallenanzeige“, Update von GitHub |
 | `ScoreIn-nuLiga-1.9.zip` | **nuLiga-Import** 1.9 für den ScoreIn-PC (`ScoreIn-nuLiga.exe` und `LIESMICH.txt`, Kapitel 15). Entpacken und starten. |
 
 [⬇ streamdeck-dock-firmware-3.0.0.bin](../downloads/streamdeck-dock-firmware-3.0.0.bin)
 
-[⬇ streamdeck-dock-firmware-3.0.0-quellen.zip](../downloads/streamdeck-dock-firmware-3.0.0-quellen.zip)
+[⬇ streamdeck-dock-firmware-3.1.0-quellen.zip](../downloads/streamdeck-dock-firmware-3.1.0-quellen.zip)
 
 [📁 Quellcode Firmware: firmware/](../firmware/)
 
-[⬇ streamdeck-helper-3.0.0.zip](../downloads/streamdeck-helper-3.0.0.zip)
+[⬇ streamdeck-helper-3.1.0.zip](../downloads/streamdeck-helper-3.1.0.zip)
 
 [📁 Quellcode Windows-Helper: windows-helper/](../windows-helper/)
 
-[⬇ ScoreIn-Helper-7.0.apk](../downloads/ScoreIn-Helper-7.0.apk)
+[⬇ ScoreIn-Helper-7.1.apk](../downloads/ScoreIn-Helper-7.1.apk)
 
 [📁 Quellcode Android-App: android-app/](../android-app/)
 
 [⬇ ScoreIn-nuLiga-1.9.zip](../downloads/ScoreIn-nuLiga-1.9.zip)
 
-**Was passt zusammen (Release 3.0):** Firmware 3.0.0 + PC-Helper 3.0.0 + App 7.0 (+ nuLiga-Import 1.9). **Zuerst den Helper aktualisieren** – er arbeitet auch mit älteren App- und Firmware-Ständen. Was neu ist: [Release-3.0.md](Release-3.0.md).
+**Was passt zusammen:** Firmware 3.1.0 (bzw. 3.0.0) + PC-Helper 3.1.0 + App 7.1 (+ nuLiga-Import 1.9). **Zuerst den Helper aktualisieren** – er arbeitet auch mit älteren App- und Firmware-Ständen. Was neu ist: [Release-3.0.md](Release-3.0.md).
 
 **Versionsstand:**
 
-- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 3.0.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · 2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert · 2.11.0: LED-Wand (Novastar VX400): Presets mit Namen auf den Tasten 17–23, „Schwarz“ auf Taste 24, Bereich im Webinterface · **2.12.0: mehr Rechenleistung – Prozessor 240 MHz statt 160 MHz, Compiler optimiert auf Geschwindigkeit (-O2); Prozessor und Optimierung im Webinterface unter Firmware.**
-- Firmware **3.0.0 (Release 3.0):** LED-Wand und eigene Spielzeit über den PC-Helper, Hallen-TV-Seite (Taste 16), Ziffernblock 2 × N (Tasten 30/31), ohne Skript-Download.
-- Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · 2.0: ScoreIn mit Spiel starten · 2.1–2.5: Studio-API, Hallen-TV · **3.0.0 (Release 3.0): zentrale Stelle für App und ESP – Spielstart nur über die Studio-API mit Ergebnis je Schritt, laufende Uhr anhalten, LED-Wand (Presets, Schwarz, Preset beim Start, automatisch schwarz), gemeinsame Einstellungen, Menü „LED-Wand“.**
-- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · 4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt · 4.7: Presets der LED-Wand (Novastar VX400) auf der Seite „Lautstärke“ · 4.8: Presets mit Namen direkt vom VX400 (über dessen Weboberfläche) · 4.9: Taste „Schwarz“ für die LED-Wand · 5.x: Bild & Ton, Hallen-TV, Spiel einstellen mit 2 × N und Status · **7.0 (Release 3.0): alles über den PC-Helper, Drehrad für die eigene Spielzeit, Sicherheitsabfrage bei laufender Uhr, Widget „Hallenanzeige“.**
+- Firmware 2.8.0: schneller Bildaufbau (Bulk) · 2.9.0: überlappende Übertragung, größerer Empfangspuffer, Messwerte · 2.10.0: Spielstart-Tasten 25–28, Spielstart im Webinterface, PC-IP wird dauerhaft gespeichert · 2.11.0: LED-Wand (Novastar VX400): Presets mit Namen auf den Tasten 17–23, „Schwarz“ auf Taste 24, Bereich im Webinterface · **2.12.0: mehr Rechenleistung – Prozessor 240 MHz statt 160 MHz, Compiler optimiert auf Geschwindigkeit (-O2); Prozessor und Optimierung im Webinterface unter Firmware.**
+- Firmware 3.0.0 (Release 3.0): LED-Wand und eigene Spielzeit über den PC-Helper, Hallen-TV-Seite (Taste 16), Ziffernblock 2 × N (Tasten 30/31), ohne Skript-Download. · **3.1.0: Taste 24 An / Aus / Auto (Minuten aus dem Helper).**
+- Windows-Helper 1.0: Lautstärke, Import vom ESP, bevorzugtes Ausgabegerät · 2.0: ScoreIn mit Spiel starten · 2.1–2.5: Studio-API, Hallen-TV · 3.0.0 (Release 3.0): zentrale Stelle für App und ESP – Spielstart nur über die Studio-API mit Ergebnis je Schritt, laufende Uhr anhalten, LED-Wand (Presets, Schwarz, Preset beim Start, automatisch schwarz), gemeinsame Einstellungen, Menü „LED-Wand“. · **3.1.0: LED-Taste An / Aus / Auto, „automatisch schwarz“ nur im Modus Auto, Menü „LED-Wand“ mit drei Stufen.**
+- Tablet-App 1.0: Lautstärke · 2.0: Spielstart-Tasten · 3.0: passt sich jedem Bildschirm an, Startbildschirm-Widget, Update von GitHub · 4.0: ScoreIn-Fernsteuerung und -Deck als Tabs, „Verbindungen prüfen“, Update auch aus privatem GitHub, MIT-Lizenz · 4.1: Navigation oben, Tablet-Größen, Vollbild · 4.2: neuer Name „ScoreIn Helper“, Widget-Spielstart repariert · 4.3: Tab „NuLiga Import“, Rückfrage vor sensiblen Tabs · 4.4: NuLiga Import über Port 8777, volle Adressen, nur Querformat · 4.5: Start auf „Spielsteuerung“ · 4.6: Piktogramm-Symbol (Handballer), Schlüssel sofort verdeckt · 4.7: Presets der LED-Wand (Novastar VX400) auf der Seite „Lautstärke“ · 4.8: Presets mit Namen direkt vom VX400 (über dessen Weboberfläche) · 4.9: Taste „Schwarz“ für die LED-Wand · 5.x: Bild & Ton, Hallen-TV, Spiel einstellen mit 2 × N und Status · 7.0 (Release 3.0): alles über den PC-Helper, Drehrad für die eigene Spielzeit, Sicherheitsabfrage bei laufender Uhr, Widget „Hallenanzeige“. · **7.1: LED-Taste An / Aus / Auto (N Min.).**
 - nuLiga-Import 1.7: Spieler-Auswahl für ScoreIn 2.11, Karten im Standard abgewählt, automatischer Neustart · 1.8: Schiedsrichter-Vorlage entfernt, falsche Meldung „Das Tool antwortet nicht.“ behoben · **1.9: falsche Meldung „Veraltetes Hintergrundprogramm“ behoben, Ereignisprotokoll `ereignisse.txt`.**
 
 **Hinweise:**

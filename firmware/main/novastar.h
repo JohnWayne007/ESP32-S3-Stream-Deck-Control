@@ -35,13 +35,18 @@ typedef struct {
     int  black_result;                       // letztes Schalten: 1 ok, -1 Fehler, 0 nichts
     int  black_age_s;
     char black_err[100];
+    // ab Helper 3.1: Modus der LED-Taste (Taste 24) – "on", "off", "auto"; "" = älterer Helper (Taste „Schwarz“)
+    char mode[8];
+    bool auto_avail;                         // „automatisch schwarz“ im Helper aktiviert
+    int  auto_min;                           // eingestellte Minuten, angezeigt als „Auto (15 Min.)“
 } nova_status_t;
 
 void novastar_start(void);
 void novastar_get(nova_status_t *out);
 // Preset mit Index idx (0..count-1) laden; false wenn gerade eines lädt oder idx ungültig
 bool novastar_apply(int idx);
-// LED-Wand schwarz schalten bzw. wieder hell (FTB); false wenn nicht möglich
+// Taste 24: mit Helper ab 3.1 An → Aus → Auto → An (/nova/mode?set=next), sonst Schwarz/Hell (FTB);
+// false wenn nicht möglich
 bool novastar_black_toggle(void);
 // Einstellungen: ein/aus (NVS "nova"); die Adresse steht im PC-Helper (url wird nur angezeigt)
 bool novastar_set_config(bool enabled, const char *url, char *err, size_t errlen);

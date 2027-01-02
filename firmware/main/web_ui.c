@@ -483,6 +483,8 @@ static esp_err_t h_nova_get(httpd_req_t *r)
     jb_raw(&b, ",\"black\":%d,\"blackBusy\":%s,\"blackResult\":%d,\"blackAge\":%d,",
            n.black, n.black_busy ? "true" : "false", n.black_result, n.black_age_s);
     jb_kstr(&b, "blackErr", n.black_err);
+    jb_raw(&b, ",\"autoAvail\":%s,\"autoMin\":%d,", n.auto_avail ? "true" : "false", n.auto_min);
+    jb_kstr(&b, "mode", n.mode);
     jb_raw(&b, ",\"presets\":[");
     for (int i = 0; i < n.count; i++) {
         jb_raw(&b, "%s{\"active\":%s,\"serial\":%d,", i ? "," : "", n.p[i].active ? "true" : "false", n.p[i].serial);

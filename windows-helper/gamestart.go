@@ -121,6 +121,9 @@ func afterOpen(h ScoreInHost, c Config, led LEDUnblack) []string {
 		case changed:
 			extra = append(extra, "LED-Wand wieder hell (Schwarz aus)")
 		}
+		if err == nil {
+			setLedMode(brightMode(c)) // Taste „Schwarz“: Auto (wenn im Helper aktiviert), sonst An
+		}
 	}
 	if c.StartPreset > 0 && strings.TrimSpace(c.NovaURL) != "" && led != nil {
 		setStage("preset")

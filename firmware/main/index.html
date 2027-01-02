@@ -675,8 +675,15 @@ function renderNv(n) {
   });
   const bk = $('nvBlack');
   bk.disabled = !n.enabled || !n.reachable || n.black < 0 || n.blackBusy || n.loading >= 0;
-  bk.className = n.black === 1 ? 'danger' : '';
-  bk.textContent = n.blackBusy ? 'schaltet …' : n.black === 1 ? '● LED-Wand ist SCHWARZ – wieder hell' : 'Schwarz (LED-Wand abblenden)';
+  if (n.mode) {   // Helper ab 3.1: An → Aus → Auto (N Min.) → An, wie Taste 24
+    const next = n.mode === 'on' ? 'Aus' : n.mode === 'off' ? (n.autoAvail ? 'Auto (' + n.autoMin + ' Min.)' : 'An') : 'An';
+    const cur = n.mode === 'on' ? 'An' : n.mode === 'off' ? 'Aus (schwarz)' : 'Auto (' + n.autoMin + ' Min.)' + (n.black === 1 ? ' – jetzt schwarz' : '');
+    bk.className = n.mode === 'off' || n.black === 1 ? 'danger' : '';
+    bk.textContent = n.blackBusy ? 'schaltet …' : 'LED-Wand: ' + cur + ' → ' + next;
+  } else {
+    bk.className = n.black === 1 ? 'danger' : '';
+    bk.textContent = n.blackBusy ? 'schaltet …' : n.black === 1 ? '● LED-Wand ist SCHWARZ – wieder hell' : 'Schwarz (LED-Wand abblenden)';
+  }
   if (n.enabled && n.reachable && n.black === 1) { setDot($('nvDot'), 'bad'); $('nvTitle').textContent = 'LED-Wand ist SCHWARZ'; }
   if (n.blackResult === -1 && n.blackAge < 20) { const m = $('nvMsg'); m.className = 'msg err'; m.textContent = 'Schwarz: ' + n.blackErr; }
   if (n.result === -1 && n.resultAge < 20) { const m = $('nvMsg'); m.className = 'msg err'; m.textContent = n.state; }

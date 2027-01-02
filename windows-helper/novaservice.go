@@ -3,6 +3,7 @@
 //	GET /nova/status             -> {"ok":true,"nova":{...}}
 //	GET /nova/preset?serial=N    -> Preset laden, danach Stand
 //	GET /nova/black?on=1|0       -> Schwarz an/aus (ohne on: umschalten), danach Stand
+//	GET /nova/mode?set=on|off|auto|next -> Modus der Taste „Schwarz“ (ab 3.1, siehe ledmode.go)
 package main
 
 import (
@@ -25,6 +26,11 @@ type NovaState struct {
 	Presets    []NovaPreset `json:"presets"`
 	Error      string       `json:"error,omitempty"`
 	Age        int          `json:"age"` // Sekunden seit der Abfrage
+	// ab Helper 3.1: Modus der Taste „Schwarz“ (on/off/auto) und „automatisch schwarz“ aus dem Helper
+	Mode      string `json:"mode,omitempty"`
+	AutoAvail bool   `json:"autoAvail"`
+	AutoMin   int    `json:"autoMin,omitempty"`
+	AutoLeft  int    `json:"autoLeft"` // Sekunden bis schwarz (nur bei auto), -1 = –, 0 = geschaltet
 }
 
 var novaSvc struct {
@@ -153,13 +159,26 @@ func (s *Server) novaCommand(path string, q url.Values, c Config, peer string) (
 		}
 		st, err = NovaApply(c.NovaURL, n)
 		s.Log("LED-Wand: Preset %d (von %s)%s", n, peer, errSuffix(err))
-	case "nova/black":
+	case "nova/black": // ältere App/Firmware: schwarz = Modus „Aus“, hell = „Auto“ (wenn verfügbar) bzw. „An“
 		v := strings.TrimSpace(q.Get("on"))
-		st, err = NovaBlack(c.NovaURL, v == "1", v == "")
+		want := map[string]string{"1": "off", "0": brightMode(c)}[v]
+		if v == "" {
+			if LedMode(c) == "off" {
+				want = brightMode(c)
+			} else {
+				want = "off"
+			}
+		}
+		st, err = ApplyLedMode(c, want)
 		s.Log("LED-Wand: Schwarz %s (von %s)%s", map[string]string{"1": "an", "0": "aus", "": "umschalten"}[v], peer, errSuffix(err))
+	case "nova/mode":
+		v := strings.TrimSpace(q.Get("set"))
+		st, err = ApplyLedMode(c, v)
+		s.Log("LED-Wand: Modus %s → %s (von %s)%s", v, LedModeLabel(withMode(st, c)), peer, errSuffix(err))
 	default:
 		return "404 Not Found", jsonErr("unbekannter Befehl")
 	}
+	st = withMode(st, c)
 	if err != nil {
 		return "502 Bad Gateway", fmt.Sprintf(`{"ok":false,"error":%q,"nova":%s}`, err.Error(), novaJSON(st))
 	}

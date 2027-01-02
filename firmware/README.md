@@ -14,6 +14,10 @@ direkt per IP – **am PC muss nichts installiert werden**.
 - mDNS-Dienst `_elg._tcp` (dt=215) → ScoreIn findet das Dock automatisch
 
 
+## Neu in 3.1.0 (02.01.2027)
+
+- Taste 24: LED-Taste mit drei Stufen: **An → Aus (schwarz) → Auto (N Min.) → An**. „Auto“ nur, wenn im PC-Helper „automatisch schwarz“ aktiviert ist; die Minuten aus dem Helper stehen in Klammern. Den Modus führt der Helper (`/nova/mode?set=on|off|auto|next`), „automatisch schwarz“ greift nur im Modus Auto. Anzeige: **AN** (grün), **AUS** (rot), **AUTO (15 Min.)** (orange, rot wenn schon schwarz). Webinterface-Knopf genauso. Braucht den PC-Helper 3.1.
+
 ## Neu in 3.0.0 (Release 3.0)
 - Versionssprung zum Release 3.0; Inhalt wie 2.15.0 (siehe unten und [docs/Release-3.0.md](../docs/Release-3.0.md)).
 

@@ -20,7 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Bereich „LED-Wand (Novastar)“ auf der Seite „Bild & Ton“: zeigt genau die Presets, die es auf dem VX400 gibt,
  * mit ihren Namen, markiert das laufende und lädt ein Preset per Taste.
  * Ist der VX400 nicht erreichbar, bleiben die zuletzt gelesenen Presets grau stehen.
- * Dazu kommt die Taste „Schwarz“ (FTB): LED-Wand abblenden und mit einem zweiten Druck wieder hell.
+ * Dazu kommt die Taste der LED-Wand (ab Helper 3.1): An → Aus (schwarz) → Auto (N Min.) → An. „Auto“ gibt es nur,
+ * wenn im PC-Helper „automatisch schwarz“ aktiviert ist; dann zeigt die Taste die dort eingestellte Zeit in Klammern.
+ * Mit älterem Helper bleibt es die Taste „Schwarz“ (abblenden / wieder hell).
  * Ab 5.13 läuft alles über den PC-Helper (ab 2.7): Er kennt die Adresse des VX400 und steuert ihn.
  */
 final class NovaPanel {
@@ -48,6 +50,9 @@ final class NovaPanel {
     private int black = -1;               // LED-Wand schwarz: 1 ja, 0 nein, -1 unbekannt
     private boolean blackBusy;
     private Button bBlack;
+    private String mode = "";             // Helper ab 3.1: "on", "off", "auto"; "" = älterer Helper
+    private boolean autoAvail;
+    private int autoMin;
 
     NovaPanel(Activity a) {
         this.a = a;
@@ -123,6 +128,9 @@ final class NovaPanel {
             everRead = true;
             presets = r.presets;
             black = r.black;
+            mode = r.mode;
+            autoAvail = r.autoAvail;
+            autoMin = r.autoMin;
             prefs.setNovaCache(toCache(presets));
         } else {
             for (Novastar.Preset p : presets) p.active = false;   // unbekannt
@@ -133,17 +141,18 @@ final class NovaPanel {
     private void toggleBlack() {
         if (blackBusy || loadingGuid != null || !reachable) return;
         final boolean on = black != 1;
+        final boolean modes = !mode.isEmpty();          // Helper ab 3.1: An → Aus → Auto → An
         blackBusy = true;
         render();
         final String h = prefs.host(), k = prefs.key();
         final int pt = prefs.port();
         ex.execute(() -> {
-            Novastar.Result r = HelperClient.novaBlack(h, pt, k, on);
+            Novastar.Result r = modes ? HelperClient.novaMode(h, pt, k, "next") : HelperClient.novaBlack(h, pt, k, on);
             ui.post(() -> {
                 blackBusy = false;
                 if (r.ok) take(r);
                 else {
-                    Toast.makeText(a, (on ? "Schwarz" : "Wieder hell") + " nicht möglich: " + r.error, Toast.LENGTH_LONG).show();
+                    Toast.makeText(a, (modes ? "Umschalten" : on ? "Schwarz" : "Wieder hell") + " nicht möglich: " + r.error, Toast.LENGTH_LONG).show();
                     render();
                 }
             });
@@ -176,7 +185,7 @@ final class NovaPanel {
         } else if (loadingGuid != null) {
             setState("lade " + nameOf(loadingGuid) + " …", Ui.ACCENT);
         } else if (blackBusy) {
-            setState(black == 1 ? "LED-Wand wird wieder hell …" : "LED-Wand wird schwarz …", Ui.ACCENT);
+            setState(!mode.isEmpty() ? "LED-Wand wird umgeschaltet …" : black == 1 ? "LED-Wand wird wieder hell …" : "LED-Wand wird schwarz …", Ui.ACCENT);
         } else if (reachable && black == 1) {
             setState("LED-Wand ist SCHWARZ" + (act != null ? " · Preset: " + act.name : ""), Ui.BAD);
         } else if (!reachable) {
@@ -186,7 +195,7 @@ final class NovaPanel {
         } else if (presets.isEmpty()) {
             setState("keine Presets auf dem VX400 gespeichert", Ui.TEXT);
         } else if (act != null) {
-            setState("aktiv: " + act.name, Ui.OK);
+            setState("aktiv: " + act.name + ("auto".equals(mode) ? " · Auto: schwarz nach " + autoMin + " Min. ohne Tablet/ESP" : ""), Ui.OK);
         } else {
             setState("verbunden · kein Preset aktiv", Ui.TEXT);
         }
@@ -208,10 +217,26 @@ final class NovaPanel {
         }
         if (bBlack != null) {
             boolean on = black == 1;
-            bBlack.setText(blackBusy ? "…" : on ? "● Schwarz\nantippen: hell" : "Schwarz");
-            bBlack.setBackground(on ? Ui.box(a, Ui.RED, 0) : Ui.box(a, Ui.DARK, Ui.MUTED));
+            if (mode.isEmpty()) {                                  // älterer Helper: Taste „Schwarz“
+                bBlack.setText(blackBusy ? "…" : on ? "● Schwarz\nantippen: hell" : "Schwarz");
+                bBlack.setBackground(on ? Ui.box(a, Ui.RED, 0) : Ui.box(a, Ui.DARK, Ui.MUTED));
+            } else {
+                bBlack.setText(blackBusy ? "…" : modeLabel(mode, autoMin, on));
+                if ("off".equals(mode) || on) bBlack.setBackground(Ui.box(a, Ui.RED, 0));
+                else if ("auto".equals(mode)) bBlack.setBackground(Ui.box(a, Ui.DARK, Ui.ACCENT));
+                else bBlack.setBackground(Ui.box(a, Ui.GREEN, 0));
+            }
             bBlack.setTextColor(reachable ? Ui.TEXT : Ui.MUTED);
             bBlack.setEnabled(reachable && loadingGuid == null && !blackBusy);
+        }
+    }
+
+    /** Beschriftung der LED-Taste: „An“, „Aus“, „Auto (15 Min.)“ – bei Auto und schon schwarz mit zweiter Zeile. */
+    static String modeLabel(String mode, int autoMin, boolean black) {
+        switch (mode) {
+            case "off": return "Aus\nschwarz";
+            case "auto": return "Auto (" + autoMin + " Min.)" + (black ? "\njetzt schwarz" : "");
+            default: return black ? "An\n(noch schwarz)" : "An";
         }
     }
 

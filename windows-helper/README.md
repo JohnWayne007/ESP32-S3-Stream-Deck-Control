@@ -4,6 +4,10 @@ Windows-Programm statt des PowerShell-Skripts `streamdeck-helper.ps1`: regelt di
 Windows-Lautstärke auf Befehl des ESP32-Stream-Deck-Docks (Tasten 9–13) und der
 Tablet-App „Stream-Deck Lautstärke“. Gleiche Befehle, gleicher Port (Standard 8765).
 
+## Version 3.1.0 (02.01.2027)
+
+- LED-Taste mit drei Stufen: **An → Aus (schwarz) → Auto (N Min.) → An**. „Auto“ nur, wenn im PC-Helper „automatisch schwarz“ aktiviert ist; die Minuten aus dem Helper stehen in Klammern. Den Modus führt der Helper (`/nova/mode?set=on|off|auto|next`), „automatisch schwarz“ greift nur im Modus Auto. Menü „LED-Wand“: An / Aus / Auto. Spielstart stellt Auto ein (wenn aktiviert), sonst An. Ältere App/Firmware: `/nova/black` wirkt weiter (hell = Auto bzw. An).
+
 ## Version 3.0.0 (Release 3.0)
 
 - Menü: Restzeit bis „LED-Wand automatisch schwarz“ unter der Lautstärke-Zeile; Untermenü **Meldungen neben der Uhr** (alle / nur Warnungen und Fehler / keine; INI `notify=all|warn|off`). `/config` meldet `autoBlack`, `autoBlackMin`, `autoBlackLeft`; `/config/set` nimmt `autoBlack=0|1` und `autoBlackMin=1–240` an.

@@ -490,8 +490,21 @@ static void draw_nova(void)
     if (s_keys <= KEY_NOVA_BLACK) return;
     nova_status_t n;
     novastar_get(&n);
-    // Taste 24: Schwarz (FTB)
+    // Taste 24: mit Helper ab 3.1 An / Aus / Auto (Minuten aus dem Helper in Klammern), sonst Schwarz (FTB)
+    static char automin[24];
+    snprintf(automin, sizeof(automin), "(%d Min.)", n.auto_min);
     if (!n.enabled || !n.ever)                     draw_tile(KEY_NOVA_BLACK, C_BLACK, C_DIM, NULL, NULL, NULL);
+    else if (n.mode[0] && n.black_busy)            draw_tile(KEY_NOVA_BLACK, C_YELLOW, C_DARK, "LED-Wand", "schaltet …", NULL);
+    else if (n.mode[0] && (!n.reachable || n.black < 0))
+                                                   draw_tile(KEY_NOVA_BLACK, C_GREY, C_DIM, "LED-Wand", "nicht", "erreichbar");
+    else if (n.mode[0] && n.black_result == -1 && n.black_age_s < NOVA_SHOW_S)
+                                                   draw_tile(KEY_NOVA_BLACK, C_RED, C_WHITE, "LED-Wand", "✗ Fehler", "siehe Web");
+    else if (n.mode[0] && strcmp(n.mode, "off") == 0)
+                                                   draw_tile(KEY_NOVA_BLACK, C_RED, C_WHITE, "AUS", "schwarz", n.auto_avail ? "→ Auto" : "→ An");
+    else if (n.mode[0] && strcmp(n.mode, "auto") == 0)
+                                                   draw_tile(KEY_NOVA_BLACK, n.black == 1 ? C_RED : C_ORANGE, C_WHITE, "AUTO", automin,
+                                                             n.black == 1 ? "jetzt schwarz" : "→ An");
+    else if (n.mode[0])                            draw_tile(KEY_NOVA_BLACK, C_GREEN, C_WHITE, "AN", "LED-Wand", "→ Aus");
     else if (n.black_busy)                         draw_tile(KEY_NOVA_BLACK, C_YELLOW, C_DARK, "Schwarz", "schaltet …", NULL);
     else if (!n.reachable || n.black < 0)          draw_tile(KEY_NOVA_BLACK, C_GREY, C_DIM, "Schwarz", "LED-Wand", "?");
     else if (n.black_result == -1 && n.black_age_s < NOVA_SHOW_S)

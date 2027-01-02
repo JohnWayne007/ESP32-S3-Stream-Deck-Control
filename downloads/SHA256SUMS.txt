@@ -1,6 +1,6 @@
 5c6301f40193b243dda9fd0afb826e39204d1640e97399116786792a3497785c  ScoreIn-nuLiga-1.9.zip
 fae4a793b8e5ae04fb718eb0ee4cdced290b7ee01a962233654915c6bf0a3574  streamdeck-helper-2.0.zip
-07b64910f5247333c70e1359cc51a1460814a61e355a429451122a7519cb4fca  streamdeck-helper-3.0.0.zip
-aaf0d0690fe9f891f75dea1fdc3b120fe80047679d80319299ae5f6265036c56  ScoreIn-Helper-7.0.apk
-31f960a6eb9da9e6fdf38f757bfb4cfb552204beacaa19b6d5e60ab350f0b076  streamdeck-dock-firmware-3.0.0-quellen.zip
 8283ab4b398f6d68039825a095dcafa01670c80d0ecd5689704eb8030b8d528f  streamdeck-dock-firmware-3.0.0.bin
+37db2c60bd83384ef3963500a6ad112f136d3c74e5b10f3c68d2fa4134eafbe2  streamdeck-helper-3.1.0.zip
+368f7dfa5a5ea7f2366a8dfea95538a983c78f0c580c2dcd4c9081c909916ed5  ScoreIn-Helper-7.1.apk
+df802d3f5d5fc89ea71041c2cc185aa9f355d4934611dca30022c44e584b33ca  streamdeck-dock-firmware-3.1.0-quellen.zip

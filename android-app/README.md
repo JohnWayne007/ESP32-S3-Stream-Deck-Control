@@ -63,6 +63,10 @@ Die Taste zeigt den Fortschritt: gelb „startet …“, grün „✓ gestartet�
 Mit dem PowerShell-Skript geht das nicht – dann erscheint der Hinweis auf `streamdeck-helper.exe` 2.0.
 Befehle: `GET /scorein/start?min=20&key=…`, Fortschritt `GET /scorein/status?key=…`.
 
+## Neu in 7.1 (02.01.2027)
+
+- LED-Taste mit drei Stufen: **An → Aus (schwarz) → Auto (N Min.) → An**. „Auto“ nur, wenn im PC-Helper „automatisch schwarz“ aktiviert ist; die Minuten aus dem Helper stehen in Klammern. Den Modus führt der Helper (`/nova/mode?set=on|off|auto|next`), „automatisch schwarz“ greift nur im Modus Auto. Braucht den PC-Helper 3.1 (mit älterem Helper bleibt es die Taste „Schwarz“).
+
 ## Neu in 7.0 (Release 3.0)
 
 - **LED-Wand automatisch schwarz** (Einstellungen → LED-Wand): Haken und Minuten (1–240) aus dem PC-Helper anzeigen und ändern – gespeichert wird im Helper; darunter die Restzeit. Braucht den Helper 3.0 (Stand 01.01.2027 abends).

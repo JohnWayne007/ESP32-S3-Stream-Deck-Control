@@ -103,6 +103,11 @@ public final class HelperClient {
         return nova(send(host, port, key, "nova/black?on=" + (on ? 1 : 0), 1500, 14000));
     }
 
+    /** Modus der Taste „Schwarz“ setzen (Helper ab 3.1): "on", "off", "auto" oder "next". */
+    public static Novastar.Result novaMode(String host, int port, String key, String mode) {
+        return nova(send(host, port, key, "nova/mode?set=" + mode, 1500, 14000));
+    }
+
     private static Novastar.Result nova(Result r) {
         Novastar.Result n = new Novastar.Result();
         if (!r.reachable || !r.isHelper) { n.error = r.reachable ? "Helper ab 2.7 nötig" : "PC-Helper nicht erreichbar"; return n; }
@@ -114,6 +119,11 @@ public final class HelperClient {
             n.configured = Boolean.TRUE.equals(Novastar.path(nv, "configured"));
             n.host = Novastar.str(Novastar.path(nv, "host"));
             n.black = Novastar.num(Novastar.path(nv, "black"));
+            n.mode = Novastar.str(Novastar.path(nv, "mode"));
+            n.autoAvail = Boolean.TRUE.equals(Novastar.path(nv, "autoAvail"));
+            n.autoMin = Novastar.num(Novastar.path(nv, "autoMin"));
+            Object al = Novastar.path(nv, "autoLeft");
+            n.autoLeft = al == null ? -1 : Novastar.num(al);
             Object list = Novastar.path(nv, "presets");
             if (list instanceof java.util.List) for (Object o : (java.util.List<?>) list) {
                 Novastar.Preset p = new Novastar.Preset();

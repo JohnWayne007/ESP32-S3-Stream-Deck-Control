@@ -10,7 +10,9 @@ import (
 
 const (
 	cmdNovaSettings = 498
-	cmdNovaBlack    = 499
+	cmdNovaBlack    = 499 // Modus „An“ (früher: Schwarz umschalten)
+	cmdNovaModeOff  = 496
+	cmdNovaModeAuto = 497
 	cmdNovaFirst    = 500 // 500..531: Presets
 )
 
@@ -78,17 +80,27 @@ func addNovaMenu(m uintptr) {
 		if !s.Reachable {
 			bf = MF_GRAYED
 		}
-		switch s.Black {
-		case 1:
-			addItem(sub, bf, cmdNovaBlack, "●  LED-Wand ist SCHWARZ\t→ wieder hell")
-			title += " – SCHWARZ"
-		case 0:
-			addItem(sub, bf, cmdNovaBlack, "○  Schwarz: aus\t→ abblenden")
-			if act != "" {
-				title += " – " + act
+		// Taste „Schwarz“: An / Aus / Auto (wie in App und am Stream Deck)
+		mode := LedMode(c)
+		mark := func(m string) string {
+			if m == mode {
+				return "●  "
 			}
-		default:
-			addItem(sub, MF_GRAYED, cmdNovaBlack, "?  Schwarz: Zustand unbekannt")
+			return "○  "
+		}
+		addItem(sub, bf, cmdNovaBlack, mark("on")+"An – LED-Wand hell")
+		addItem(sub, bf, cmdNovaModeOff, mark("off")+"Aus – LED-Wand schwarz")
+		af := bf
+		autoText := mark("auto") + fmt.Sprintf("Auto (%d Min.) – schwarz ohne Tablet/ESP", c.AutoBlackMin)
+		if !autoAvail(c) {
+			af, autoText = MF_GRAYED, "○  Auto – erst „automatisch schwarz“ in den Einstellungen aktivieren"
+		}
+		addItem(sub, af, cmdNovaModeAuto, autoText)
+		switch {
+		case s.Black == 1:
+			title += " – SCHWARZ"
+		case act != "":
+			title += " – " + act
 		}
 	}
 	addItem(sub, MF_SEPARATOR, 0, "")
@@ -105,18 +117,18 @@ func novaMenuCommand(cmd int) bool {
 	switch {
 	case cmd == cmdNovaSettings:
 		showSettings("")
-	case cmd == cmdNovaBlack:
-		s, _ := novaCached()
-		on := s.Black != 1
+	case cmd == cmdNovaBlack || cmd == cmdNovaModeOff || cmd == cmdNovaModeAuto:
+		want := map[int]string{cmdNovaBlack: "on", cmdNovaModeOff: "off", cmdNovaModeAuto: "auto"}[cmd]
 		go func() {
-			st, err := NovaBlack(c.NovaURL, on, false)
+			st, err := ApplyLedMode(c, want)
 			if err != nil {
-				logf("LED-Wand: Schwarz – %v", err)
-				balloonKind("LED-Wand", "Schwarz schalten nicht möglich – "+err.Error(), NIIF_WARNING)
+				logf("LED-Wand: Modus %s – %v", want, err)
+				balloonKind("LED-Wand", "Umschalten nicht möglich – "+err.Error(), NIIF_WARNING)
 				return
 			}
-			logf("LED-Wand: Schwarz %v (Menü)", on)
-			balloonKind("LED-Wand", map[bool]string{true: "LED-Wand ist jetzt schwarz", false: "LED-Wand ist wieder hell"}[st.Black == 1], NIIF_INFO)
+			label := LedModeLabel(withMode(st, c))
+			logf("LED-Wand: Modus %s (Menü)", label)
+			balloonKind("LED-Wand", "LED-Wand: "+label, NIIF_INFO)
 		}()
 	case cmd >= cmdNovaFirst && cmd < cmdNovaFirst+32:
 		s, _ := novaCached()

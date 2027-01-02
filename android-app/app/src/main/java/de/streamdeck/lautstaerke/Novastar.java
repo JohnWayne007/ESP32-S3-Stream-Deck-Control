@@ -60,6 +60,11 @@ final class Novastar {
         boolean configured;       // über den Helper: Adresse im Helper eingetragen
         String host = "";         // über den Helper: IP des VX400
         boolean listValid;        // Preset-Liste gültig (auch wenn gerade nicht erreichbar)
+        /** Helper ab 3.1: Modus der Taste „Schwarz“ – "on", "off", "auto" ("" = älterer Helper) */
+        String mode = "";
+        boolean autoAvail;        // „automatisch schwarz“ im Helper aktiviert
+        int autoMin;              // eingestellte Minuten (für „Auto (15 Min.)“)
+        int autoLeft = -1;        // Sekunden bis schwarz (nur bei auto), 0 = geschaltet
 
         Preset active() {
             for (Preset p : presets) if (p.active) return p;

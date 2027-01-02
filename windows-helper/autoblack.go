@@ -92,8 +92,8 @@ var autoBlack struct {
 
 // autoBlackTick: alle 30 s aus der Hintergrund-Schleife
 func autoBlackTick(c Config, black func(addr string) error, note func(msg string)) {
-	if !c.AutoBlack || strings.TrimSpace(c.NovaURL) == "" {
-		return
+	if !c.AutoBlack || strings.TrimSpace(c.NovaURL) == "" || LedMode(c) != "auto" {
+		return // nur im Modus „Auto“ der Taste „Schwarz“
 	}
 	last, _ := lastClient()
 	autoBlack.Lock()
@@ -125,7 +125,7 @@ func autoBlackTick(c Config, black func(addr string) error, note func(msg string
 
 // autoBlackLeft: Sekunden bis zum automatischen Schwarzschalten; -1 = aus/nicht eingerichtet, 0 = schon schwarz geschaltet
 func autoBlackLeft(c Config, now time.Time) int {
-	if !c.AutoBlack || strings.TrimSpace(c.NovaURL) == "" || c.AutoBlackMin <= 0 {
+	if !c.AutoBlack || strings.TrimSpace(c.NovaURL) == "" || c.AutoBlackMin <= 0 || LedMode(c) != "auto" {
 		return -1
 	}
 	last, _ := lastClient()
